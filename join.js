@@ -58,7 +58,7 @@
   function waOk() { return A.whatsapp.replace(/\D/g, '').length >= 8; }
   // where you live, as one line: "Cape Town, South Africa", or "Berlin, Germany"
   function placeText() { return [A.city, A.based === 'sa' ? 'South Africa' : A.country].filter(Boolean).join(', '); }
-  // asked once (F-046): known from your profile or from Join the tribe on this device, it is shown, not asked again
+  // asked once (F-046): known from your profile or from the tribe form on this device, it is shown, not asked again
   function placeKnown() { return !!(A.placeFrom && !A.placeOpen && A.based && A.city.trim()); }
 
   function field(id, label, input, hint) { return '<div class="field"><label for="' + id + '">' + label + '</label>' + (hint ? '<p class="hint">' + hint + '</p>' : '') + input + '</div>'; }
@@ -489,7 +489,7 @@
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !box.hidden) { e.stopImmediatePropagation(); closeJoin(); } }, true);
   document.querySelectorAll('[data-join]').forEach(function (b) { b.addEventListener('click', function () { openJoin(b); }); });
   // Apply to join the camp, the camp page's one way on (Mik's review, 26 Nov 2026, F-115, F-132): signed in, the
-  // application opens at once (invited or not); signed out, the tribe profile comes first (Join the tribe's
+  // application opens at once (invited or not); signed out, the tribe profile comes first (the tribe form's
   // #apply), and the application opens from Your Mahala; already applied, the member space.
   var EMBED = (function () { try { return window.parent !== window && window.parent.location.origin === location.origin; } catch (e) { return false; } })();
   function tribeFirst() {

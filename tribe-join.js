@@ -1,15 +1,18 @@
-// Join the tribe (Mik's review, 26 Nov 2026, F-104 to F-115; the name chosen by the stewards the same day, F-171): two
-// clear journeys instead of one long form.
-// * Join the tribe (#join): a name, an email, how you found Mahala, Mahala news, and the Mahala Tribe
-//   Announcements group on WhatsApp (its QR code and link show as soon as you tick it). Stopping here ("Just keep me
-//   posted") is subscribing.
-// * Your tribe profile, the second step: where you live, what matters to you, why Mahala or The Seed, and a
+// Subscribe (Mik and Chris, 7 Dec 2026, F-174: "Join the tribe" kept confusing people; before that Mik's review of 26 Nov,
+// F-104 to F-115 and F-171).
+// * Subscribe (#join): one short screen, done when you press Subscribe. A name, an email, how you found Mahala, and the
+//   Mahala Tribe Announcements group on WhatsApp if you want it (QR code and link show as soon as you tick it). Pressing
+//   Subscribe is the yes to Mahala news by email, and the screen says so above the button. The thank-you screen offers
+//   the tribe profile.
+// * Your tribe profile (#profile, or from the thank-you screen): where you live, what matters to you, why Mahala or The Seed, and a
 //   password. The password is asked here, on the form, so there is no second sheet; the address is proved with the
 //   six-digit code in the confirmation email, typed on this page, and you land on Your Mahala signed in.
 // * Apply to join the camp (#apply; the old #waitlist lands here too): the same two steps with the profile required,
 //   since every camp member is a tribe member. The camp application itself opens from Your Mahala.
 // What a camper brings and their dream belong to the camp application and Your Mahala, not here (F-107, F-109).
-// The answers go to the camp's Google Sheet (its Tribe tab) through site.js, one row per person, either way.
+// Subscribing goes to the sheet's Email list tab, a tribe profile to its Tribe tab, both through site.js. (From 26 Nov to
+// 7 Dec, people who stopped at "Just keep me posted" were sent to the Tribe tab, which takes adults' profiles only, so the
+// sheet dropped them.) Someone who does both has a row in each; the Community Map's dashboard counts them once.
 (function () {
   var SITE = window.MAHALA_SITE || {};
   var $ = function (id) { return document.getElementById(id); };
@@ -49,7 +52,8 @@
   } catch (e) { /* storage blocked */ }
 
   // screens: 1 follow, 2 your tribe profile, 3 the code from the email, 'followed' the end of following only
-  var step = 1, MODE = 'follow', SENT = false, BUSY = false;
+  // MODE: follow (Subscribe, one screen), profile and apply (two steps)
+  var step = 1, MODE = 'follow', SENT = false, LISTED = false, BUSY = false;
   var titleEl = $('tjoinH');
   var MM = function () { return window.MahalaMembers || null; };
   var accounts = function () { var m = MM(); return !!(m && m.signUp); };
@@ -65,32 +69,34 @@
   function waBox() {
     return '<div class="wa-join"><img src="assets/wa-tribe-qr.svg" width="148" height="148" alt="QR code for the Mahala Tribe Announcements group on WhatsApp">'
       + '<div><p><b>Scan the code with your phone, or tap to open the group.</b></p>'
-      + '<a class="act solid wa-link" href="' + WA_TRIBE + '" target="_blank" rel="noopener" data-count="WhatsApp tribe group" data-count-where="Join the tribe">Join the group on WhatsApp</a></div></div>';
+      + '<a class="act solid wa-link" href="' + WA_TRIBE + '" target="_blank" rel="noopener" data-count="WhatsApp tribe group" data-count-where="Subscribe">Join the group on WhatsApp</a></div></div>';
   }
 
   var SCREENS = {
     1: function () {
-      var apply = MODE === 'apply';
-      return '<h2 class="h-sub">' + (apply ? 'First, join the tribe' : 'Join the tribe') + '</h2>'
-        + '<p class="small centre">' + (apply ? 'The camp is for tribe members, so applying starts here: two short steps to your tribe profile. Your camp application opens right after, from your own page.'
-          : 'Mahala\u2019s wider community, all over the world: news of the gatherings, the build and The Seed, by email and on WhatsApp.') + '</p>'
+      var apply = MODE === 'apply', sub = MODE === 'follow';
+      return '<h2 class="h-sub">' + (apply ? 'First, your tribe profile' : sub ? 'Subscribe' : 'Your tribe profile') + '</h2>'
+        + '<p class="small centre">' + (apply ? 'The camp is for tribe members, so applying starts here, in two short steps. Your camp application opens right after, from your own page.'
+          : sub ? 'News of the gatherings, the build and The Seed, for Mahala\u2019s tribe all over the world.'
+          : 'Two short steps to your own page, the Mahalaverse and the tribe.') + '</p>'
         + field('tName', 'What name do you go by?', '<input type="text" id="tName" maxlength="40" autocomplete="name" value="' + esc(A.name) + '">', 'Your playa name is welcome.')
         + field('tEmail', 'Your email', '<input type="email" id="tEmail" maxlength="80" autocomplete="email" inputmode="email" value="' + esc(A.email) + '">', 'Never shown to anyone.')
         + '<fieldset class="field"><legend class="flabel">How did you find Mahala?</legend>' + chips('found', FOUND, A.found, false) + '</fieldset>'
         + (A.found === BROUGHT ? field('tBy', 'Who brought you?', '<input type="text" id="tBy" maxlength="60" value="' + esc(A.broughtBy) + '">', 'So we can thank them.') : '')
         + '<div class="camp-wish">'
-        + tick('tNews', A.news, '<b>Send me Mahala news by email.</b> A few times a year: gatherings, build days, The Seed. One click to stop.')
+        + (sub ? '' : tick('tNews', A.news, '<b>Send me Mahala news by email.</b> A few times a year: gatherings, build days, The Seed. One click to stop.'))
         + tick('tWaC', A.whatsappCommunity, '<b>Add me to the Mahala Tribe Announcements group on WhatsApp.</b>')
         + (A.whatsappCommunity ? waBox() + field('tWa', 'Your WhatsApp number <small>(optional)</small>', '<input type="tel" id="tWa" maxlength="30" autocomplete="tel" placeholder="+27 …" value="' + esc(A.whatsapp) + '">', 'With the country code, in case the link does not work for you. Only the stewards see it.') : '')
         + (apply ? '' : tick('tLove', A.loveToCome, '<b>I would love to apply to join the camp in 2027.</b>')
           + '<p class="small">Places in the camp are limited to 50. Ticked or not, you are part of the tribe: it is bigger than the camp.</p>')
-        + '</div><input type="text" id="tHp" tabindex="-1" autocomplete="off" aria-hidden="true" class="hp">';
+        + '</div>' + (sub ? '<p class="small" id="tYes">When you subscribe, we send you Mahala news by email a few times a year. One click to stop.</p>' : '')
+        + '<input type="text" id="tHp" tabindex="-1" autocomplete="off" aria-hidden="true" class="hp">';
     },
     2: function () {
       var apply = MODE === 'apply';
       return '<h2 class="h-sub">Getting to know you</h2>'
         + '<p class="small centre">' + (apply ? 'Your tribe profile, which every camp member has. Then your page opens, with your camp application one tap away.'
-          : 'Your tribe profile lets you see who the tribe is and where we live around the world, step into the Mahalaverse, and apply to the camp whenever you are ready. Or we can just keep you posted.') + '</p>'
+          : 'Your tribe profile lets you see who the tribe is and where we live around the world, step into the Mahalaverse, and apply to the camp whenever you are ready.') + '</p>'
         + '<fieldset class="field"><legend class="flabel">Where do you live?</legend>' + chips('based', [['sa', 'South Africa'], ['away', 'International']], A.based, false) + '</fieldset>'
         + (A.based === 'sa' ? field('tTown', 'Which town or city?', '<input type="text" id="tTown" maxlength="50" autocomplete="address-level2" value="' + esc(A.town) + '">') : '')
         + (A.based === 'away' ? '<div class="two">' + field('tTown', 'Which town or city?', '<input type="text" id="tTown" maxlength="50" autocomplete="address-level2" value="' + esc(A.town) + '">')
@@ -142,7 +148,7 @@
     if (step === 1) {
       A.name = (v('tName') || '').trim(); A.email = (v('tEmail') || '').trim();
       if ($('tBy')) A.broughtBy = v('tBy').trim();
-      A.news = !!c('tNews'); A.whatsappCommunity = !!c('tWaC'); if ($('tWa')) A.whatsapp = v('tWa').trim();
+      if ($('tNews')) A.news = c('tNews'); A.whatsappCommunity = !!c('tWaC'); if ($('tWa')) A.whatsapp = v('tWa').trim();
       A.loveToCome = MODE === 'apply' ? true : !!c('tLove');
     }
     if (step === 2) {
@@ -153,13 +159,12 @@
     if (step === 3) A.code = (v('tCode') || '').trim();
   }
   function acts() {
-    var go = step === 1 ? 'Continue' : step === 2 ? 'Make my tribe profile' : 'Finish';
+    var go = step === 1 ? (MODE === 'follow' ? 'Subscribe' : 'Continue') : step === 2 ? 'Make my tribe profile' : 'Finish';
     return '<div class="j-acts"><button class="act solid" type="button" id="tGo"' + (canGo() ? '' : ' aria-disabled="true"') + '>' + go + '</button>'
-      + (step === 2 && MODE !== 'apply' ? '<button class="act" type="button" id="tFollow">Just keep me posted</button>' : '')
       + (step === 3 ? '' : '<button class="act quiet" type="button" id="tBack">' + (step === 1 ? 'Close' : 'Back') + '</button>') + '</div>';
   }
   function draw(focus) {
-    stepEl.textContent = step <= 2 ? step + ' of 2' : '';
+    stepEl.textContent = step <= 2 && MODE !== 'follow' ? step + ' of 2' : '';
     body.innerHTML = SCREENS[step]() + '<p class="err" id="tErr" role="alert"></p>' + acts();
     box.scrollTop = 0;
     if (focus) { var h = body.querySelector('h2'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }
@@ -190,46 +195,54 @@
     }
     if (BUSY) return;
     if (e.target.closest('#tBack')) { read(); if (step === 1) closeJoin(); else { step--; draw(true); } return; }
-    if (e.target.closest('#tFollow')) { read(); follow(); return; }
     if (e.target.closest('#tResend')) { resend(); return; }
     if (e.target.closest('#tGo')) {
       read();
       if (!canGo()) { say(why()); return; }
-      if (step === 1) { step = 2; draw(true); return; }
+      if (step === 1) { if (MODE === 'follow') follow(); else { step = 2; draw(true); } return; }
       if (step === 2) { profile(); return; }
       if (step === 3) { verify(); }
     }
   });
 
-  // one row in the sheet, whichever way someone goes; a second tap never sends it twice
-  function post(withProfile) {
+  var sendRow = function (row) { return SITE.post ? SITE.post(row) : Promise.reject(new Error('no sheet')); };
+  // subscribing: one row on the Email list tab, which keeps name, email and one line of words
+  function postList() {
+    if (LISTED) return Promise.resolve();
+    var note = 'Subscribed to Mahala news. Found: ' + A.found + '.' + (A.found === BROUGHT && A.broughtBy ? ' Brought by ' + A.broughtBy + '.' : '')
+      + (A.whatsappCommunity ? ' WhatsApp group' + (A.whatsapp ? ' (' + A.whatsapp + ')' : '') + '.' : '') + (A.loveToCome ? ' Would love to apply to the camp in 2027.' : '');
+    return sendRow({ path: 'list', name: A.name, email: A.email, interest: note, hp: ($('tHp') && $('tHp').value) || '' }).then(function () { LISTED = true; });
+  }
+  // a tribe profile: one row on the Tribe tab; a second tap never sends it twice
+  function post() {
     if (SENT) return Promise.resolve();
     var row = {
       type: 'tribe', path: MODE === 'apply' ? 'apply' : 'tribe', id: 'T' + Date.now().toString(36).toUpperCase(),
       name: A.name, email: A.email, found: A.found, broughtBy: A.found === BROUGHT ? A.broughtBy : '',
       news: A.news, whatsappCommunity: A.whatsappCommunity, whatsapp: A.whatsappCommunity ? A.whatsapp : '', loveToCome: A.loveToCome,
-      profile: !!withProfile, town: withProfile ? A.town : '', country: withProfile ? A.country : '', adult: withProfile ? A.adult : false,
-      draws: withProfile ? A.draws.trim() : '', values: withProfile ? A.values : [], share: withProfile ? A.share : false,
+      profile: true, town: A.town, country: A.country, adult: A.adult, draws: A.draws.trim(), values: A.values, share: A.share,
       waitlist: MODE === 'apply', ref: A.ref, hp: ($('tHp') && $('tHp').value) || ''
     };
-    return (SITE.post ? SITE.post(row) : Promise.reject(new Error('no sheet'))).then(function () { SENT = true; });
+    return sendRow(row).then(function () { SENT = true; });
   }
   function follow() {
     busy(true);
-    post(false).then(function () {
+    postList().then(function () { A.news = true; thanks(); }, function () { busy(false); say('That did not go through. Please check your connection and try again.'); });
+  }
+  function thanks() {
       BUSY = false; step = 'followed'; stepEl.textContent = '';
       var who = (A.name || '').split(/\s+/)[0];
-      body.innerHTML = '<div class="j-done" tabindex="-1"><p class="eyebrow">Thank you</p><h2 class="h-sub">You are on the list' + (who ? ', ' + esc(who) : '') + '.</h2>'
+      body.innerHTML = '<div class="j-done" tabindex="-1"><p class="eyebrow">Welcome to the tribe</p><h2 class="h-sub">You are subscribed' + (who ? ', ' + esc(who) : '') + '.</h2>'
         + '<ol class="next">' + (A.news ? '<li><span><b>Mahala news comes by email</b>, a few times a year. One click to stop.</span></li>' : '')
         + (A.whatsappCommunity ? '<li><span><b>The tribe announcements on WhatsApp:</b> scan the code or tap the button, if you have not yet.</span></li>' : '')
         + (A.loveToCome ? '<li><span><b>Thinking of the camp?</b> Make your tribe profile whenever you are ready; your camp application opens from it.</span></li>' : '')
+        + (accounts() && !A.loveToCome ? '<li><span><b>Want to come closer?</b> Make your tribe profile to see who the tribe is, tell us what matters to you and step into the Mahalaverse.</span></li>' : '')
         + '</ol>' + (A.whatsappCommunity ? waBox() : '')
         + '<div class="j-acts">' + (accounts() ? '<button class="act solid" type="button" id="tMake">Make my tribe profile</button>' : '')
         + '<button class="act" type="button" id="tDone">Back to the tribe</button></div></div>';
       body.querySelector('.j-done').focus({ preventScroll: true });
       $('tDone').addEventListener('click', closeJoin);
-      if ($('tMake')) $('tMake').addEventListener('click', function () { step = 2; draw(true); });
-    }, function () { busy(false); say('That did not go through. Please check your connection and try again.'); });
+      if ($('tMake')) $('tMake').addEventListener('click', function () { MODE = 'profile'; if (titleEl) titleEl.textContent = 'Your tribe profile'; step = 2; draw(true); });
   }
   function keepCopy() {
     // never the WhatsApp number or the password: the first sign-in reads this copy so nothing is asked twice
@@ -238,8 +251,8 @@
   }
   function profile() {
     busy(true, 'Making your profile');
-    post(true).then(function () {
-      if (!accounts()) { BUSY = false; follow(); return; }
+    post().then(function () {
+      if (!accounts()) { thanks(); return; }
       keepCopy();
       return MM().signUp({ email: A.email, password: A.password, name: A.name }).then(function (r) {
         busy(false);
@@ -275,11 +288,11 @@
   var opener = null;
   function openJoin(from, mode) {
     opener = from || document.activeElement;
-    MODE = mode === 'apply' ? 'apply' : 'follow';
+    MODE = mode === 'apply' || mode === 'profile' ? mode : 'follow';
     if (MODE === 'apply') A.loveToCome = true;
-    if (step === 'followed' && MODE !== 'apply') step = 1;
+    if (MODE === 'follow' && step !== 3) step = 1;
     if (step === 'followed') step = 2;
-    if (titleEl) titleEl.textContent = MODE === 'apply' ? 'Apply to join the camp' : 'Join the tribe';
+    if (titleEl) titleEl.textContent = MODE === 'apply' ? 'Apply to join the camp' : MODE === 'profile' ? 'Your tribe profile' : 'Subscribe';
     box.hidden = false; document.documentElement.classList.add('join-open');
     requestAnimationFrame(function () { box.classList.add('is-open'); });
     draw(true);
@@ -294,6 +307,6 @@
   document.querySelectorAll('[data-tribe-join]').forEach(function (b) { b.addEventListener('click', function (e) { e.preventDefault(); openJoin(b, b.getAttribute('data-tribe-join') === 'apply' ? 'apply' : 'follow'); }); });
   if (/^#join$/i.test(location.hash)) openJoin();
   else if (/^#(apply|waitlist)$/i.test(location.hash)) openJoin(null, 'apply');
-  else if (/^#profile$/i.test(location.hash)) openJoin(null, 'follow');
+  else if (/^#profile$/i.test(location.hash)) openJoin(null, 'profile');
   window.__tribeJoin = { open: openJoin, state: function () { return { step: step, A: A, mode: MODE }; } };
 })();

@@ -4799,7 +4799,7 @@ new MutationObserver(() => {
   b.addEventListener('click', () => x.click()); x.insertAdjacentElement('beforebegin', b);
 }).observe(INS, { childList: true });
 
-/* ---------- F-050: the Mahalaverse is for the tribe. No form of its own: signed out, the way in is Join the tribe ----------
+/* ---------- F-050: the Mahalaverse is for the tribe. No form of its own: signed out, the way in is the tribe profile ----------
    Joining makes the account and lands on Your Mahala (the shim's first-sign-in rule, F-024), whose "Into the Mahalaverse"
    brings them back here, to the stop they were at (ME.way) and, for a link into a place, to that place (kept for a day).
    Someone already in the tribe signs in here instead; the shim brings a sign-in begun on #mahalaverse straight back. */
@@ -4812,9 +4812,9 @@ function tribeDoor() {
     D.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="tdTitle"><div class="sheet-body intro-body">
       <span class="eyebrow">For the tribe</span>
       <h3 id="tdTitle">The Mahalaverse is the tribe's home</h3>
-      <p class="intro-lead">This is where Mahala's tribe of temple builders gathers online. Join the tribe to step in: it takes a few minutes, and your own page comes with it.</p>
+      <p class="intro-lead">This is where Mahala's tribe of temple builders gathers online. Make your tribe profile to step in: it takes a few minutes, and your own page comes with it.</p>
       <p>Once it is made, Into the Mahalaverse on your page brings you back here.</p>
-      <a class="btn primary intro-go" href="tribe.html#profile" data-td="join">${icon('star')}Join the tribe</a>
+      <a class="btn primary intro-go" href="tribe.html#profile" data-td="join">${icon('star')}Make your tribe profile</a>
       <p class="note">Already have one? <button class="linkish td-in" type="button" data-td="signin">Sign in</button> · <a href="./" data-td="back">Back to The Seed</a></p>
     </div></div>`;
     document.body.appendChild(D);

@@ -618,7 +618,7 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
 
   // six ways of belonging; circles fill in any order and none is higher than another
   var PETALS = [
-    ['fire', 'Round the fire', 'You joined the tribe.', 'Join the tribe and your first circle fills.'],
+    ['fire', 'Round the fire', 'You joined the tribe.', 'Make your tribe profile and your first circle fills.'],
     ['gathered', 'Gathered', 'You came to a gathering, talk or call.', 'Come to any gathering, talk or call.'],
     ['hands', 'Hands on', 'You built with us: a build day, or a quest step witnessed.', 'A build day or a quest step opens this one.'],
     ['crew', 'In a crew', 'One of the seven crews holds a place for you.', 'Seven crews are looking for hands. Step into the Mahalaverse and one will find you.'],
@@ -835,7 +835,7 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
       + (LIVE.ended ? '<p class="hello">Your account is deleted. The door stays open.</p>' : '<p class="hello">A page that is only yours</p>')
       + '<h1 id="youH">Your Mahala</h1>'
       + '<p class="lede" style="margin:14px auto 22px;max-width:46ch">Your thread with Mahala over the years, the gatherings ahead, your card from the deck, and, if you are invited, your way into the camp. It opens when you sign in, and it is only ever yours.</p>'
-      + '<div class="row" style="justify-content:center"><button type="button" class="btn" id="signInBtn">Sign in</button><a class="btn ghost" href="tribe.html#profile">New here? Join the tribe</a></div>'
+      + '<div class="row" style="justify-content:center"><button type="button" class="btn" id="signInBtn">Sign in</button><a class="btn ghost" href="tribe.html#profile">New here? Make your tribe profile</a></div>'
       + '<p class="sub" style="margin-top:16px">With Google, a password or an email link. Joining takes a few minutes, and nobody asks you anything twice.</p></section>';
     document.title = 'Your Mahala';
   }
@@ -1547,6 +1547,6 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
 })();
 </script>
 <script src="yourevents.js?v=2" defer></script>
-<script src="analytics.js?v=2" defer></script>
+<script src="analytics.js?v=3" defer></script>
 </body>
 </html>

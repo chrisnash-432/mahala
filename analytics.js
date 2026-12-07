@@ -55,7 +55,7 @@
       var p = post.apply(this, arguments);
       try {
         var path = row && row.path;
-        var name = path === 'tribe' ? 'Joined the tribe' : path === 'camp' ? 'Applied to the camp' : 'Signed up for news';
+        var name = path === 'tribe' || path === 'apply' ? 'Made a tribe profile' : path === 'camp' ? 'Applied to the camp' : 'Subscribed';
         var data = path === 'tribe' ? { 'would love to come': row.loveToCome ? 'yes' : 'no' } : undefined;
         if (p && p.then) p.then(function () { window.mahalaCount(name, data); }, function () { /* not sent, not counted */ });
       } catch (e) { /* fine */ }
