@@ -659,7 +659,7 @@ html.join-open, html.join-open body { overflow: hidden; }
       </dl>
       <div class="page-acts">
         <a class="primary" data-donate href="https://www.backabuddy.co.za/campaign/the-seed" target="_blank" rel="noopener" data-count="Donate" data-count-where="The Seed in one minute">Donate to The Seed</a>
-        <a class="secondary" id="minuteJoin" href="tribe.html#join" data-count="Join the tribe" data-count-where="The Seed in one minute">Join the tribe</a>
+        <a class="secondary" id="minuteJoin" href="tribe.html#join" data-count="Subscribe" data-count-where="The Seed in one minute">Subscribe</a>
         <a class="secondary" href="./#mahalaverse" data-go-verse data-count="Mahalaverse" data-count-where="The Seed in one minute">Step into the Mahalaverse</a>
       </div>
     </section>
@@ -769,7 +769,7 @@ html.join-open, html.join-open body { overflow: hidden; }
     var embed = false; try { embed = window.parent !== window && window.parent.location.origin === location.origin; } catch (x) { }
     if (embed) { e.preventDefault(); parent.postMessage({ mahala: 'go', hash: 'mahalaverse' }, location.origin); }
   }); });
-  // Join the tribe: over the front page, it opens the tribe there; on its own, the tribe page
+  // Subscribe: over the front page, it opens the tribe there; on its own, the tribe page
   var mj = document.getElementById('minuteJoin');
   if (mj && window.parent !== window) mj.addEventListener('click', function (e) {
     try { if (window.parent.location.origin !== location.origin) return; } catch (x) { return; }
@@ -778,6 +778,6 @@ html.join-open, html.join-open body { overflow: hidden; }
   if (location.hash === '#give') setTimeout(function () { document.getElementById('give').scrollIntoView(); }, 120);
 })();
 </script>
-<script src="analytics.js?v=2"></script>
+<script src="analytics.js?v=3"></script>
 </body>
 </html>

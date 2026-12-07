@@ -305,6 +305,45 @@ button.gbar:hover, .gbar[aria-pressed="true"] { background: color-mix(in srgb, v
   .tools .btn { padding: 7px 13px 6px; min-height: 38px; font-size: .84rem; }
 }
 
+/* The live dashboard (7 Dec 2026): the tribe's growth, the camp's 50 places, and where each nominee stands */
+#dash { display: grid; gap: 14px; min-width: 0; }
+#dash:empty { display: none; }
+.dtop { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 14px; }
+.dtop:has(details[open]) { align-items: start; }
+.dp { background: var(--sheet); border: 1px solid var(--line); border-radius: var(--r); padding: 16px 18px; display: grid; gap: 12px; align-content: start; min-width: 0; }
+.dp.dk { position: relative; overflow: hidden; background: var(--night); border-color: var(--night); color: var(--warm); }
+.dp.dk .muted, .dp.dk .small { color: rgba(244, 239, 230, .76); }
+.dhead { display: flex; align-items: flex-end; gap: 4px 14px; flex-wrap: wrap; }
+.dhead .big { font: 400 3.2rem/.95 var(--display); font-variant-numeric: tabular-nums; }
+.dhead h3 { font-size: 1.1rem; } .dhead > span:last-child { display: grid; gap: 2px; padding-bottom: 3px; }
+.dchart { position: relative; } .dchart svg { display: block; width: 100%; height: auto; overflow: visible; touch-action: pan-y; }
+.dchart text { font: 400 12px var(--body); fill: rgba(244, 239, 230, .76); }
+.dtip { position: absolute; top: 0; pointer-events: none; background: var(--warm); color: var(--ink); border-radius: 8px; padding: 4px 9px; font-size: .8rem; white-space: nowrap; transform: translateX(-50%); }
+.seats { display: grid; grid-template-columns: repeat(17, minmax(0, 1fr)); gap: 6px; max-width: 420px; }
+.seats i { aspect-ratio: 1; border-radius: 50%; border: 1.5px solid var(--line); }
+.seats i.applied, .dkey i.applied { border: 2px solid #A3105E; } .seats i.accepted, .dkey i.accepted { background: #A3105E; border-color: #A3105E; } .seats i.paying, .dkey i.paying { background: #14805A; border-color: #14805A; }
+.dkey { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: .88rem; } .dkey span { display: inline-flex; align-items: center; gap: 7px; }
+.dkey i { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--rule2); flex: none; } .dkey b { font-weight: 500; }
+.dfold summary { cursor: pointer; font-size: .88rem; padding: 4px 0; } .dfold[open] summary { margin-bottom: 4px; }
+.dl { display: grid; } .dl > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; padding: 7px 0; border-top: 1px solid var(--line); font-size: .88rem; }
+.dk .dl > div { border-color: rgba(244, 239, 230, .16); } .dl b { font-weight: 500; overflow-wrap: anywhere; } .dl small { font-size: .8rem; color: var(--muted); } .dk .dl small { color: rgba(244, 239, 230, .7); }
+.dnom { overflow: hidden; padding-inline: 0; gap: 10px; } .dnom > .head, .dnom > p, .dnom > .filters { padding-inline: 18px; }
+.dn { display: grid; grid-template-columns: minmax(0, 1.1fr) 190px minmax(0, 1.9fr); gap: 2px 16px; align-items: center; padding: 10px 18px; border-top: 1px solid var(--line); font-size: .9rem; }
+.dn b { font-weight: 500; overflow-wrap: anywhere; } .dn .wh { color: var(--muted); } .dn.late .wh { color: var(--warn); }
+.dsteps { display: flex; align-items: center; } .dsteps i { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--rule2); flex: none; background: var(--sheet); }
+.dsteps i + i { margin-left: 26px; position: relative; } .dsteps i + i::before { content: ""; position: absolute; right: 12px; top: 3.5px; width: 24px; height: 2px; background: var(--line); }
+.dsteps i.on { background: var(--accent); border-color: var(--accent); } .dsteps i.on + i.on::before { background: var(--accent); }
+.dsteps.no i { border-style: dashed; }
+.dlead { border-top: 1px solid var(--line); } .dlead summary { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 3fr) 14px; gap: 2px 16px; padding: 11px 18px; cursor: pointer; font-size: .9rem; list-style: none; align-items: center; }
+.dlead summary::-webkit-details-marker { display: none; } .dlead summary::after { content: "+"; color: var(--muted); } .dlead[open] summary::after { content: "\2212"; } .dlead summary b { font-weight: 500; }
+.dlead[open] { background: color-mix(in srgb, var(--paper) 45%, var(--sheet)); }
+.dfacts { display: flex; flex-wrap: wrap; gap: 0 16px; color: var(--muted); } .dfacts b { color: var(--ink); }
+@media (max-width: 760px) {
+  .dtop { grid-template-columns: minmax(0, 1fr); } .seats { grid-template-columns: repeat(13, minmax(0, 1fr)); }
+  .dn { grid-template-columns: minmax(0, 1fr) auto; } .dn .wh { grid-column: 1 / -1; } .dsteps i + i { margin-left: 14px; } .dsteps i + i::before { width: 12px; }
+  .dlead summary { grid-template-columns: minmax(0, 1fr) 14px; } .dlead .dfacts { grid-column: 1; grid-row: 2; }
+}
+
 /* The 2027 path (15 Nov 2026, F-079, T-303): who is where on the way to camp 2027, as a board of stages */
 .pages { margin: 14px 0 4px; }
 .pstrip { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
@@ -498,10 +537,11 @@ function render() {
   const f = filtered();
   let h = '';
   const paths = core || WHO.view === 'lead';
-  if (paths) h += pagesHtml();
+  if (paths) h += `<div id="dash">${dashHtml()}</div>` + pagesHtml();
+  if (paths && !DASH && !DASH_ERR) loadDash();
   if (paths && S.page === 'path') { $('#view').innerHTML = h + pathHtml(); if (!PATH && !PATH_ERR) loadPath(); return; }
   if (core) h += heroCore(d);
-  else if (WHO.view === 'lead') h += heroLead(d);
+  else if (WHO.view === 'lead') h += DASH ? '' : heroLead(d);      // the dashboard says it all, live
   else h += heroCrew(d);
   h += `<section class="block" aria-labelledby="mapH"><div class="head"><h2 id="mapH">${core ? 'Everyone Mahala knows' : WHO.view === 'lead' ? 'Your corner of the map' : 'Your crew on the map'}</h2>
     <div class="seg" role="group" aria-label="How to show the map"><button type="button" data-view="sky" aria-pressed="${S.view === 'sky'}">Constellation</button><button type="button" data-view="list" aria-pressed="${S.view === 'list'}">List</button></div></div>
@@ -509,7 +549,7 @@ function render() {
     ${core ? `<div class="chips" id="chips">${chipsHtml()}</div>` : ''}
     <div class="showing" id="showing" aria-live="polite">${showing(f)}</div>
     <div id="mapbody">${S.view === 'sky' ? skyHtml() : listHtml(f)}</div></section>`;
-  if (WHO.view === 'lead') h += leadSections(d);
+  if (WHO.view === 'lead' && !DASH) h += leadSections(d);
   if (core) h += bringHtml(d) + worldHtml() + threadsHtml();
   if (WHO.view === 'lead' && d.bring) h += circleBringHtml(d.bring);
   if (d.counts && d.counts.people) h += countsHtml(d.counts);
@@ -1153,6 +1193,7 @@ document.addEventListener('click', e => {
   if (t.closest('[data-plate]')) { PS.late = !PS.late; render(); return; }
   if (t.closest('[data-pclear]')) { Object.assign(PS, { stage: '', by: '', late: false, q: '' }); render(); return; }
   if (t.closest('[data-pnames]')) { PS.names = true; render(); return; }
+  if (t.closest('[data-dash]')) { DASH_ERR = ''; drawDash(); loadDash(); return; }
   if (t.closest('[data-preload]')) { PATH_ERR = ''; loadPath(true); render(); return; }
   const pa = t.closest('[data-pall]'); if (pa) { const k = pa.dataset.pall; if (PS.all.has(k)) PS.all.delete(k); else PS.all.add(k); render(); return; }
   const pk = t.closest('[data-key]'); if (pk && pk.closest('[data-pcard]')) { openPerson(pk.dataset.key); return; }
@@ -1192,17 +1233,118 @@ document.addEventListener('keydown', e => {
 });
 
 
+// ------------------------------------------------------------------ the live dashboard (7 Dec 2026, T-343, T-344)
+// The first thing on the page for the core team and camp leads, from community_dashboard(): the tribe's growth, the camp's
+// 50 places, and the nominees. The member database answers at once; the sheet's sign-ups and statuses reach it each hour.
+// It looks again every five minutes while the page is open, and when you come back to it. Until the database has the
+// function, the page is as it was.
+let DASH = null, DASH_ERR = '', DASH_AT = 0;
+const DO = { open: new Set() };
+const DSTEPS = [['invited', 'Invited'], ['tribe', 'In the tribe'], ['applied', 'Applied'], ['accepted', 'Accepted'], ['paying', 'Contributing']];
+const dShort = iso => { const d = new Date(iso); return `${d.getDate()} ${MON[d.getMonth()]}`; };
+const dTime = iso => { const d = new Date(iso), t = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; return d.toDateString() === new Date().toDateString() ? t : `${dShort(iso)}, ${t}`; };
+async function loadDash() {
+  DASH_AT = Date.now();
+  const had = !!DASH;
+  try { DASH = await window.MahalaMembers.rpc('community_dashboard'); DASH_ERR = ''; }
+  catch (err) { DASH_ERR = /function .*community_dashboard|Could not find the function/.test(String(err?.message || '')) ? 'off' : 'lost'; }
+  if (DASH && !had && WHO && WHO.view === 'lead' && S.page !== 'path') { render(); return; }
+  drawDash();
+}
+function drawDash() { const el = $('#dash'); if (el) el.innerHTML = dashHtml(); }
+const dashAgain = ms => { if (DASH && !document.hidden && Date.now() - DASH_AT > ms) loadDash(); };
+setInterval(() => dashAgain(290000), 60000);
+document.addEventListener('visibilitychange', () => dashAgain(60000));
+function dashHtml() {
+  if (DASH_ERR === 'off') return '';
+  if (!DASH) return DASH_ERR ? '<p class="note">The dashboard could not be reached. <button type="button" class="clear" data-dash>Try again</button></p>' : '<p class="muted">Reading the dashboard…</p>';
+  const when = `Live at ${dTime(DASH.now)}.${DASH.sheetAt ? ` Sheet last read ${dTime(DASH.sheetAt)}.` : ' The sheet has not been read yet, so sign-ups without a profile are missing.'}`;
+  return `<div class="head"><h2 id="dashH">Mahala 2027 so far</h2><span class="muted small">${when}${DASH_ERR ? ' Could not refresh just now.' : ''}</span></div>
+    <div class="dtop">${dTribe(DASH.tribe)}${dCamp(DASH)}</div>${dNominees()}`;
+}
+function dTribe(t) {
+  const subs = t.total - t.profiles, found = (t.found || []).slice(0, 6);
+  return `<section class="dp dk" aria-labelledby="dTribeH"><div class="dhead"><span class="big">${t.total}</span><span><h3 id="dTribeH">in the tribe</h3><span class="small">${t.week ? `${t.week} new this week` : 'Nobody new this week'}, ${t.month} in 30 days</span></span></div>
+    ${dChart(t.days || [])}
+    <p class="small">${t.profiles} made a profile. ${subs ? `${subs} subscribed without one.` : ''}</p>
+    ${found.length || t.recent ? `<details class="dfold" data-dfold="tribe"${DO.open.has('tribe') ? ' open' : ''}><summary>${t.recent ? 'Newest, and how people found us' : 'How people found us'}</summary><div class="dl">${(t.recent || []).map(x => `<div><b>${esc(x.n)}</b><span>${dShort(x.at)}</span><small>${x.prof ? 'Profile made' : 'Subscribed'}${x.found ? ' · ' + esc(x.found) : ''}</small></div>`).join('')}${found.map(([f, n]) => `<div><span>${esc(f)}</span><span class="num">${n}</span></div>`).join('')}</div></details>` : ''}</section>`;
+}
+// the tribe, day by day, as one rising line; hover or drag for a day
+function dSeries(days) {
+  if (!days.length) return [];
+  const by = Object.fromEntries(days), out = []; let n = 0;
+  const end = new Date(Date.now() + 2 * 36e5).toISOString().slice(0, 10);      // today in South Africa
+  for (let d = new Date(days[0][0] + 'T00:00:00Z'); d.toISOString().slice(0, 10) <= end && out.length < 900; d.setUTCDate(d.getUTCDate() + 1)) { const k = d.toISOString().slice(0, 10); n += by[k] || 0; out.push([k, n, by[k] || 0]); }
+  return out;
+}
+const DW = 520, DH = 128;
+function dChart(days) {
+  const s = dSeries(days); if (s.length < 2) return '';
+  const max = s[s.length - 1][1], y = v => 104 - 88 * v / max, k = s.length - 1, x = i => 4 + (DW - 34) * i / k;
+  const pts = s.map((p, i) => `${x(i).toFixed(1)},${y(p[1]).toFixed(1)}`);
+  return `<div class="dchart" id="dchart"><svg viewBox="0 0 ${DW} ${DH}" role="img" aria-label="The tribe grew from ${s[0][1]} on ${dShort(s[0][0])} to ${max} on ${dShort(s[k][0])}">
+    <path d="M${x(0)},104 L${pts.join(' L')} L${x(k)},104 Z" fill="#14A8E0" opacity=".16"/><line x1="4" x2="${x(k)}" y1="104" y2="104" stroke="rgba(244,239,230,.28)"/>
+    <polyline points="${pts.join(' ')}" fill="none" stroke="#14A8E0" stroke-width="2.2" stroke-linejoin="round"/>
+    <circle cx="${x(k)}" cy="${y(max)}" r="4.5" fill="#14A8E0" stroke="#15110E" stroke-width="2"/><text x="${x(k) + 9}" y="${y(max) + 4}">${max}</text>
+    <text x="4" y="122">${dShort(s[0][0])}</text><text x="${x(k)}" y="122" text-anchor="end">today</text>
+    <g id="dcross" visibility="hidden"><line y1="10" y2="104" stroke="rgba(244,239,230,.5)"/><circle r="4.5" fill="#F4EFE6"/></g></svg><span class="dtip" id="dtip" hidden></span></div>`;
+}
+document.addEventListener('pointermove', e => {
+  const c = e.target.closest && e.target.closest('#dchart'), tip = $('#dtip'), cr = $('#dcross');
+  if (!tip) return;
+  if (!c || !DASH) { tip.hidden = true; cr.setAttribute('visibility', 'hidden'); return; }
+  const b = c.getBoundingClientRect(), s = dSeries(DASH.tribe.days), k = s.length - 1, u = DW / b.width;
+  const i = Math.max(0, Math.min(k, Math.round(((e.clientX - b.left) * u - 4) / (DW - 34) * k))), X = 4 + (DW - 34) * i / k;
+  cr.setAttribute('visibility', 'visible'); cr.setAttribute('transform', `translate(${X},0)`); cr.lastElementChild.setAttribute('cy', 104 - 88 * s[i][1] / s[k][1]);
+  tip.hidden = false; tip.textContent = `${dShort(s[i][0])}: ${s[i][1]}${s[i][2] ? `, ${s[i][2]} new` : ''}`; tip.style.left = Math.max(60, Math.min(b.width - 60, X / u)) + 'px';
+});
+function dCamp(D) {
+  const c = D.counts || {}, a = c.applied || 0, ok = c.accepted || 0, pay = c.paying || 0, n = D.places || 50, left = Math.max(0, n - a - ok - pay), A = D.applications || {};
+  const seats = [...Array(pay).fill('paying'), ...Array(ok).fill('accepted'), ...Array(a).fill('applied')].slice(0, n);
+  const key = (k, v, l) => `<span><i class="${k}"></i><b class="num">${v}</b> ${l}</span>`;
+  const extra = [c.waitlist ? `${c.waitlist} on the wait list` : '', A.week ? `${A.week} new this week` : 'none new this week'].filter(Boolean).join(', ');
+  return `<section class="dp" aria-labelledby="dCampH"><div class="dhead"><span class="big">${A.total || 0}</span><span><h3 id="dCampH">camp application${A.total === 1 ? '' : 's'}</h3><span class="small muted">${extra}</span></span></div>
+    <div class="seats" role="img" aria-label="${n} places: ${pay} contributing, ${ok} accepted, ${a} applied, ${left} open">${Array.from({ length: n }, (_, i) => `<i class="${seats[i] || ''}"></i>`).join('')}</div>
+    <div class="dkey">${key('paying', pay, 'contributing')}${key('accepted', ok, 'accepted')}${key('applied', a, 'applied')}${key('', left, `of ${n} places open`)}</div>
+    ${A.list && A.list.length ? `<details class="dfold" data-dfold="apps"${DO.open.has('apps') ? ' open' : ''}><summary>Everyone who applied</summary><div class="dl">${A.list.map(x => `<div><b>${esc(x.n)}</b><span>${esc(pLabel(x.stage) === 'Paying' ? 'Contributing' : x.sub === 'call' ? 'Call booked' : pLabel(x.stage))}</span><small>${dShort(x.at)}${x.by ? ' · nominated by ' + esc(x.by) : ''}</small></div>`).join('')}</div></details>` : ''}</section>`;
+}
+const dLate = p => (['invited', 'tribe', 'applied'].includes(p.stage) && pDays(p) > (DASH.lateDays || 7) && !/^(Replied|Maybe)/.test(p.reply || '')) || (p.stage === 'invited' && /^Bounced/.test(p.reply || ''));
+function dRow(p) {
+  const at = DSTEPS.findIndex(x => x[0] === p.stage), off = p.stage === 'not' || p.stage === 'waitlist', n = pDays(p);
+  const ago = n == null || off || p.stage === 'paying' ? '' : n === 0 ? ', since today' : `, ${plural(n, 'day')}`;
+  const label = p.stage === 'paying' ? 'Contributing' : pLabel(p.stage);
+  const next = off || p.stage === 'paying' ? '' : pNext(p);
+  return `<div class="dn${dLate(p) ? ' late' : ''}"><b>${esc(p.n || p.c)}</b><span class="dsteps${off ? ' no' : ''}" role="img" aria-label="${esc(label)}">${DSTEPS.map((_, i) => `<i class="${i <= at ? 'on' : ''}"></i>`).join('')}</span><span class="wh"><b>${esc(label)}</b>${ago}${next ? `. ${esc(next)}` : ''}</span></div>`;
+}
+const dOrder = p => { const i = DSTEPS.findIndex(x => x[0] === p.stage); return p.stage === 'not' ? 9 : p.stage === 'waitlist' ? 8 : p.stage === 'nominated' ? 7 : 4 - i; };
+const dSort = l => l.slice().sort((a, b) => dOrder(a) - dOrder(b) || String(a.n || a.c).localeCompare(String(b.n || b.c)));
+function dFacts(l) {
+  const n = k => l.filter(p => k.includes(p.stage)).length, f = (v, t) => v ? `<span><b class="num">${v}</b> ${t}</span>` : '';
+  return `<span class="dfacts"><span><b class="num">${l.length}</b> nominated</span>${f(n(['applied', 'accepted', 'paying']), 'applied')}${f(n(['tribe']), 'in the tribe')}${f(n(['invited']), 'no sign-up yet')}${f(n(['nominated']), 'letter not sent')}${f(n(['waitlist']), 'wait list')}${f(n(['not']), 'not this year')}</span>`;
+}
+function dNominees() {
+  const core = WHO.view === 'core', mine = DASH.mine || [];
+  const steps = `<p class="small muted">Each row of dots runs: ${DSTEPS.map(x => x[1].toLowerCase()).join(', ')}. Amber has waited over ${DASH.lateDays || 7} days.</p>`;
+  if (!core) return `<section class="dp dnom" aria-labelledby="dNomH"><div class="head"><h3 id="dNomH">The people you nominated</h3>${mine.length ? dFacts(mine) : ''}</div>${mine.length ? steps : '<p class="muted">When you nominate someone for 2027, they appear here with their step.</p>'}<div>${dSort(mine).map(dRow).join('')}</div>${DATA.hiddenMine ? `<p class="small muted">${plural(DATA.hiddenMine, 'more person', 'more people')} you nominated ${DATA.hiddenMine === 1 ? 'is' : 'are'} not shown here, by their own choice.</p>` : ''}</section>`;
+  const leads = {};
+  (DASH.nominees || []).forEach(p => (p.leads || []).forEach(l => (leads[l] = leads[l] || []).push(p)));
+  const names = Object.keys(leads).sort((a, b) => a.localeCompare(b));
+  return `<section class="dp dnom" aria-labelledby="dNomH"><div class="head"><h3 id="dNomH">Nominees, by who called them in</h3><span class="muted small">Tap a name to see each person</span></div>${steps}<div>${names.map(l => `<details class="dlead" data-dfold="l:${esc(l)}"${DO.open.has('l:' + l) ? ' open' : ''}><summary><b>${esc(l)}</b>${dFacts(leads[l])}</summary>${dSort(leads[l]).map(dRow).join('')}</details>`).join('') || '<p class="muted" style="padding:0 18px">Nobody nominated yet.</p>'}</div></section>`;
+}
+document.addEventListener('toggle', e => { const k = e.target.dataset && e.target.dataset.dfold; if (k) DO.open[e.target.open ? 'add' : 'delete'](k); }, true);
+
 // ------------------------------------------------------------------ the 2027 path (15 Nov 2026, F-079, T-303)
 // Where each person stands on the way to camp 2027, worked out live in the member database (community_path()): a board
 // of six stages, each card moving left to right, with the days it has waited and the one thing that would move it on.
 // A card waiting longer than lateDays (7) turns amber. Three lanes sit off the path: the wait list, not this year, and the
 // tribe who follow along. The core team sees everyone; a camp lead sees their own nominees (stage only where the nominee
-// said yes to being shown) and counts. Payments are a fact, never an amount.
-const PSTAGES = [['nominated', 'Nominated', 'On the sheet, no letter sent yet', '#6F6357'], ['invited', 'Invited', 'Letter sent (checked against love@\'s Sent folder)', '#B8914A'], ['tribe', 'In the tribe', 'Made an account', '#0B6E95'],
+// said yes to being shown, until 7 Dec 2026; always since) and counts. Payments are a fact, never an amount.
+const PSTAGES = [['nominated', 'Nominated', 'On the sheet, no letter sent yet', '#6F6357'], ['invited', 'Invited', 'Letter sent (checked against love@\'s Sent folder)', '#B8914A'], ['tribe', 'In the tribe', 'Subscribed, or made a profile', '#0B6E95'],
   ['applied', 'Applied', 'Application in', '#A3105E'], ['accepted', 'Accepted', 'A place offered', '#8E1B45'], ['paying', 'Paying', 'First payment noted', '#2E6B4F']];
 const PLANES = [['waitlist', 'Wait list', 'Asked to come without a nomination, or waiting for a place. Next: a short call.'],
-  ['not', 'Not this year', 'Not this year on the sheet, or declined or withdrew. Kindly, and maybe next year.'], ['tribe_only', 'Tribe only', 'Joined to follow along, not on the camp path.']];
+  ['not', 'Not this year', 'Said not this time, not this year on the sheet, or withdrew. Kindly, and maybe next year.'], ['tribe_only', 'Tribe only', 'Joined to follow along, not on the camp path.']];
 const PLATE = ['nominated', 'invited', 'tribe', 'applied', 'accepted'];
+const isMaybe = p => /^Maybe/.test(p.reply || '');
 const PS = { lay: 'board', stage: '', by: '', late: false, q: '', open: null, all: new Set(), names: false };
 let PATH = null, PATH_ERR = '';
 const pDays = p => p.since ? Math.max(0, Math.floor((Date.now() - Date.parse(p.since)) / 864e5)) : null;
@@ -1223,11 +1365,11 @@ function pNext(p) {
       || 'Make and send their letter';
     case 'invited': return /^Bounced/.test(p.reply || '') ? 'The email bounced: check the address'
       : p.unverified ? 'The sheet says sent, but love@\'s Sent folder does not show it: check' : p.sub === 'opened' ? 'Came by their letter: a hello to help them join'
-      : /^Replied/.test(p.reply || '') ? p.reply + ': answer them, and help them join' : 'Not here from their letter yet: a gentle nudge';
-    case 'tribe': return 'In the tribe: invite them to apply';
-    case 'applied': return 'A short welcome call';
+      : isMaybe(p) ? 'Said maybe: a warm word from you' : /^Replied/.test(p.reply || '') ? p.reply + ': answer them, and help them join' : 'Not here from their letter yet: a gentle nudge';
+    case 'tribe': return p.sub === 'no_profile' ? 'Subscribed, no profile yet: help them make it' : 'In the tribe: invite them to apply';
+    case 'applied': return p.sub === 'call' ? 'Welcome call booked' : 'A short welcome call';
     case 'accepted': return 'Their first payment';
-    case 'paying': return p.sub === 'later' ? 'Paying later' + (p.dates && p.dates.payLater ? ', ' + day(p.dates.payLater) : '') : 'First payment noted';
+    case 'paying': return p.sub == null ? 'Their contribution is under way' : p.sub === 'later' ? 'Paying later' + (p.dates && p.dates.payLater ? ', ' + day(p.dates.payLater) : '') : 'First payment noted';
     case 'waitlist': return 'A short call';
     case 'not': return 'Not this year';
     default: return 'Following along';
@@ -1340,7 +1482,7 @@ async function load() {
     else if (err?.code === 'not_granted') gate('signin'); else gate('error');
     return;
   }
-  WHO = r.who; DATA = r.data; PATH = null; PATH_ERR = '';
+  WHO = r.who; DATA = r.data; PATH = null; PATH_ERR = ''; DASH = null; DASH_ERR = '';
   model(WHO, DATA);
   $('#asof').textContent = 'From the camp’s records' + (r.built ? ', ' + day(r.built) : '');   // the header already says Community Map (Chris, 9 Nov 2026)
   $('#roleline').textContent = ROLE_LINE[WHO.role] || ''; $('#roleline').hidden = !ROLE_LINE[WHO.role];
