@@ -69,7 +69,7 @@ const DATA = {
   gates: [   // Nov 2026: gates open online spaces and gifts of thanks, never badges, titles or privileges on the playa
     { n: 1, id: 'GATE_1', name: 'The fire', amount: '$10', space: 'fire', col: 'yellow', gift: 'Poems and stories by the fire', thanks: 'A gift of thanks in Your path, and the camp\'s thanks', builds: 'The community of temple builders' },
     { n: 2, id: 'GATE_2', name: 'The Lotus Mahal', amount: '$100', space: 'mahal', col: 'cyan', gift: 'A copper coil pendant or a Seed T-shirt (waitlist)', extra: 'Sound journeys, and a live online workshop with a guest speaker (to be announced)', builds: 'The first Temple Tech gifts, and The Seed', rd: true },
-    { n: 3, id: 'GATE_3', name: 'The theme camp', amount: 'Invite only', invite: true, space: 'camp', col: 'magenta', gift: 'Apply to join the camp', extra: 'The camp is invite only and is never bought. Invited builders apply and pay their camp fee in one go; everyone else joins the waitlist, and a camp lead calls', builds: 'The camp and the temple build' },
+    { n: 3, id: 'GATE_3', name: 'The theme camp', amount: 'Invite only', invite: true, space: 'camp', col: 'magenta', gift: 'Join the camp waitlist', extra: 'The camp is invite only and is never bought. Invited builders apply and pay their camp fee in one go; everyone else joins the waitlist, and a camp lead calls', builds: 'The camp and the temple build' },
     { n: 4, id: 'GATE_4', name: 'The zome', amount: '$1,000', space: 'zome', col: 'yellow', gift: 'A big coil, an art piece cut by a computer-controlled (CNC) router, or a Temple Tech light box (waitlist)', builds: 'The Temple Tech research behind the gifts, and The Seed', rd: true },
     { n: 5, id: 'GATE_5', name: 'Honorary builder', amount: '$10,000', space: 'all', col: 'cyan', gift: 'A pendant, a CNC-cut art piece, a big coil and a light box (waitlist)', thanks: 'A gift of thanks in Your path', builds: 'The temple and the camp', rd: true },
     { n: 6, id: 'GATE_6', name: 'Cosmic architect', amount: '$50,000', space: 'beyond', col: 'magenta', gift: 'Everything below, and a gift of thanks', extra: 'A view beyond the zome, to the bigger vision: the temple of 2030', builds: 'The camp and The Seed: a first step towards the temple of 2030, a vision' },
@@ -1515,7 +1515,7 @@ function renderInspector(it) {
     <div class="sect"><h4>The team: four circles</h4>${circlesHTML()}<p class="note">Your welcome call places you in one of them. The temple's build crews sit within Art and Gifting.</p></div>
     <div class="sect"><h4>The Sacred Agreements</h4>${sacredHTML()}<p class="note">With the TUNING sequence for conflict, from the camp's Harmonic Framework. And <a href="${esc(CONFIG.principles)}" target="_blank" rel="noopener">AfrikaBurn's guiding principles</a>.</p></div>
     ${links([['CAMP_TENT', 'Place', 'The main tent: playlists and sets'], ['CAMP_KITCHEN', 'Place', 'The camp kitchen: meal shifts'], ['CREWS', 'Crews', 'Join a crew'], ['CAMP_LOTUS', 'Place', 'The Lotus Mahal'], ['CAMP_DRIFT', 'Place', 'Blissfull Drift']])}
-    <div class="actions"><button class="btn primary" data-act="join:camp">${icon('tent')}Apply to join the camp</button></div></div>`;
+    <div class="actions"><button class="btn primary" data-act="join:camp">${icon('tent')}Join the camp waitlist</button></div></div>`;
   if (k === 'kitchen') h = head(k, 'Mahala camp', 'The build kitchen', 'Feeds the crew through build week') + `<div class="insp-body"><p>The heart of the camp: a kitchen inside a big container, beside the main chill space with its piano.</p></div>`;
   if (k === 'lotus') h = head(k, 'Mahala camp', 'The Lotus Mahal', "The camp's temple tent. A mahal is a palace, or a gathering place") + `<div class="insp-body">
     <div class="chips">${chip('Three bells', 'c-cyan')}${chip('You can step inside', 'open')}</div>
@@ -1543,7 +1543,7 @@ function renderInspector(it) {
   if (k === 'portal') h = head(k, 'Mahala camp', 'The MAHALA portal', 'The way into the camp') + `<div class="insp-body">
     <div class="tiles two">${tile('img:photo_portal', 'assets/photo_portal.jpg', 'The portal, lit')}</div>
     <p>A timber gate with the lotus and MAHALA on an onion-shaped sign, lit from behind at night, a planked door beside it, and a spiral of thick rope on the ground, with lanterns, to walk in along.</p>
-    <div class="actions"><button class="btn primary" data-act="join:camp">${icon('tent')}Apply to join the camp</button><button class="btn" data-act="story:1">${icon('book')}The story, by the fire</button></div></div>`;
+    <div class="actions"><button class="btn primary" data-act="join:camp">${icon('tent')}Join the camp waitlist</button><button class="btn" data-act="story:1">${icon('book')}The story, by the fire</button></div></div>`;
   if (k === 'pod' || k === 'centre' || k === 'coil' || k === 'pendant') { const sp = SPOT[it.id];
     const extra = k === 'pod' ? links([['FORMS', 'All six', 'The six copper forms']])
       : k === 'centre' ? ''
@@ -2716,7 +2716,7 @@ function playTeaser(over = false) { openFilm('seed/media/film_wide.mp4', 'The Se
 FV.addEventListener('ended', () => markDone(0, 'teaser'));
 const TOUR = [
   { title: 'The way in', clock: 18 * 60 + 10, view: () => ({ t: V3(2, 2.6, 0), d: 46, p: 1.3, a: Math.PI / 2 - 0.15 }),
-    lines: ['This is The Seed, a zome of coloured glass for AfrikaBurn 2027: a dome of rhombus panels in spiralling rings.', 'You come in from the east, along a path of lanterns.'] },
+    lines: ['This is The Seed, an architectural exploration in sacred geometry, synergising sound, light, and space: a dome of rhombus panels in spiralling rings, rising at AfrikaBurn 2027.', 'You come in from the east, along a path of lanterns.'] },
   { title: 'The gates', clock: 19 * 60 + 40, view: () => ({ t: V3(26, 1.6, 0), d: 30, p: 1.18, a: 0.95 }),
     lines: ['Seven timber gateways cross the way, each with its lantern. Each one is a gate: a way to give, with its own gift.'] },
   { title: 'The glass', clock: 12 * 60 + 20, view: () => ({ t: V3(0, 2.6, 0), d: 26, p: 1.12, a: 0.6 }),
@@ -3206,7 +3206,7 @@ const WAY = [
   { id: 'camp', short: 'Camp', eye: 'Home for the builders', name: 'The camp', clock: 15 * 60 + 30,
     view: () => ({ t: V3(CAMP.x + 1, 1, CAMP.z + 2), d: 66, p: 0.92, a: 2.45 }),
     lines: ['Canvas tents, a kitchen inside a big container and a main chill space with a piano: home for the builders through build week and the burn.', 'Canvas tents, camping mattresses and stretchers are there to rent, for an extra fee: they are not included in the camp fee.', 'The camp is invite only. Camp mates apply for their place, then choose how they will help.'],
-    acts: [['campcard', 'tent', 'Go to Mahala camp'], ['kitchen', 'users', 'Go to the camp kitchen'], ['tent', 'sound', 'The main tent: music and sets'], ['campapply', 'right', 'Apply to join the camp']] },
+    acts: [['campcard', 'tent', 'Go to Mahala camp'], ['kitchen', 'users', 'Go to the camp kitchen'], ['tent', 'sound', 'The main tent: music and sets'], ['campapply', 'right', 'Join the camp waitlist']] },
   { id: 'yard', short: 'Yard', eye: 'Where it is made', name: 'The build yard', clock: 17 * 60 + 15,
     view: () => ({ t: V3(YARD.x, 1, YARD.z), d: 52, p: 1.0, a: 0.95 }),
     lines: ['The frame would be made here, panel by panel, by the build crew. Everything you need to know about the build lives here.', 'Then it would all travel to the playa and rise in five days.'],
@@ -3361,7 +3361,7 @@ function gateCard(g) {
     <ul class="opens"><li>${icon('gift')}<span><b>${g.invite ? 'The way in' : 'What it opens'}:</b> ${esc(g.gift)}</span></li><li>${icon('dome')}<span><b>What it builds:</b> ${esc(g.builds)}</span></li>${g.thanks ? `<li>${icon('star')}<span><b>Our thank-you:</b> ${esc(g.thanks)}</span></li>` : ''}</ul>
     ${g.extra ? `<p>${esc(g.extra)}.</p>` : ''}
     ${budgetBar()}
-    <div class="actions">${g.invite ? `<button class="btn primary" data-act="campapply">${icon('tent')}Apply to join the camp</button>` : `<button class="btn primary" data-act="pledge:${g.n}">${icon('gift')}Choose this gate</button>`}${g.n > 1 ? `<button class="btn" data-sel="GATE_${g.n - 1}">Gate ${g.n - 1}</button>` : ''}${g.n < N ? `<button class="btn" data-sel="GATE_${g.n + 1}">Gate ${g.n + 1}</button>` : ''}</div>
+    <div class="actions">${g.invite ? `<button class="btn primary" data-act="campapply">${icon('tent')}Join the camp waitlist</button>` : `<button class="btn primary" data-act="pledge:${g.n}">${icon('gift')}Choose this gate</button>`}${g.n > 1 ? `<button class="btn" data-sel="GATE_${g.n - 1}">Gate ${g.n - 1}</button>` : ''}${g.n < N ? `<button class="btn" data-sel="GATE_${g.n + 1}">Gate ${g.n + 1}</button>` : ''}</div>
     <p class="note strong">Amounts are working figures and may change. ${payNote7('card', g.n)}</p></div>`;
 }
 showGate = function (n) {
@@ -3372,7 +3372,7 @@ showGate = function (n) {
     ${g.extra ? `<p>${esc(g.extra)}.</p>` : ''}${g.rd ? '<p class="note">The gifts are also research and development: the gates fund the first batch of pendants, coils and light boxes.</p>' : ''}
     ${n >= 6 ? `<p class="note">A vision, not a plan.</p>` : ''}`;
   $('#gateFoot').innerHTML = `<span class="note strong">Working amounts, not final. ${payNote7('sheet', n)}</span>
-    <button class="btn" data-g="close">Not now</button>${g.invite ? `<button class="btn primary" data-g="apply">${icon('tent')}Apply to join the camp</button>` : `<button class="btn primary" data-g="pledge">${icon('gift')}Choose this gate</button>`}`;
+    <button class="btn" data-g="close">Not now</button>${g.invite ? `<button class="btn primary" data-g="apply">${icon('tent')}Join the camp waitlist</button>` : `<button class="btn primary" data-g="pledge">${icon('gift')}Choose this gate</button>`}`;
   GM.hidden = false; setTimeout(() => ($('[data-g="pledge"]', GM) || $('#gateClose')).focus(), 30);
 };
 GM.addEventListener('click', e => { if (e.target.closest('[data-g="apply"]')) { closeGate(); openCampPane('join'); return; } const b = e.target.closest('[data-g="pledge"]'); if (!b) return; const n = gateN; closeGate(); openJoin('back', n); });
@@ -4516,7 +4516,7 @@ HOOK7.cardIn.push(it => {
     <div class="sect"><h4>Your coil</h4><p>Every camp member wears one: a copper coil wound on the same grooved ring as the temple's heart. Anyone, in the camp or not, can also receive a pendant as a gift of thanks at Gate 2.</p>
       <div class="actions"><button class="btn" data-act="spot:PENDANT">${icon('spot')}See the pendant</button><button class="btn" data-act="spot:COIL_140">${icon('spot')}See the coil you hold</button></div></div>
     <p class="note strong">The camp is invite only. Invited builders apply and pay in one go; everyone else joins the waitlist, and a camp lead calls.</p>
-    <div class="actions"><button class="btn primary" data-act="campapply">${icon('tent')}Apply to join the camp</button></div></div>`;
+    <div class="actions"><button class="btn primary" data-act="campapply">${icon('tent')}Join the camp waitlist</button></div></div>`;
   if (k === 'kitchen') return head('kitchen', 'Mahala camp · the kitchen', 'The camp kitchen', 'One main dinner a day, cooked together') + `<div class="insp-body">
     <p>The camp kitchen lives inside a big container, beside the main chill space with its piano. The camp shares one main dinner a day, cooked by a team of camp mates.</p>
     <p class="note">Camp members choose the night they cook here, once sign-in opens.</p>
@@ -4832,7 +4832,7 @@ function tribeDoor() {
   }).catch(() => { }); }
 /* ---------- no forms of the Mahalaverse's own: each door leads where it is answered ---------- */
 const takePartCard = () => head('welcome', 'Take part', 'Ways to take part', 'Each one leads where it is answered') + `<div class="insp-body">
-  <div class="actions yard-acts"><button class="btn primary" data-act="campapply">${icon('tent')}Apply to join the camp</button><button class="btn" data-act="donate">${icon('gift')}Donate to The Seed</button><button class="btn" data-sel="Q-07">${icon('pin')}Send the film: quest 1</button><button class="btn" data-act="qgates">${icon('gate')}The gates: ways to give</button></div>
+  <div class="actions yard-acts"><button class="btn primary" data-act="campapply">${icon('tent')}Join the camp waitlist</button><button class="btn" data-act="donate">${icon('gift')}Donate to The Seed</button><button class="btn" data-sel="Q-07">${icon('pin')}Send the film: quest 1</button><button class="btn" data-act="qgates">${icon('gate')}The gates: ways to give</button></div>
   <p class="note">The camp is invite only: invited builders apply on the camp page, which opens over the world.</p></div>`;
 openJoin = function (door) {
   if (door === 'camp') { openCampPane('join'); return; }

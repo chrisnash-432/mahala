@@ -45,7 +45,8 @@ Changing settings:
 - Renders of The Seed are labelled "Concept visualisation". Real photos appear only in the camp section.
 - The fundraise funds The Seed only. The target is R 718 875, matching BackaBuddy. The full temple is 2030, and The Seed is year one of a four-year vision.
 - Visual direction: clean, minimal geometric psychedelia; Marcellus capitals with Jost; warm white ground with deep ink. Divergent and non-templated, never boxy linear layouts.
-- Copy is conversational and direct. No long dashes. Letters are signed "Mahala".
+- The Seed's primary description, used word for word wherever the site introduces it (Chris, 13 Dec 2026): "The Seed is an architectural exploration in sacred geometry, synergising sound, light, and space." Where it follows a heading or a label, start from "An architectural exploration...". Facts (size, dates, the R 718 875 target) follow it, never replace it.
+- Voice: conversational and direct, with a playful, mystical warmth (Chris, 13 Dec 2026). Speak to people as fellow temple builders; let wonder, play and a little magic in (seeds, light, the desert, the dance), but stay clear and concrete about what to do next. Invite, never pressure. No long dashes. Letters are signed "Mahala".
 - AfrikaBurn footage, the AfrikaBurn name and logo, and aerial Tankwa Town imagery need written permission from AfrikaBurn before any fundraising use (Mahala OS task T-020).
 - Keep media compressed. Pages are served to phones on mobile data.
 

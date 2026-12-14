@@ -1,0 +1,37 @@
+name: events
+# Every hour, copy the public rows of the leads' events sheet into the site's pages (see .github/sync_events.py).
+# Run it by hand from the Actions tab ("Run workflow") after changing the sheet, to see it on the site sooner.
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+concurrency: { group: events, cancel-in-progress: false }
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Copy the events in
+        run: python3 .github/sync_events.py || true
+      - name: Check nothing private went in
+        run: python3 .github/privacy_check.py
+      - name: Commit if anything changed
+        id: commit
+        run: |
+          if git diff --quiet -- tribe.html me.html; then echo "nothing changed"; exit 0; fi
+          git config user.name "mahala-events"
+          git config user.email "love@wearemahala.com"
+          git add tribe.html me.html
+          git commit -m "Events: from the leads' events sheet"
+          git push
+          echo "pushed=1" >> "$GITHUB_OUTPUT"
+      - name: Ask GitHub Pages to publish
+        if: steps.commit.outputs.pushed == '1'
+        continue-on-error: true
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds"
