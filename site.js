@@ -6,9 +6,10 @@ window.MAHALA_SITE = {
   target: 718875,                 // what we are raising to build The Seed, in rand (the BackaBuddy goal)
   buildWeek: [2027, 3, 19],       // the first day of build week: year, month counted from 0 (3 is April), day
   // The Mahala Temple Builder Nominations & Applications sheet, through the "Mahala applications backend" web app
-  // (an Apps Script project in Chris's BioHarmonic account; its code is apps-script-standalone.gs). Camp applications go
+  // (an Apps Script project in the camp's love@wearemahala.com account since 15 Dec 2026; its code is apps-script-standalone.gs;
+  // the earlier copy in Chris's BioHarmonic account is kept as a backup). Camp applications go
   // to its Applications tab, and sign-ups for news to its Email list tab.
-  sheet: 'https://script.google.com/macros/s/AKfycbzghj0pcukOFS6AyXr7xgEEFx192BIIZYrjOZqCbZvHDwh986SsGEZor4r8l5M8b9o/exec',
+  sheet: 'https://script.google.com/macros/s/AKfycbzszqcMh8YJXmb10AgxvduEi-jsvmDDubjxEqe0ki5oISDJSuVkm0HjnQM-F4CkNcbe/exec',
   // The camp's rate for showing money in both currencies, set once a month by a steward. Rand is what PayFast charges;
   // the dollar figure beside it is a guide. Working rate: the 30 Oct 2026 close (Pound Sterling Live), until a steward sets one.
   fx: { usdZar: 16.7, set: '2026-10-30' },

@@ -76,7 +76,7 @@
     1: function () {
       var apply = MODE === 'apply', sub = MODE === 'follow';
       return '<h2 class="h-sub">' + (apply ? 'First, your tribe profile' : sub ? 'Subscribe' : 'Your tribe profile') + '</h2>'
-        + '<p class="small centre">' + (apply ? 'The camp is for tribe members, so applying starts here, in two short steps. Your camp application opens right after, from your own page.'
+        + '<p class="small centre">' + (apply ? 'The camp holds 50 places, and the first round is by invitation only. The waitlist starts here, with your tribe profile, in two short steps. The camp leads finalise the remaining places by the end of January 2027.'
           : sub ? 'News of the gatherings, the build and The Seed, for Mahala\u2019s tribe all over the world.'
           : 'Two short steps to your own page, the Mahalaverse and the tribe.') + '</p>'
         + field('tName', 'What name do you go by?', '<input type="text" id="tName" maxlength="40" autocomplete="name" value="' + esc(A.name) + '">', 'Your playa name is welcome.')
@@ -95,7 +95,7 @@
     2: function () {
       var apply = MODE === 'apply';
       return '<h2 class="h-sub">Getting to know you</h2>'
-        + '<p class="small centre">' + (apply ? 'Your tribe profile, which every camp member has. Then your page opens, with your camp application one tap away.'
+        + '<p class="small centre">' + (apply ? 'Your tribe profile, which every camp member has. Send it and you are on the waitlist, and your page opens with your camp application one tap away.'
           : 'Your tribe profile lets you see who the tribe is and where we live around the world, step into the Mahalaverse, and apply to the camp whenever you are ready.') + '</p>'
         + '<fieldset class="field"><legend class="flabel">Where do you live?</legend>' + chips('based', [['sa', 'South Africa'], ['away', 'International']], A.based, false) + '</fieldset>'
         + (A.based === 'sa' ? field('tTown', 'Which town or city?', '<input type="text" id="tTown" maxlength="50" autocomplete="address-level2" value="' + esc(A.town) + '">') : '')
@@ -292,7 +292,7 @@
     if (MODE === 'apply') A.loveToCome = true;
     if (MODE === 'follow' && step !== 3) step = 1;
     if (step === 'followed') step = 2;
-    if (titleEl) titleEl.textContent = MODE === 'apply' ? 'Apply to join the camp' : MODE === 'profile' ? 'Your tribe profile' : 'Subscribe';
+    if (titleEl) titleEl.textContent = MODE === 'apply' ? 'Join the camp waitlist' : MODE === 'profile' ? 'Your tribe profile' : 'Subscribe';
     box.hidden = false; document.documentElement.classList.add('join-open');
     requestAnimationFrame(function () { box.classList.add('is-open'); });
     draw(true);

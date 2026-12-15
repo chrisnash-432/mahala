@@ -10,8 +10,71 @@ var NOTIFY_EMAIL = 'bioharmonicpermaculture@gmail.com, love@wearemahala.com, hi@
 // who hears about each new tribe member: the camp inbox only (the stewards read the Tribe tab weekly)
 var TRIBE_NOTIFY = 'love@wearemahala.com';
 
-function doGet() {
+// The leads' events calendar (Google Sheet "Mahala events calendar", one row per event). The site's events,
+// "Gather with us" on the tribe page and Your Mahala, are rebuilt from its public rows (see eventsFeed_ below).
+var EVENTS_SHEET_ID = '1ShE4OwgzXqV1gc_z__YEf0t5RhnPkuhGFzrkSy106qg';
+
+function doGet(e) {
+  if (e && e.parameter && e.parameter.events) return eventsFeed_();
   return ContentService.createTextOutput('Mahala applications backend is running.');
+}
+
+/* ================================================================ Events feed
+   GET ?events=1 answers the public rows of the events sheet as JSON, in the shape the site's events block uses:
+   {asOf, events: [{id, title, kind, date, end, time, where, blurb, question, tickets, set}]}.
+   Only rows with Public ticked and a status other than cancelled travel, and only those fields: never the internal
+   title, where, lead, tasks or notes. A row whose public words carry an email address, a phone number, a long dash
+   or a private word is left out and logged. Private words (names of people outside the core team, venues not yet
+   public) live in the script property PRIVATE_WORDS, comma separated, so they never sit in this public file.
+   A site workflow (.github/workflows/events.yml) reads this feed every hour and writes it into the pages. */
+function eventsFeed_() {
+  var cache = CacheService.getScriptCache();
+  var hit = cache.get('events-feed');
+  if (hit) return ContentService.createTextOutput(hit).setMimeType(ContentService.MimeType.JSON);
+  var ss = SpreadsheetApp.openById(EVENTS_SHEET_ID);
+  var tz = ss.getSpreadsheetTimeZone();
+  var values = ss.getSheets()[0].getDataRange().getValues();
+  var head = values.shift().map(function (h) { return String(h).trim(); });
+  var col = function (name) { return head.indexOf(name); };
+  var C = { date: col('Date'), end: col('End'), time: col('Time'), title: col('Title (internal)'), pub: col('Public'),
+    ptitle: col('Public title'), kind: col('Kind'), status: col('Status'), pwhere: col('Public where'),
+    blurb: col('Blurb (public)'), question: col('Question (talks)'), tickets: col('Tickets or join link'), id: col('ID') };
+  var day = function (v) {
+    if (v instanceof Date) return Utilities.formatDate(v, tz, 'yyyy-MM-dd');
+    v = String(v || '').trim(); return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '';
+  };
+  var clock = function (v) {
+    if (v instanceof Date) return Utilities.formatDate(v, tz, 'HH:mm');
+    v = String(v || '').trim().toLowerCase();
+    if (/^\d{1,2}:\d{2}$/.test(v)) return (v.length === 4 ? '0' : '') + v;
+    return v === 'morning' ? 'morning' : '';
+  };
+  var cell = function (r, i) { return i < 0 || r[i] === null || r[i] === undefined ? '' : String(r[i]).trim(); };
+  var words = String(PropertiesService.getScriptProperties().getProperty('PRIVATE_WORDS') || '')
+    .split(',').map(function (w) { return w.trim().toLowerCase(); }).filter(String);
+  var EMAIL = /[\w.+-]+@[\w-]+\.[\w.]+/, PHONE = /\+?\d[\d ()-]{8,}\d/, DASH = /[\u2013\u2014]/;
+  var out = [];
+  values.forEach(function (r) {
+    var txt = function (i) { return cell(r, i); };
+    var isPublic = r[C.pub] === true || String(r[C.pub]).toUpperCase() === 'TRUE';
+    var status = txt(C.status).toLowerCase();
+    var date = day(r[C.date]);
+    if (!isPublic || status === 'cancelled' || !date) return;
+    var row = { id: txt(C.id) || 'ev-' + date, title: txt(C.ptitle) || txt(C.title), kind: txt(C.kind).toLowerCase() || 'gathering',
+      date: date, end: day(r[C.end]), time: clock(r[C.time]), where: txt(C.pwhere), blurb: txt(C.blurb),
+      question: txt(C.question), tickets: /^https:\/\//.test(txt(C.tickets)) ? txt(C.tickets) : '',
+      set: status === 'agreed' || status === 'fixed' };
+    var said = [row.title, row.where, row.blurb, row.question].join(' ');
+    var bad = EMAIL.test(said) || PHONE.test(said) || DASH.test(said) ||
+      words.some(function (w) { return said.toLowerCase().indexOf(w) >= 0; });
+    if (bad) { console.warn('events feed: left out ' + row.id + ' (contact details, a long dash or a private word)'); return; }
+    Object.keys(row).forEach(function (k) { if (row[k] === '') delete row[k]; });
+    out.push(row);
+  });
+  out.sort(function (a, b) { return (a.date + (a.time === 'morning' ? '08:30' : a.time || '')).localeCompare(b.date + (b.time === 'morning' ? '08:30' : b.time || '')); });
+  var body = JSON.stringify({ asOf: Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd'), events: out });
+  cache.put('events-feed', body, 300);   // five minutes
+  return ContentService.createTextOutput(body).setMimeType(ContentService.MimeType.JSON);
 }
 
 function doPost(e) {
@@ -69,6 +132,7 @@ function submitApplication_(p) {
       clean_(p.ref)
     ]);
     if (NOTIFY_EMAIL) notifyApplication_(p);
+    welcomeOnce_('camp', p.name, clean_(p.email).toLowerCase(), 'Automatic');   // the camp thanks, once per person
     return { ok: true, tab: APP_SHEET };
   } finally {
     lock.releaseLock();
@@ -133,6 +197,7 @@ function submitTribe_(p) {
     // the camp page's Join the waitlist, or the "I would love to come" tick: the same person also goes on the Waitlist tab
     if (p.waitlist || p.loveToCome) addToWaitlist_(p, email, p.waitlist ? 'Waitlist button' : 'Tribe form tick');
     if (TRIBE_NOTIFY) notifyTribe_(p, email);
+    welcomeOnce_('tribe', p.name, email, 'Automatic');   // the tribe welcome, once per person
     return { ok: true, tab: TRIBE_SHEET };
   } finally {
     lock.releaseLock();
@@ -260,4 +325,260 @@ function setupApplications() {
   sheetFor_(APP_SHEET, APP_HEADERS, ['Skills', 'Agreements signed', 'Anything else', 'Lead notes'], APP_STATUS);
   sheetFor_(LIST_SHEET, LIST_HEADERS, ['Notes'], null);
   sheetFor_(WAIT_SHEET, WAIT_HEADERS, ['Lead notes'], WAIT_STATUS);
+}
+
+/* ================================================================ Welcome emails (added 14 Dec 2026)
+   Everyone who joins the tribe gets the tribe welcome; everyone who sends a camp application gets the camp thanks.
+   Both go out once per person and kind, logged in the "Emails sent" tab, so nobody is ever sent the same one twice.
+   They are sent from the account that runs this script, signed "Mahala", and replies go to love@wearemahala.com.
+   Voice and copy: playful and mystical; The Seed's description is used word for word (see the site's CLAUDE.md).
+
+   For people who joined or applied before these emails existed, run once from the editor:
+     catchUpWelcomesDryRun()   lists who would get which email in the log, and sends nothing
+     catchUpWelcomesSend()     sends them: camp applicants get the camp thanks, everyone else in the tribe the welcome
+   Addresses in WELCOME_SKIP_BASE and the WELCOME_SKIP script property (the team, test addresses) are never sent a welcome. */
+
+var SENT_SHEET = 'Emails sent';
+var SENT_HEADERS = ['Timestamp', 'Email', 'Name', 'Email kind', 'How'];
+var WELCOME_SKIP_BASE = ['bioharmonicpermaculture@gmail.com', 'love@wearemahala.com', 'wearemahala@gmail.com'];
+// More addresses never to welcome (the core team, test addresses) live in the script property WELCOME_SKIP, comma
+// separated, so personal addresses never sit in this public file.
+function welcomeSkip_() {
+  var extra = String(PropertiesService.getScriptProperties().getProperty('WELCOME_SKIP') || '')
+    .split(',').map(function (x) { return x.trim().toLowerCase(); }).filter(String);
+  return WELCOME_SKIP_BASE.concat(extra);
+}
+
+const WELCOME = {
+  SEED_LINE: 'The Seed is an architectural exploration in sacred geometry, synergising sound, light, and space.',
+  SUBSCRIBE_URL: 'https://wearemahala.com/tribe.html#join',
+  EVENTS_URL: 'https://wearemahala.com/#events', // opens the tribe page's Gather with us calendar
+  CROWDFUND_URL: 'https://www.backabuddy.co.za/campaign/the-seed',
+  WHATSAPP_URL: 'https://chat.whatsapp.com/FOKRiNUU6gH41G7vRKWvqt',
+  INSTAGRAM_URL: 'https://www.instagram.com/wearemahala',
+  FACEBOOK_URL: 'https://www.facebook.com/wearemahala',
+  YOUTUBE_URL: 'https://www.youtube.com/@wearemahala',
+  SEED_URL: 'https://wearemahala.com/seed.html',
+  CAMP_URL: 'https://wearemahala.com/camp.html',
+  MAP_URL: 'https://wearemahala.com/tribe.html#where', // the tribe page's world map, Where we live
+  WAITLIST_URL: 'https://wearemahala.com/camp.html#apply',
+  VOLUNTEER_URL: '', // the tribe page's volunteer form, once it exists; until then people reply to the email
+  CALL_URL: 'https://calendar.app.google/MCznbwH6nnkgvK4H6', // the site's "Book a call" page; swap for the team booking page once it is live
+  HOPE_LINE: 'Seeds of hope, planted together. Through co-creation and reverential play, we believe a more beautiful world is ours to grow.',
+  REPLY_TO: 'love@wearemahala.com',
+  FROM_NAME: 'Mahala',
+};
+
+const WELCOME_STYLE = 'font-family:Georgia,serif;font-size:16px;line-height:1.6;color:#2b2420;max-width:560px';
+const WELCOME_BUTTON = 'background:#8a3b2e;color:#fff;padding:12px 22px;border-radius:24px;text-decoration:none;display:inline-block';
+const welcomeLink_ = (url, text) => '<a href="' + url + '" style="color:#8a3b2e">' + text + '</a>';
+const welcomeFirst_ = name => String(name || '').trim().split(/\s+/)[0] || 'friend';
+
+/* ---------------------------------------------------------------- The four ways in (both emails) */
+
+function welcomeWaysPlain_() {
+  const m = WELCOME;
+  return [
+    'Four ways to help The Seed grow:',
+    '',
+    'Spread the seeds. Subscribe to our letters (' + m.SUBSCRIBE_URL + '), follow us on Instagram (' + m.INSTAGRAM_URL + '), Facebook (' + m.FACEBOOK_URL + ') and YouTube (' + m.YOUTUBE_URL + '), and share our news, our posts and our crowdfunding campaign with your networks. Let’s plant the seeds of inspiration in as many hearts and minds as possible.',
+    '',
+    'Water The Seed (Donate). Give directly, and every gift becomes timber, glass and copper. Or share the campaign with everyone you know who resonates with wild art and the co-creation of a more beautiful world. Donate, or share the link: ' + m.CROWDFUND_URL,
+    '',
+    'Connect and co-create. Join us at a gathering, a build day or a sound journey (' + m.EVENTS_URL + '), or join our WhatsApp community (' + m.WHATSAPP_URL + ').',
+    '',
+    'Volunteer. Social media weavers, fundraisers, storytellers, videographers, builders: ' +
+      (m.VOLUNTEER_URL ? 'tell us your craft here: ' + m.VOLUNTEER_URL : 'reply to this email and tell us your craft') +
+      '. Let’s master our crafts together and bring this vision into its fullest expression.',
+  ];
+}
+
+function welcomeWaysHtml_() {
+  const m = WELCOME;
+  return '<p>Four ways to help The Seed grow:</p>' +
+    '<p>&#10022; <b>Spread the seeds.</b> ' + welcomeLink_(m.SUBSCRIBE_URL, 'Subscribe to our letters') + ', follow us on ' +
+    welcomeLink_(m.INSTAGRAM_URL, 'Instagram') + ', ' + welcomeLink_(m.FACEBOOK_URL, 'Facebook') + ' and ' + welcomeLink_(m.YOUTUBE_URL, 'YouTube') +
+    ', and share our news, our posts and our ' + welcomeLink_(m.CROWDFUND_URL, 'crowdfunding campaign') + ' with your networks. Let’s plant the seeds of inspiration in as many hearts and minds as possible.</p>' +
+    '<p>&#10022; <b>Water The Seed (Donate).</b> Give directly, and every gift becomes timber, glass and copper. Or share the campaign with everyone you know who resonates with wild art and the co-creation of a more beautiful world.</p>' +
+    '<p style="margin:20px 0"><a href="' + m.CROWDFUND_URL + '" style="' + WELCOME_BUTTON + '">Donate</a>&nbsp;&nbsp; or share the link: ' + welcomeLink_(m.CROWDFUND_URL, 'backabuddy.co.za/campaign/the-seed') + '</p>' +
+    '<p>&#10022; <b>Connect and co-create.</b> Join us at a gathering, a build day or a sound journey: ' + welcomeLink_(m.EVENTS_URL, 'see what is coming up') +
+    ', or ' + welcomeLink_(m.WHATSAPP_URL, 'join our WhatsApp community') + '.</p>' +
+    '<p>&#10022; <b>Volunteer.</b> Social media weavers, fundraisers, storytellers, videographers, builders: ' +
+    (m.VOLUNTEER_URL ? welcomeLink_(m.VOLUNTEER_URL, 'tell us your craft') : 'reply to this email and tell us your craft') +
+    '. Let’s master our crafts together and bring this vision into its fullest expression.</p>';
+}
+
+/* ---------------------------------------------------------------- Joins the tribe */
+
+function sendTribeWelcome_(name, email) {
+  if (!email || email.indexOf('@') < 1) return false;
+  const m = WELCOME, first = welcomeFirst_(name);
+  const subject = 'Welcome to the tribe, temple builder';
+
+  const plain = [
+    'Hi ' + first + ',',
+    '',
+    'Something brought you here. A song at sunrise, a friend, a feeling you could not quite name. However you found us, welcome to the Mahala tribe. We are so glad you are here.',
+    '',
+    'Mahala is a collective of creatives with roots in Cape Town and branches reaching across the globe (' + m.MAP_URL + '), who gather each year in the dust of the Tankwa Karoo at AfrikaBurn. This year we are planting something new.',
+    '',
+    m.SEED_LINE + ' Shaped like the bud of a King Protea and glazed in kaleidoscopic colour, it will catch the desert sun and illuminate everyone inside, from 26 April to 2 May 2027. It is the first step on a longer path, with the vision to build the AfrikaBurn temple in 2030.',
+    '',
+  ].concat(welcomeWaysPlain_(), [
+    '',
+    'Dreaming of the dust with us? The camp holds 50 places, and the first round is by invitation only. Everyone else is warmly welcome on the waitlist, and the camp leads will finalise the remaining places by the end of January 2027: ' + m.WAITLIST_URL,
+    '',
+    m.HOPE_LINE,
+    '',
+    'May the seed find good soil.',
+    '',
+    'With love,',
+    'The Mahala temple builders',
+    m.REPLY_TO,
+  ]).join('\n');
+
+  const html =
+    '<div style="' + WELCOME_STYLE + '">' +
+    '<p>Hi ' + welcomeEsc_(first) + ',</p>' +
+    '<p>Something brought you here. A song at sunrise, a friend, a feeling you could not quite name. However you found us, welcome to the Mahala tribe. We are so glad you are here.</p>' +
+    '<p>Mahala is a collective of creatives with roots in Cape Town and ' + welcomeLink_(m.MAP_URL, 'branches reaching across the globe') + ', who gather each year in the dust of the Tankwa Karoo at AfrikaBurn. This year we are planting something new.</p>' +
+    '<p><b>' + welcomeLink_(m.SEED_URL, 'The Seed') + ' is an architectural exploration in sacred geometry, synergising sound, light, and space.</b> ' +
+    'Shaped like the bud of a King Protea and glazed in kaleidoscopic colour, it will catch the desert sun and illuminate everyone inside, from 26 April to 2 May 2027. ' +
+    'It is the first step on a longer path, with the vision to build the AfrikaBurn temple in 2030.</p>' +
+    welcomeWaysHtml_() +
+    '<p><b>Dreaming of the dust with us?</b> The camp holds 50 places, and the first round is by invitation only. Everyone else is warmly welcome on the ' + welcomeLink_(m.WAITLIST_URL, 'waitlist') + ', and the camp leads will finalise the remaining places by the end of January 2027.</p>' +
+    '<p>' + m.HOPE_LINE + '</p>' +
+    '<p><i>May the seed find good soil.</i></p>' +
+    '<p>With love,<br>The Mahala temple builders<br>' + welcomeLink_('mailto:' + m.REPLY_TO, m.REPLY_TO) + '</p>' +
+    '</div>';
+
+  return welcomeSend_(email, subject, plain, html);
+}
+
+/* ---------------------------------------------------------------- Applies to the camp */
+
+function sendCampThanks_(name, email) {
+  if (!email || email.indexOf('@') < 1) return false;
+  const m = WELCOME, first = welcomeFirst_(name);
+  const subject = 'Your application has landed';
+
+  const plain = [
+    'Hi ' + first + ',',
+    '',
+    'Thank you for answering the call. Your application to join Mahala at AfrikaBurn 2027 (26 April to 2 May, Tankwa Karoo) has landed safely, and the camp leads read every one with care.',
+    '',
+    'The next step is a short welcome call with one of the camp leads: a chance to meet, ask anything, and feel whether this is your tribe. Choose a time that suits you: ' + m.CALL_URL,
+    '',
+    'A word on places: the camp holds 50, and the first round is by invitation only. If you came without an invitation letter, you are on the waitlist, and the camp leads will finalise the remaining places by the end of January 2027.',
+    '',
+    'While you wait, help the dream take root. ' + m.SEED_LINE + ' It is the first step on a longer path, with the vision to build the AfrikaBurn temple in 2030. See it here: ' + m.SEED_URL,
+    '',
+  ].concat(welcomeWaysPlain_(), [
+    '',
+    m.HOPE_LINE,
+    '',
+    'Any questions, just reply to this email.',
+    '',
+    'With love,',
+    'The Mahala camp leads',
+    m.REPLY_TO,
+  ]).join('\n');
+
+  const html =
+    '<div style="' + WELCOME_STYLE + '">' +
+    '<p>Hi ' + welcomeEsc_(first) + ',</p>' +
+    '<p>Thank you for answering the call. Your application to join Mahala at AfrikaBurn 2027 (26 April to 2 May, Tankwa Karoo) has landed safely, and the camp leads read every one with care.</p>' +
+    '<p>The next step is a short welcome call with one of the camp leads: a chance to meet, ask anything, and feel whether this is your tribe.</p>' +
+    '<p style="margin:24px 0"><a href="' + m.CALL_URL + '" style="' + WELCOME_BUTTON + '">Book your welcome call</a></p>' +
+    '<p>A word on places: the camp holds 50, and the first round is by invitation only. If you came without an invitation letter, you are on the waitlist, and the camp leads will finalise the remaining places by the end of January 2027.</p>' +
+    '<p>While you wait, help the dream take root. <b>' + welcomeLink_(m.SEED_URL, 'The Seed') + ' is an architectural exploration in sacred geometry, synergising sound, light, and space.</b> It is the first step on a longer path, with the vision to build the AfrikaBurn temple in 2030.</p>' +
+    welcomeWaysHtml_() +
+    '<p>' + m.HOPE_LINE + '</p>' +
+    '<p>Any questions, just reply to this email.</p>' +
+    '<p>With love,<br>The Mahala camp leads<br>' + welcomeLink_('mailto:' + m.REPLY_TO, m.REPLY_TO) + '</p>' +
+    '</div>';
+
+  return welcomeSend_(email, subject, plain, html);
+}
+
+/* ---------------------------------------------------------------- Helpers */
+
+function welcomeSend_(email, subject, plain, html) {
+  try {
+    GmailApp.sendEmail(email, subject, plain, { htmlBody: html, name: WELCOME.FROM_NAME, replyTo: WELCOME.REPLY_TO });
+    return true;
+  } catch (err) {
+    // Never let an email break the sign-up or the application itself.
+    console.error('Welcome email failed for ' + email + ': ' + err);
+    return false;
+  }
+}
+
+function welcomeEsc_(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+
+/** Sends one kind of welcome to one person, once, and logs it. kind is 'tribe' or 'camp'. */
+function welcomeOnce_(kind, name, email, how) {
+  email = String(email || '').trim().toLowerCase();
+  if (!email || welcomeSkip_().indexOf(email) >= 0) return false;
+  if (welcomeSent_()[email + '|' + kind]) return false;
+  var ok = kind === 'camp' ? sendCampThanks_(name, email) : sendTribeWelcome_(name, email);
+  if (ok) sheetFor_(SENT_SHEET, SENT_HEADERS, null, null).appendRow([new Date(), email, clean_(name), kind === 'camp' ? 'Camp thanks' : 'Tribe welcome', how || 'Automatic']);
+  return ok;
+}
+
+/** Everything already sent, as "email|kind". */
+function welcomeSent_() {
+  var seen = {}, sheet = sheetFor_(SENT_SHEET, SENT_HEADERS, null, null);
+  if (sheet.getLastRow() < 2) return seen;
+  sheet.getRange(2, 2, sheet.getLastRow() - 1, 3).getValues().forEach(function (r) {
+    seen[String(r[0]).trim().toLowerCase() + '|' + (r[2] === 'Camp thanks' ? 'camp' : 'tribe')] = true;
+  });
+  return seen;
+}
+
+/** Who has joined or applied and has not had a welcome yet: one email per person (camp thanks if they applied). */
+function welcomeCatchUpList_() {
+  var ss = SpreadsheetApp.openById(SHEET_ID), seen = welcomeSent_(), out = [], taken = {};
+  var read = function (tab, headers, nameCol, kind) {
+    var sheet = ss.getSheetByName(tab);
+    if (!sheet || sheet.getLastRow() < 2) return;
+    var rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, headers.length).getValues();
+    var ce = headers.indexOf('Email'), cn = headers.indexOf(nameCol);
+    rows.forEach(function (r) {
+      var email = String(r[ce] || '').trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || welcomeSkip_().indexOf(email) >= 0 || taken[email]) return;
+      taken[email] = true;   // camp applicants are read first, so each person gets one email
+      if (seen[email + '|camp'] || seen[email + '|tribe']) return;
+      out.push({ kind: kind, name: String(r[cn] || ''), email: email });
+    });
+  };
+  read(APP_SHEET, APP_HEADERS, 'Name or playa name', 'camp');
+  read(TRIBE_SHEET, TRIBE_HEADERS, 'Name they go by', 'tribe');
+  return out;
+}
+
+function catchUpWelcomesDryRun() {
+  var list = welcomeCatchUpList_();
+  console.log(list.length + ' people would get a welcome now (nothing sent):');
+  list.forEach(function (x) { console.log((x.kind === 'camp' ? 'Camp thanks   ' : 'Tribe welcome ') + x.email + '  ' + x.name); });
+}
+
+function catchUpWelcomesSend() {
+  var list = welcomeCatchUpList_(), sent = 0;
+  for (var i = 0; i < list.length; i++) {
+    if (MailApp.getRemainingDailyQuota() < 5) { console.warn('Stopped for today: the daily email limit is nearly used. Run again tomorrow to send the rest.'); break; }
+    if (welcomeOnce_(list[i].kind, list[i].name, list[i].email, 'Catch-up')) sent++;
+    Utilities.sleep(1000);
+  }
+  console.log(sent + ' of ' + list.length + ' welcomes sent. Each one is logged in the Emails sent tab.');
+}
+
+/** Sends both welcomes to the account that runs this script, to see them before going live (not logged). */
+function testWelcomes() {
+  var me = Session.getActiveUser().getEmail();
+  sendTribeWelcome_('Chris', me);
+  sendCampThanks_('Chris', me);
 }
