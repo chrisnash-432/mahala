@@ -721,3 +721,11 @@ function inviteRow_(d) {
     above.forEach(function (f, i) { if (f && !row[i]) sh.getRange(at, i + 1).setFormulaR1C1(f); });
   }
 }
+
+/** Run once from the editor after pasting the 18 Dec 2026 version: Google asks the owner to allow the two new things the
+    letters need (reaching the member database to check who is writing, and sending the letter email). Changes nothing. */
+function authorizeLetters() {
+  UrlFetchApp.fetch(MAHALA_URL_DEFAULT + '/auth/v1/health', { headers: { apikey: MAHALA_ANON_DEFAULT }, muteHttpExceptions: true });
+  GmailApp.getAliases();
+  console.log('Letters are authorised.');
+}
