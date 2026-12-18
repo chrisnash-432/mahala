@@ -13,9 +13,10 @@ window.MAHALA_SITE = {
   // The camp's rate for showing money in both currencies, set once a month by a steward. Rand is what PayFast charges;
   // the dollar figure beside it is a guide. Working rate: the 30 Oct 2026 close (Pound Sterling Live), until a steward sets one.
   fx: { usdZar: 16.7, set: '2026-10-30' },
-  // Raised so far for The Seed, entered by a steward until the ledger is live: money carried from 2026 (Mahala OS T-005)
-  // plus the BackaBuddy total (BackaBuddy has no API, so someone copies it here). Change enteredOn when you update it.
-  raised: { carried: 70000, backabuddy: 0, enteredOn: '2026-10-31' },
+  // Raised so far for The Seed, one total every page shows: the camp reserves carried from 2026 (Mahala OS T-005),
+  // grants received (the AfrikaBurn art grant of R 50 000), and the BackaBuddy total. carried and grants are entered by a
+  // steward; backabuddy, donors and enteredOn are updated every hour by .github/sync_raised.py from BackaBuddy's own data.
+  raised: { carried: 70000, grants: 50000, backabuddy: 18606, donors: 5, enteredOn: '2026-12-18' },
   // Accounts ("claim your thread"): the member database's address and its public anon key, from the Supabase project's
   // API settings (Mahala OS platform/docs/SETUP.md). Both are public by design: the database's own rules decide what
   // anyone may read or write. Left empty, there are no accounts and the site runs exactly as before.
@@ -48,7 +49,7 @@ window.MAHALA_SITE = {
 
   // Money in both currencies. The visitor's side decides which comes first: rand for South Africa, dollars for everyone
   // else. A choice made with the R / $ toggle wins; otherwise the browser's time zone and language decide.
-  S.raisedTotal = function () { var r = S.raised || {}; return (+r.carried || 0) + (+r.backabuddy || 0); };
+  S.raisedTotal = function () { var r = S.raised || {}; return (+r.carried || 0) + (+r.grants || 0) + (+r.backabuddy || 0); };
   S.side = function () {
     try { var c = localStorage.getItem('mahala.cur'); if (c === 'R' || c === '$') return c; } catch (e) { /* storage blocked */ }
     var tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* old browser */ }
