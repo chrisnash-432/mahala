@@ -81,7 +81,7 @@ function eventsFeed_() {
 function doPost(e) {
   var p = {};
   try { p = JSON.parse(e.postData.contents); } catch (err) { p = {}; }
-  var out = (p && p.type === 'tribe') ? submitTribe_(p) : (p && p.type === 'application') ? submitApplication_(p) : (p && p.type === 'waitlist') ? submitWaitlist_(p) : (p && p.type === 'invite') ? submitInvite_(p) : { ok: false };
+  var out = (p && p.type === 'tribe') ? submitTribe_(p) : (p && p.type === 'application') ? submitApplication_(p) : (p && p.type === 'waitlist') ? submitWaitlist_(p) : (p && p.type === 'invite') ? submitInvite_(p) : (p && p.type === 'events') ? eventsDesk_(p) : { ok: false };
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
 }
 
@@ -728,4 +728,147 @@ function authorizeLetters() {
   UrlFetchApp.fetch(MAHALA_URL_DEFAULT + '/auth/v1/health', { headers: { apikey: MAHALA_ANON_DEFAULT }, muteHttpExceptions: true });
   GmailApp.getAliases();
   console.log('Letters are authorised.');
+}
+
+
+/* ================================================================ The events calendar, kept on the website (added 18 Dec 2026)
+   Chris, 18 Dec: camp leads and the core team manage events in the member space (me.html, eventsdesk.js), and the site
+   writes the "Mahala events calendar" sheet, not the other way round. The sheet stays the record (and the hourly feed above
+   still builds the public calendar from it), but nobody needs to open it. The page posts here, type "events":
+     { token, action: 'list' }                    every row, internal columns too, for the people who may edit
+     { token, action: 'save', event: {...} }      one event: updates the row with that id, or adds a new row
+     { token, action: 'cancel', id }              sets Status to cancelled (the row stays, and can be brought back)
+   token  the member database sign-in, checked as for letters: only the core team and camp leads get past it.
+   Every write notes who and when in the "Updated by" and "Updated" columns (added at the end if missing) and clears the
+   feed's five minute cache, so the hourly sync picks the change up. Nothing here is ever deleted. */
+
+var EV_FIELDS = [   // the page's name, the sheet's column, and whether the public may see it
+  ['date', 'Date'], ['end', 'End'], ['time', 'Time'], ['title', 'Title (internal)'], ['pub', 'Public'], ['ptitle', 'Public title'],
+  ['kind', 'Kind'], ['status', 'Status'], ['pwhere', 'Public where'], ['blurb', 'Blurb (public)'], ['question', 'Question (talks)'],
+  ['tickets', 'Tickets or join link'], ['where', 'Where (internal)'], ['lead', 'Lead'], ['notes', 'Notes'], ['id', 'ID']
+];
+var EV_KINDS = ['gathering', 'talk', 'build', 'burn', 'scouting', 'meeting', 'deadline', 'comms', 'pause'];
+var EV_STATUS = ['proposed', 'sounding', 'agreed', 'fixed', 'cancelled'];
+var EV_WRITES_PER_DAY = 80;
+
+function eventsDesk_(p) {
+  var w = letterWriter_(p.token);
+  if (!w) return { ok: false, error: 'signin' };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var t = evTable_();
+    if (p.action === 'list') return { ok: true, events: evRows_(t), kinds: EV_KINDS, statuses: EV_STATUS, by: w.email };
+    var props = PropertiesService.getScriptProperties(), key = 'evw-' + w.email + '-' + Utilities.formatDate(new Date(), 'Africa/Johannesburg', 'yyyyMMdd');
+    var n = Number(props.getProperty(key) || 0);
+    if (n >= EV_WRITES_PER_DAY) return { ok: false, error: 'quota' };
+    var out;
+    if (p.action === 'save') out = evSave_(t, p.event || {}, w.email);
+    else if (p.action === 'cancel') out = evSave_(t, { id: String(p.id || ''), status: 'cancelled', _only: ['status'] }, w.email);
+    else return { ok: false, error: 'action' };
+    if (out.ok) {
+      props.setProperty(key, String(n + 1));
+      CacheService.getScriptCache().remove('events-feed');
+      out.events = evRows_(evTable_());
+    }
+    return out;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** The events sheet, its header and where each field sits; adds ID, Updated by and Updated columns if they are missing. */
+function evTable_() {
+  var ss = SpreadsheetApp.openById(EVENTS_SHEET_ID), sh = ss.getSheets()[0];
+  var head = sh.getRange(1, 1, 1, Math.max(1, sh.getLastColumn())).getValues()[0].map(function (h) { return String(h).trim(); });
+  ['ID', 'Updated by', 'Updated'].forEach(function (h) {
+    if (head.indexOf(h) < 0) { head.push(h); sh.getRange(1, head.length).setValue(h); }
+  });
+  var col = {};
+  EV_FIELDS.forEach(function (f) { col[f[0]] = head.indexOf(f[1]); });
+  col.by = head.indexOf('Updated by'); col.at = head.indexOf('Updated');
+  return { sh: sh, tz: ss.getSpreadsheetTimeZone(), head: head, col: col };
+}
+
+/** Every row as the page shows it. A row without an ID gets one now, so it can be edited. */
+function evRows_(t) {
+  var last = t.sh.getLastRow();
+  if (last < 2) return [];
+  var values = t.sh.getRange(2, 1, last - 1, t.head.length).getValues(), out = [];
+  var day = function (v) { if (v instanceof Date) return Utilities.formatDate(v, t.tz, 'yyyy-MM-dd'); v = String(v || '').trim(); return /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : ''; };
+  var clock = function (v) { if (v instanceof Date) return Utilities.formatDate(v, t.tz, 'HH:mm'); return String(v || '').trim(); };
+  values.forEach(function (r, i) {
+    var get = function (k) { var c = t.col[k]; return c < 0 || r[c] === null || r[c] === undefined ? '' : r[c]; };
+    var title = String(get('title') || get('ptitle')).trim(), date = day(get('date'));
+    if (!title && !date) return;   // an empty line
+    var id = String(get('id')).trim();
+    if (!id) { id = evNewId_(title || 'event', date); t.sh.getRange(i + 2, t.col.id + 1).setValue(id); }
+    var e = { row: i + 2, id: id };
+    EV_FIELDS.forEach(function (f) {
+      var k = f[0]; if (k === 'id') return;
+      var v = get(k);
+      e[k] = k === 'date' || k === 'end' ? day(v) : k === 'time' ? clock(v) : k === 'pub' ? (v === true || String(v).toUpperCase() === 'TRUE')
+        : String(v).trim();
+    });
+    e.kind = String(e.kind || '').toLowerCase(); e.status = String(e.status || '').toLowerCase();
+    if (t.col.by >= 0) e.by = String(r[t.col.by] || '');
+    if (t.col.at >= 0) e.at = r[t.col.at] instanceof Date ? Utilities.formatDate(r[t.col.at], t.tz, 'd MMM, HH:mm') : String(r[t.col.at] || '');
+    out.push(e);
+  });
+  out.sort(function (a, b) { return (a.date || '9999').localeCompare(b.date || '9999') || String(a.time).localeCompare(String(b.time)); });
+  return out;
+}
+
+function evNewId_(title, date) {
+  var slug = String(title).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 24) || 'event';
+  return 'ev-' + slug + '-' + (date ? date.slice(2, 7).replace('-', '') : '') + Math.random().toString(36).slice(2, 5);
+}
+
+/** Checks one event from the page and writes it: the row with its id, or a new row at the bottom. */
+function evSave_(t, e, who) {
+  var str = function (v, n) { return String(v === undefined || v === null ? '' : v).replace(/\r/g, '').trim().slice(0, n); };
+  var line = function (v, n) { return str(v, n).replace(/\s*\n\s*/g, ' '); };
+  var only = e._only || null, v = {};
+  v.date = str(e.date, 10); v.end = str(e.end, 10); v.time = line(e.time, 10).toLowerCase();
+  v.title = line(e.title, 120); v.ptitle = line(e.ptitle, 120); v.pub = e.pub === true;
+  v.kind = line(e.kind, 20).toLowerCase(); v.status = line(e.status, 20).toLowerCase();
+  v.pwhere = line(e.pwhere, 160); v.where = line(e.where, 200); v.blurb = str(e.blurb, 1200); v.question = line(e.question, 300);
+  v.tickets = line(e.tickets, 400); v.lead = line(e.lead, 120); v.notes = str(e.notes, 2000);
+  var DAY = /^\d{4}-\d{2}-\d{2}$/;
+  if (!only) {
+    if (!DAY.test(v.date)) return { ok: false, error: 'date' };
+    if (v.end && (!DAY.test(v.end) || v.end < v.date)) return { ok: false, error: 'end' };
+    if (v.time && !/^(\d{2}:\d{2}|morning|afternoon|evening)$/.test(v.time)) return { ok: false, error: 'time' };
+    if (!v.title) return { ok: false, error: 'title' };
+    if (!/^[a-z]{3,20}$/.test(v.kind)) return { ok: false, error: 'kind' };   // the page offers EV_KINDS; an older word in the sheet still saves
+    if (v.tickets && !/^https:\/\//.test(v.tickets)) return { ok: false, error: 'tickets' };
+  }
+  if (!/^[a-z ]{3,20}$/.test(v.status)) return { ok: false, error: 'status' };
+  var id = str(e.id, 60), at = 0;
+  if (id) {
+    var ids = t.sh.getLastRow() > 1 ? t.sh.getRange(2, t.col.id + 1, t.sh.getLastRow() - 1, 1).getValues() : [];
+    for (var i = 0; i < ids.length; i++) if (String(ids[i][0]).trim() === id) { at = i + 2; break; }
+    if (!at) return { ok: false, error: 'gone' };
+  } else {
+    if (only) return { ok: false, error: 'gone' };
+    id = evNewId_(v.title, v.date); at = t.sh.getLastRow() + 1;
+    t.sh.getRange(at, t.col.id + 1).setValue(id);
+  }
+  var put = function (k, val) { var c = t.col[k]; if (c >= 0) t.sh.getRange(at, c + 1).setValue(val); };
+  EV_FIELDS.forEach(function (f) {
+    var k = f[0]; if (k === 'id' || (only && only.indexOf(k) < 0)) return;
+    if (t.col[k] < 0) return;   // a column this sheet does not have stays out
+    if (k === 'pub') put(k, v.pub);
+    else if (k === 'date' || k === 'end') put(k, v[k] ? Utilities.parseDate(v[k], 'yyyy-MM-dd', t.tz) : '');   // a real date, as the leads typed them
+    else put(k, k === 'tickets' ? v[k] : clean_(v[k]));
+  });
+  if (t.col.by >= 0) t.sh.getRange(at, t.col.by + 1).setValue(who);
+  if (t.col.at >= 0) t.sh.getRange(at, t.col.at + 1).setValue(new Date());
+  return { ok: true, id: id };
+}
+
+/** Run once from the editor to see the calendar as the page will: no sign-in, changes nothing but missing IDs. */
+function testEventsDesk() {
+  var rows = evRows_(evTable_());
+  console.log(rows.length + ' events. First: ' + JSON.stringify(rows[0]));
 }

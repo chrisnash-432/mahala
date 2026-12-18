@@ -187,6 +187,34 @@ details.door[open] summary::after { content: "\2212"; }
 h3 { font: 400 19px/1.2 var(--name); letter-spacing: .05em; margin: 0 0 4px; }
 .sub { color: var(--ink-3); font-size: 14px; margin: 0 0 14px; }
 
+/* the events calendar for camp leads (eventsdesk.js) */
+.evbar { align-items: center; gap: 12px; flex-wrap: wrap; }
+.evall { font-size: 14px; color: var(--ink-2); display: inline-flex; gap: 6px; align-items: center; }
+.evlist { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+.evrow { background: var(--sheet); border: 1px solid var(--rule); border-radius: 14px; }
+.evrow.off .evtitle { text-decoration: line-through; color: var(--ink-3); }
+.evrow.past { opacity: .7; }
+.evnew { margin-top: 12px; padding-top: 4px; }
+.evhead { width: 100%; text-align: left; background: none; border: 0; padding: 12px 16px; display: grid; gap: 4px; cursor: pointer; color: inherit; font: inherit; }
+.evwhen { font-size: 12.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+.evtitle { font-weight: 500; font-size: 16px; }
+.evtags { display: flex; gap: 6px; flex-wrap: wrap; }
+.evtag { font-size: 12px; border-radius: 999px; padding: 2px 9px; border: 1px solid var(--rule-2); color: var(--ink-2); }
+.evtag.pub { background: var(--ok); border-color: var(--ok); color: #fff; }
+.evtag.s-fixed, .evtag.s-agreed { border-color: var(--ok); }
+.evtag.s-cancelled { border-style: dashed; }
+.evform { padding: 4px 16px 16px; border-top: 1px dashed var(--rule-2); display: grid; gap: 12px; }
+.evform fieldset { border: 0; margin: 0; padding: 0; }
+.evform legend { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); padding: 10px 0 6px; }
+.evform legend label { font-size: 15px; letter-spacing: 0; text-transform: none; color: var(--ink); display: inline-flex; gap: 8px; align-items: center; }
+.evgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px 12px; }
+.evf { display: grid; gap: 4px; font-size: 13.5px; color: var(--ink-2); }
+.evf.wide { grid-column: 1 / -1; }
+.evf input, .evf select, .evf textarea { font: inherit; font-size: 16px; color: var(--ink); background: var(--warm); border: 1px solid var(--rule-2); border-radius: 10px; padding: 8px 10px; width: 100%; box-sizing: border-box; }
+.evf small { color: var(--ink-3); font-size: 12.5px; }
+.evactions { align-items: center; gap: 10px; flex-wrap: wrap; }
+.evcancel { color: var(--ink-3); margin-left: auto; }
+.evsaid:empty { display: none; }
 /* gatherings as tickets */
 .tickets { display: grid; gap: 12px; }
 .ticket { --notch: radial-gradient(circle at 0 50%, transparent 9px, #000 9.5px) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, transparent 9px, #000 9.5px) right / 51% 100% no-repeat;
@@ -1228,6 +1256,8 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
 
       // camp leads and the core team: the people they nominated and their step, and writing someone a letter (Mik, 17 Dec)
       if (canWrite()) h += fold('called', 'The people you nominated', nominees(), { open: true, sub: 'For camp leads' });
+      // camp leads and the core team: the events calendar, kept here and written to the leads' sheet (Chris, 18 Dec 2026)
+      if (canWrite()) h += fold('evdesk', 'The events calendar', '<div id="evDesk"></div>', { sub: 'For camp leads: add and change events' });
       // nominate a camp member for 2027: one link (F-152); leads and the core team write the invitation themselves
       if (canWrite()) h += '<section class="nominate"><h2>Invite someone to camp 2027</h2><p class="lede">Write them a letter in your own words. Mahala seals it in the same envelope as every invitation, and you choose how it reaches them: from the camp inbox, as your own email, or on WhatsApp.</p>'
         + '<label class="vh" for="nomDear">Their name</label><div class="row nomrow"><input type="text" id="nomDear" maxlength="40" placeholder="The name they go by" autocomplete="off"><button type="button" class="btn" data-write-letter>' + PEN + 'Write their invitation</button></div>'
@@ -1245,6 +1275,7 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
 
     $('page').innerHTML = h;
     renderChoices(); loadGroup(); if (space) loadNominees();
+    if (space && canWrite() && window.MahalaEventsDesk) window.MahalaEventsDesk.mount($('evDesk'));
     $('tellWhere').innerHTML = ['Your welcome and picture', 'The invitation', 'Your story', 'What you told us here', 'Your quest this season', 'Gatherings ahead', 'Growing The Seed', 'The people you nominated', 'Nominate a camp member', 'The camp members\u2019 WhatsApp group', 'Your choices'].concat(P.door === 'lead' ? ['The people you called in'] : P.door === 'core' ? ['Holding the whole'] : []).concat(['Something else']).map(function (x) { return '<option>' + x + '</option>'; }).join('');
     $('yours').innerHTML = P.live ? (LIVE.tell.length ? LIVE.tell.slice().sort(function (a, b) { return (b.at || 0) - (a.at || 0); }).map(function (x) { return '<li>' + esc(x.text || '') + '<small>' + esc(x.reply || 'Heard. The stewards answer within a week.') + '</small></li>'; }).join('') : '<li>Nothing yet.<small>What you send shows here, with what happened to it.</small></li>')
       : '<li>The ladder felt like a ranking<small>Changed, 4 Nov: it became the Golden Seed of Life. Thank you.</small></li>';
@@ -1642,6 +1673,7 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
 })();
 </script>
 <script src="letters.js?v=1" defer></script>
+<script src="eventsdesk.js?v=1" defer></script>
 <script src="yourevents.js?v=2" defer></script>
 <script src="analytics.js?v=3" defer></script>
 </body>
