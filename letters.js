@@ -139,7 +139,7 @@
       + '.lw .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:8px 0}.lw .cards button{border:2px solid transparent;border-radius:12px;padding:4px;background:none;cursor:pointer;font:inherit;font-size:12.5px;color:var(--ink-2)}.lw .cards img{width:100%;border-radius:8px;display:block;margin-bottom:4px}.lw .cards button[aria-pressed=true]{border-color:var(--magenta)}'
       + '.lw .prev{width:100%;height:min(62vh,640px);border:0;border-radius:14px;background:#15110e;display:block}.lw .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}.lw .err{color:var(--magenta-ink);min-height:1.2em;margin:10px 0 0;font-size:14px}'
       + '.lw .lwways{display:grid;gap:12px;margin-top:10px}.lw .lwway{border:1px solid var(--rule);border-radius:18px;padding:14px 16px;background:var(--sheet)}.lw .lwway h3{margin:0 0 4px;font:400 19px/1.2 var(--name);letter-spacing:.04em}.lw .lwway p{margin:0 0 10px;font-size:14px;color:var(--ink-2)}'
-      + '.lw .stepn{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3);margin:0 0 4px}.lw .done{font-size:15px;color:var(--ok);margin:10px 0 0}';
+      + '.lw .stepn{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3);margin:0 0 4px}.lw .done{font-size:15px;color:var(--ok);margin:10px 0 0}.lw .done:empty{display:none}.lw .done.big{border:2px solid var(--ok);border-radius:16px;padding:12px 14px;margin:8px 0 12px;background:var(--sheet);font-size:16px;line-height:1.4}.lw .done.big b{display:block;font:400 20px/1.2 var(--name);letter-spacing:.04em;margin-bottom:4px}';
     document.head.appendChild(s);
   }
   function dialog() {
@@ -159,6 +159,7 @@
         + '<label class="lf" for="lwDear">The name they go by</label><input type="text" id="lwDear" maxlength="40" autocomplete="off" value="' + esc(L.dear) + '">'
         + '<label class="lf" for="lwName">Their full name <small>(for the camp\u2019s records)</small></label><input type="text" id="lwName" maxlength="80" autocomplete="off" value="' + esc(L.name) + '">'
         + '<label class="lf" for="lwEmail">Their email <small>(needed if the camp inbox sends it)</small></label><input type="email" id="lwEmail" maxlength="120" autocomplete="off" value="' + esc(L.email) + '">'
+        + '<label class="lf" for="lwBy">Your name, as they know you <small>(it opens the email: “' + esc(L.dear || 'Sam') + ', ' + esc(L.by || 'you') + ' asked us to write to you”)</small></label><input type="text" id="lwBy" maxlength="60" autocomplete="off" value="' + esc(L.by) + '">'
         + '<label class="lf" for="lwWords">Your words to them</label><textarea id="lwWords" maxlength="1800">' + esc(L.words) + '</textarea>'
         + '<p class="hint">How you know them, what you see in them, and why they belong at Mahala. Speak to them directly. A blank line starts a new paragraph.</p>'
         + '<p class="lf">What you see in them <small>(as many as fit)</small></p><div class="pills">' + SIGNS.map(function (s) { return '<button type="button" class="pill" data-sign="' + esc(s) + '" aria-pressed="' + (L.signs.indexOf(s) >= 0) + '">' + esc(s) + '</button>'; }).join('') + '</div>'
@@ -172,32 +173,48 @@
         + '<div class="acts"><button type="button" class="btn" data-lw="ways">It is ready</button><button type="button" class="btn ghost" data-lw="back">Change something</button></div>';
     } else {
       var hasMail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(L.email);
+      var emailed = sealed && sealed.emailed;
       h = '<p class="stepn">Step 3 of 3 \u00b7 How it reaches ' + esc(L.dear) + '</p>'
+        + '<p class="done big" id="lwDone" aria-live="polite" tabindex="-1"></p>'
         + '<div class="lwways"><div class="lwway"><h3>By email</h3><p>The camp inbox sends it as Mahala, with you in Cc, so their reply reaches you both.' + (hasMail ? '' : ' Add their email in step 1 to use this.') + '</p>'
-        + '<div class="acts" style="margin-top:0"><button type="button" class="btn small" data-lw="send"' + (hasMail ? '' : ' disabled') + '>Send it from love@wearemahala.com</button><button type="button" class="btn small ghost" data-lw="copymail">Copy the email to send yourself</button></div></div>'
+        + '<div class="acts" style="margin-top:0"><button type="button" class="btn small" data-lw="send"' + (hasMail && !emailed ? '' : ' disabled') + '>' + (emailed ? 'Sent from love@wearemahala.com \u2713' : 'Send it from love@wearemahala.com') + '</button><button type="button" class="btn small ghost" data-lw="copymail">Copy the email to send yourself</button></div></div>'
         + '<div class="lwway"><h3>On WhatsApp</h3><p>A short message in your voice, with the sealed letter\u2019s link.</p>'
         + '<div class="acts" style="margin-top:0"><button type="button" class="btn small" data-lw="wa">Open WhatsApp</button><button type="button" class="btn small ghost" data-lw="copywa">Copy the message</button></div></div></div>'
-        + '<p class="err" id="lwErr" role="alert"></p><p class="done" id="lwDone" aria-live="polite"></p>'
+        + '<p class="err" id="lwErr" role="alert"></p>'
         + '<div class="acts"><button type="button" class="btn ghost" data-lw="back">Back to the letter</button></div>';
     }
     b.innerHTML = h;
     if (step === 2) { var f = D.querySelector('#lwPrev'); f.srcdoc = letterHtml(L).replace('<head>', '<head>\n<base href="' + new URL('letter/o/', location.href).href + '">'); }
     var head = D.querySelector('.sheetin'); if (head) head.scrollTop = 0;
   }
-  function err(t) { var e = D.querySelector('#lwErr'); if (e) e.textContent = t || ''; }
-  function done(t) { var e = D.querySelector('#lwDone'); if (e) e.textContent = t || ''; }
+  function err(t) { var e = D.querySelector('#lwErr'); if (!e) return; e.textContent = t || ''; if (t) try { e.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (x) { } }
+  function done(t, head) {
+    var e = D.querySelector('#lwDone'); if (!e) return;
+    e.innerHTML = t ? (head ? '<b>' + esc(head) + '</b>' : '') + esc(t) : '';
+    if (t && head) { try { e.scrollIntoView({ block: 'center', behavior: 'smooth' }); e.focus({ preventScroll: true }); } catch (x) { } }
+  }
   function onInput(e) {
     var id = e.target.id;
     if (id === 'lwDear') L.dear = e.target.value.trim(); else if (id === 'lwName') L.name = e.target.value.trim();
-    else if (id === 'lwEmail') L.email = e.target.value.trim(); else if (id === 'lwWords') L.words = e.target.value;
+    else if (id === 'lwEmail') L.email = e.target.value.trim(); else if (id === 'lwBy') L.by = e.target.value.trim(); else if (id === 'lwWords') L.words = e.target.value;
     if (sealed) sealed = null;   // changed after sealing: a new letter, a new link
   }
   // Seal and register once; every way of sending after that uses the same link.
   function register(mode, format) {
     if (sealed && sealed.registered && mode !== 'send') return Promise.resolve(sealed);
-    if (sealed && sealed.registered && mode === 'send') return Promise.reject({ error: 'again' });
+    if (sealed && sealed.emailed) return Promise.reject({ error: 'again' });
     var M = window.MahalaMembers;
     if (!M || !M.token) return Promise.reject({ error: 'signin' });
+    function M_token() { return M.token().then(function (t) { if (!t) throw { error: 'signin' }; return t; }); }
+    // shared first (WhatsApp or a copy), now the camp inbox sends the same letter: ask the backend to email it
+    if (sealed && sealed.registered) return M_token().then(function (tok) {
+      return fetch(SITE.sheet, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ type: 'invite', token: tok, mode: 'send', format: format, ref: L.ref, ct: sealed.ct, link: sealed.link, dear: L.dear, name: L.name || L.dear, email: L.email, by: L.by }) })
+        .then(function (res) { return res.json(); }).then(function (out) {
+          if (!out || !out.ok) throw { error: (out && out.error) || 'lost' };
+          sealed.emailed = !!out.sent; sealed.cc = out.cc || sealed.cc; return sealed;
+        });
+    });
     L.ref = L.ref || newRef();
     return Promise.all([seal(L), M.token()]).then(function (r) {
       var s = r[0];
@@ -206,7 +223,7 @@
         body: JSON.stringify({ type: 'invite', token: r[1], mode: mode, format: format, ref: L.ref, ct: s.ct, link: s.link, dear: L.dear, name: L.name || L.dear, email: L.email, by: L.by }) })
         .then(function (res) { return res.json(); }).then(function (out) {
           if (!out || !out.ok) throw { error: (out && out.error) || 'lost' };
-          sealed = { link: s.link, registered: true, sent: !!out.sent };
+          sealed = { link: s.link, ct: s.ct, registered: true, sent: !!out.sent, emailed: mode === 'send' && !!out.sent, cc: out.cc || '' };
           if (L.onDone) try { L.onDone(); } catch (e) { }
           return sealed;
         });
@@ -228,15 +245,19 @@
     if (k === 'read') {
       keep();
       if (!L.dear) { err('Add the name they go by.'); D.querySelector('#lwDear').focus(); return; }
+      if (!L.by) { err('Add your name, as they know you.'); D.querySelector('#lwBy').focus(); return; }
       if (paras(L.words).join(' ').length < 40) { err('Write them a few lines in your own words first.'); D.querySelector('#lwWords').focus(); return; }
       if (L.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(L.email)) { err(WHY.email); D.querySelector('#lwEmail').focus(); return; }
       step = 2; draw(); return;
     }
     if (k === 'back') { step = step === 3 ? 2 : 1; draw(); return; }
     if (k === 'ways') { step = 3; draw(); return; }
-    if (k === 'send') act('send', 'email', function () { done('Sent from the camp inbox, with you in Cc. ' + L.dear + ' now shows in The people you nominated.'); t.disabled = true; });
-    if (k === 'copymail') act('share', 'email', function (s) { var m = emailText(L, s.link); copy('Subject: ' + m.subject + '\n\n' + m.text, mailHtml(m.text, s.link)).then(function () { done('Copied. Paste it into a new email to ' + L.dear + '; the subject line is at the top.'); }, function () { done('Copy this link into your email: ' + s.link); }); });
-    if (k === 'copywa') act('share', 'whatsapp', function (s) { copy(whatsappText(L, s.link)).then(function () { done('Copied. Paste it into your chat with ' + L.dear + '.'); }, function () { done('Copy this link into your message: ' + s.link); }); });
+    if (k === 'send') act('send', 'email', function (s) {
+      t.disabled = true; t.textContent = 'Sent from love@wearemahala.com \u2713';
+      done('Mahala emailed ' + L.dear + ' at ' + L.email + ' from love@wearemahala.com' + (s.cc ? ', with a copy to you at ' + s.cc : ', with you in Cc') + '. Their reply reaches you both. ' + L.dear + ' now shows in The people you nominated.', 'Sent \u2713');
+    });
+    if (k === 'copymail') act('share', 'email', function (s) { var m = emailText(L, s.link); copy('Subject: ' + m.subject + '\n\n' + m.text, mailHtml(m.text, s.link)).then(function () { done('Paste it into a new email to ' + L.dear + '; the subject line is at the top.', 'Copied \u2713'); }, function () { done('Copy this link into your email: ' + s.link); }); });
+    if (k === 'copywa') act('share', 'whatsapp', function (s) { copy(whatsappText(L, s.link)).then(function () { done('Paste it into your chat with ' + L.dear + '.', 'Copied \u2713'); }, function () { done('Copy this link into your message: ' + s.link); }); });
     if (k === 'wa') {
       var go = function (s) { return 'https://wa.me/?text=' + encodeURIComponent(whatsappText(L, s.link)); };
       if (sealed && sealed.registered) { window.open(go(sealed), '_blank', 'noopener'); done('WhatsApp is open with your message. Choose ' + L.dear + ' and send.'); return; }
@@ -245,7 +266,7 @@
     }
   }
   function keep() {
-    ['lwDear', 'lwName', 'lwEmail', 'lwWords'].forEach(function (id) { var el = D.querySelector('#' + id); if (el) onInput({ target: el }); });
+    ['lwDear', 'lwName', 'lwEmail', 'lwBy', 'lwWords'].forEach(function (id) { var el = D.querySelector('#' + id); if (el) onInput({ target: el }); });
   }
 
   window.MahalaLetters = {
