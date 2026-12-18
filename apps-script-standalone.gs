@@ -81,7 +81,24 @@ function eventsFeed_() {
 function doPost(e) {
   var p = {};
   try { p = JSON.parse(e.postData.contents); } catch (err) { p = {}; }
-  var out = (p && p.type === 'tribe') ? submitTribe_(p) : (p && p.type === 'application') ? submitApplication_(p) : (p && p.type === 'waitlist') ? submitWaitlist_(p) : (p && p.type === 'invite') ? submitInvite_(p) : (p && p.type === 'events') ? eventsDesk_(p) : { ok: false };
+  var out;
+  // The site now reads this answer (18 Dec 2026): only { ok: true } shows a thank-you. Anything that throws (a busy lock,
+  // a full quota, a missing tab) answers { ok: false, retry: true } instead of Google's error page, so the visitor is
+  // told it did not go through and their browser tries once more on a later visit. `sub` names one submission from the
+  // public forms: a second copy of a row already written is answered ok and written nowhere.
+  try {
+    var form = p && (p.type === 'tribe' || p.type === 'application' || p.type === 'waitlist');
+    var sub = form && /^S[a-z0-9]{8,30}$/.test(String(p.sub || '')) ? 'sub:' + p.sub : '';
+    var cache = sub ? CacheService.getScriptCache() : null;
+    if (cache && cache.get(sub)) out = { ok: true, again: true };
+    else {
+      out = (p && p.type === 'tribe') ? submitTribe_(p) : (p && p.type === 'application') ? submitApplication_(p) : (p && p.type === 'waitlist') ? submitWaitlist_(p) : (p && p.type === 'invite') ? submitInvite_(p) : (p && p.type === 'events') ? eventsDesk_(p) : { ok: false };
+      if (cache && out && out.ok) cache.put(sub, '1', 21600);   // six hours, the longest the cache keeps anything
+    }
+  } catch (err) {
+    console.error('doPost failed: ' + err);
+    out = { ok: false, retry: true };
+  }
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
 }
 
