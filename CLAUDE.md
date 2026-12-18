@@ -26,6 +26,7 @@ Static files, no build step. Preview with `python3 -m http.server` and check at 
 | `index.html` | Front page: The Seed's story one line at a time, then the Mahalaverse |
 | `seed.html`, `camp.html` | The Seed and The camp. They open over the front page; Close returns to the same place. `camp.html` holds the four-step Join the camp application |
 | `mahalaverse.js` | The public edition of the Mahalaverse (no accounts; members' features hidden) |
+| `walk.html`, `walk/` | A prototype of the Mahalaverse in first person (Dec 2026): you walk the way as an avatar. Not linked from any page until the stewards say so. Its words come from `mahalaverse.js` through `walk/content.js` |
 | `join.js` | The application form logic |
 | `site.js` | Settings every page shares: `donateUrl`, `target`, `buildWeek`, `sheet`, `fx`, `raised`, `members` |
 | `assets/shim/claude-shim.js` | Accounts: sign-in, "claim your thread", and the game's data on the member database. Built from Mahala OS `platform/shim/`; never edit this copy. It does nothing until `site.js` `members` has the project's address |
