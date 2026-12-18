@@ -4330,7 +4330,7 @@ renderRaise = function () {
   $('#raiseNow').textContent = amtBoth(R.raised, from, true); $('#raiseGoal').textContent = amtBoth(R.target, from, true);
   $('#raiseBar').style.width = Math.max(1.5, pct).toFixed(1) + '%';
   const r = SITE1.raised || {};
-  $('#raiseBtn').title = `${amtBoth(R.raised, from)} raised of ${amtBoth(R.target, from)} for The Seed: ${money(+r.carried || 0)} carried from 2026 and ${money(+r.backabuddy || 0)} on BackaBuddy${r.enteredOn ? ', as of ' + r.enteredOn : ''}.`;
+  $('#raiseBtn').title = `${amtBoth(R.raised, from)} raised of ${amtBoth(R.target, from)} for The Seed: ${money(+r.carried || 0)} from camp reserves, ${money(+r.grants || 0)} in grants and ${money(+r.backabuddy || 0)} on BackaBuddy${r.enteredOn ? ', as of ' + r.enteredOn : ''}.`;
   $('#raiseBtn').setAttribute('aria-label', `${amtBoth(R.raised, from)} raised of ${amtBoth(R.target, from)} for The Seed. Donate now.`);
   const cb = $('#curBtn'); if (cb) { const side = SITE1.side ? SITE1.side() : 'R'; cb.dataset.side = side; cb.setAttribute('aria-label', side === 'R' ? 'Amounts shown in rand first. Show dollars first.' : 'Amounts shown in dollars first. Show rand first.'); }
 };

@@ -666,7 +666,7 @@ html.join-open, html.join-open body { overflow: hidden; }
     <div class="page-acts seed-close"><button class="secondary" type="button" data-page-close>Close</button></div>
   </div>
 </div>
-<script src="site.js?v=11"></script>
+<script src="site.js?v=12"></script>
 <script src="assets/shim/claude-shim.js?v=21"></script>
 <script>
 (function () {
@@ -719,7 +719,7 @@ html.join-open, html.join-open body { overflow: hidden; }
   if (SITE.donateUrl) document.querySelectorAll('[data-donate]').forEach(function (d) { d.href = SITE.donateUrl; });
   // Five milestones, one frame: a slide per milestone, the segments above show raised so far against each phase
   (function () {
-    var r = SITE.raised || {}, raised = (r.carried || 0) + (r.backabuddy || 0), top = SITE.target || 718875;
+    var r = SITE.raised || {}, raised = SITE.raisedTotal ? SITE.raisedTotal() : (r.carried || 0) + (r.grants || 0) + (r.backabuddy || 0), top = SITE.target || 718875;
     var money = SITE.money || function (n) { return 'R ' + n; };
     var slides = [].slice.call(document.querySelectorAll('.sc-slide')), segs = [].slice.call(document.querySelectorAll('.sc-seg'));
     var track = document.getElementById('scTrack'), prevB = document.getElementById('scPrev'), nextB = document.getElementById('scNext');

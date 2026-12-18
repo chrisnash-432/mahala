@@ -1,0 +1,38 @@
+name: raised
+# Every hour, copy The Seed's BackaBuddy total into site.js (see .github/sync_raised.py), so the website, the
+# Mahalaverse and every page agree with BackaBuddy. Run it by hand from the Actions tab ("Run workflow") after a big gift.
+on:
+  schedule:
+    - cron: "41 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+concurrency: { group: raised, cancel-in-progress: false }
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Copy the BackaBuddy total in
+        run: python3 .github/sync_raised.py
+      - name: Check nothing private went in
+        run: python3 .github/privacy_check.py
+      - name: Commit if anything changed
+        id: commit
+        run: |
+          if git diff --quiet; then echo "nothing changed"; exit 0; fi
+          git config user.name "mahala-raised"
+          git config user.email "love@wearemahala.com"
+          git add site.js *.html
+          git commit -m "Raised: BackaBuddy total"
+          git pull --rebase
+          git push
+          echo "pushed=1" >> "$GITHUB_OUTPUT"
+      - name: Ask GitHub Pages to publish
+        if: steps.commit.outputs.pushed == '1'
+        continue-on-error: true
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds"
