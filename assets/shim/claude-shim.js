@@ -835,6 +835,9 @@
     info: AUTH.info, onChange: AUTH.onChange, signIn: function (note) { return AUTH.open('signin', note); }, account: function () { return AUTH.open('account'); },
     words: function (j) { return words(j); }, invite: function () { return invite(); },
     signOut: AUTH.signOut, rpc: rpc,
+    // the signed-in person's access token, for the applications backend (Apps Script) to check who is asking before it
+    // seals or sends a letter in Mahala's name (camp leads' invitations, Mik's review 17 Dec 2026, T-339). Null when out.
+    token: function () { return clientP.then(function (c) { return c.auth.getSession(); }).then(function (r) { var s = r && r.data && r.data.session; return (s && s.access_token) || null; }, function () { return null; }); },
     // the Mahalaverse asks for an account before anyone steps onto the playa
     gate: function () { return AUTH.open('gate'); },
     // Your Mahala (F-034): your picture (chosen, the community map's, or your emblem), and choosing or removing one

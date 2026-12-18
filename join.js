@@ -566,7 +566,7 @@
   }
   if (M0 && M0.ready) M0.ready.then(function (i) {
     var t = i && i.journey && i.journey.tier;
-    if (t === 'applicant' || t === 'camp') { showApplied(); return; }
+    if (t === 'applicant' || t === 'camp') { showApplied(); if (/^#pay$/i.test(location.hash)) openPay(); return; }   // from the member space's quest step (Mik, 17 Dec 2026)
     if (!INVITED && t === 'invited') { INVITED = true; showInvited(); }
     if (i && i.signedIn && /^#join$/i.test(location.hash) && box.hidden) { APPLY = !INVITED; openJoin('after-sign-in'); }
   });
