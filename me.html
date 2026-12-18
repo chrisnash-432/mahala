@@ -1084,8 +1084,19 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
   // The standard steps of camp 2027 at the top of the quest, with where each one stands (application, call, camp fee).
   // Each one is a door (Mik, 17 Dec 2026: "these dots are not clickable"): an open step takes you to what it needs (the
   // application, booking the call, your share of the costs); a done one opens where it stands, at the top of the page.
+  // Invite your soul family (Chris, 18 Dec 2026): a step on everyone's quest. Leads and the core team go to the people they
+  // nominated and the invitation they write; everyone else to the nomination form. Ticked once someone you called in is on the list.
+  function soulRow() {
+    var mine = canWrite(), to = mine ? 'called' : 'nominate';
+    if (!mine && !NOMINATE_URL) return '';
+    var n = mine && NOMS.list ? NOMS.list.length : 0, s2 = n ? 'done' : 'ahead';
+    var go = mine ? (n ? n + ' called in, invite more' : 'Write an invitation') : 'Nominate someone';
+    return '<li class="qs ' + s2 + '" id="qsSoul"><a href="#' + to + '" data-goto="' + to + '" data-count="Quest step: soul family" data-count-where="Member space">'
+      + '<span class="box">' + (n ? TICK : '') + '</span><span class="qsl">Invite your soul family</span><span class="qgo">' + esc(go) + '</span></a></li>';
+  }
   function questSteps() {
-    if (!P.live || !P.J || !P.J.steps) return '';
+    if (!P.live) return '';
+    if (!P.J || !P.J.steps) { var only = soulRow(); return only ? '<ol class="qsteps">' + only + '</ol>' : ''; }
     var st = {}; P.J.steps.forEach(function (x) { st[x.key] = x.state; });
     var go = {
       apply: st.apply === 'done' ? ['#profile', 'See where it stands'] : ['camp.html?inv=account#join', P.tier === 'invited' ? 'Open your invitation' : 'Open your application'],
@@ -1098,7 +1109,7 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
         + '<span class="box">' + (s2 === 'done' ? TICK : '') + '</span><span class="qsl">' + label + '</span>'
         + (s2 === 'now' ? ' <small>Next</small>' : '') + '<span class="qgo">' + esc(g[1]) + '</span></a></li>';
     };
-    return '<ol class="qsteps">' + row('apply', P.tier === 'invited' && st.apply !== 'done' ? 'Accept your invitation' : 'Your camp application') + row('call', 'Your welcome call') + row('contribution', 'Your share in the common costs') + '</ol>';
+    return '<ol class="qsteps">' + row('apply', P.tier === 'invited' && st.apply !== 'done' ? 'Accept your invitation' : 'Your camp application') + row('call', 'Your welcome call') + row('contribution', 'Your share in the common costs') + soulRow() + '</ol>';
   }
 
   // ------------------------------------------------------------------ the people you nominated (Mik, 17 Dec 2026)
@@ -1145,7 +1156,7 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
     NOMS.loading = true;
     M().rpc('community_dashboard').then(function (d) { NOMS.list = (d && d.mine) || []; NOMS.err = ''; }, function (e) {
       NOMS.err = /community_dashboard|Could not find the function/.test(String((e && e.message) || '')) ? 'This list is not switched on yet.' : 'The list could not be reached just now.';
-    }).then(function () { NOMS.loading = false; var el = $('nomList'); if (el) el.innerHTML = nomineesBody(); });
+    }).then(function () { NOMS.loading = false; var el = $('nomList'); if (el) el.innerHTML = nomineesBody(); var sr = $('qsSoul'); if (sr) sr.outerHTML = soulRow(); });
   }
   var PEN = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20zM14 7l3 3"/></svg>';
 
@@ -1217,7 +1228,7 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
       // camp leads and the core team: right after the quest, so it is the first thing they find (Chris, 18 Dec)
       if (canWrite()) h += fold('called', 'The people you nominated', nominees(), { open: true, sub: 'For camp leads' });
       // nominate a camp member for 2027: one link (F-152); leads and the core team write the invitation themselves
-      if (canWrite()) h += '<section class="nominate"><h2>Invite someone to camp 2027</h2><p class="lede">Write them a letter in your own words. Mahala seals it in the same envelope as every invitation, and you choose how it reaches them: from the camp inbox, as your own email, or on WhatsApp.</p>'
+      if (canWrite()) h += '<section class="nominate" id="nominate"><h2>Invite someone to camp 2027</h2><p class="lede">Write them a letter in your own words. Mahala seals it in the same envelope as every invitation, and you choose how it reaches them: from the camp inbox, as your own email, or on WhatsApp.</p>'
         + '<label class="vh" for="nomDear">Their name</label><div class="row nomrow"><input type="text" id="nomDear" maxlength="40" placeholder="The name they go by" autocomplete="off"><button type="button" class="btn" data-write-letter>' + PEN + 'Write their invitation</button></div>'
         + (NOMINATE_URL ? '<p class="fine">Or <a href="' + esc(NOMINATE_URL) + '" target="_blank" rel="noopener" data-count="Nominate" data-count-where="Member space">use the full nomination form</a>, and a steward writes the letter.</p>' : '') + '</section>';
 
@@ -1233,7 +1244,7 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
         + '<div class="row shareseed"><button type="button" class="btn" id="shareSeed">' + SHARE_ICON + 'Share the fundraiser</button><a class="btn ghost" href="' + esc(DONATE) + '" target="_blank" rel="noopener">Give to The Seed</a></div><p class="said" data-said aria-live="polite"></p>'
         + (P.gave ? '<p class="mine">You gave in ' + esc(P.gave.when) + ', towards the ' + esc(P.gave.towards) + '. Thank you.<small>Only you see this line, and never an amount.</small></p>' : '') + '</div>', { open: true });
 
-      if (!canWrite() && NOMINATE_URL) h += '<section class="nominate"><h2>Nominate a camp member for 2027</h2><p class="lede">Know someone who belongs in the camp? Tell us about them, and a camp lead takes it from there.</p>'
+      if (!canWrite() && NOMINATE_URL) h += '<section class="nominate" id="nominate"><h2>Nominate a camp member for 2027</h2><p class="lede">Know someone who belongs in the camp? Tell us about them, and a camp lead takes it from there.</p>'
         + '<a class="btn" href="' + esc(NOMINATE_URL) + '" target="_blank" rel="noopener" data-count="Nominate" data-count-where="Member space">Nominate someone</a></section>';
 
       // the camp members' WhatsApp group (F-155): its link comes from the member database, for members only
@@ -1557,7 +1568,7 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
       if (nd) nd.value = '';
       return;
     }
-    if (t.dataset.goto) { var gt = $(t.dataset.goto); if (gt) { if (gt.tagName === 'DETAILS') gt.open = true; gt.scrollIntoView({ behavior: 'smooth', block: 'start' }); } else location.hash = '#space'; return; }
+    if (t.dataset.goto) { ev.preventDefault(); var gt = $(t.dataset.goto); if (gt) { if (gt.tagName === 'DETAILS') gt.open = true; gt.scrollIntoView({ behavior: 'smooth', block: 'start' }); } else location.hash = '#space'; return; }
     if (t.id === 'nomAgain') { NOMS.err = ''; var nl = $('nomList'); if (nl) nl.innerHTML = nomineesBody(); loadNominees(); return; }
     if (t.id === 'shareInvite') { share(t, { title: 'Mahala', text: INVITE_TEXT, url: SITE_URL }, 'The link is copied. Paste it wherever your people are.'); return; }
     if (t.id === 'shareSeed') { share(t, { title: 'The Seed', text: 'Help us raise The Seed, the first temple of Mahala\u2019s four-year vision.', url: DONATE }, 'The crowdfund link is copied. Paste it wherever your people are.'); return; }
