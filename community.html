@@ -1259,7 +1259,7 @@ function dashHtml() {
   if (DASH_ERR === 'off') return '';
   if (!DASH) return DASH_ERR ? '<p class="note">The dashboard could not be reached. <button type="button" class="clear" data-dash>Try again</button></p>' : '<p class="muted">Reading the dashboard…</p>';
   const when = `Live at ${dTime(DASH.now)}.${DASH.sheetAt ? ` Sheet last read ${dTime(DASH.sheetAt)}.` : ' The sheet has not been read yet, so sign-ups without a profile are missing.'}`;
-  return `<div class="head"><h2 id="dashH">Mahala 2027 so far</h2><span class="muted small">${when}${DASH_ERR ? ' Could not refresh just now.' : ''}</span></div>
+  return `<div class="head"><h2 id="dashH">Mahala 2027 so far</h2><span class="muted small">${when}${DASH_ERR ? ' Could not refresh just now.' : ''} <a href="basecamp.html#campaign">The campaign</a></span></div>
     <div class="dtop">${dTribe(DASH.tribe)}${dCamp(DASH)}</div>${dNominees()}`;
 }
 function dTribe(t) {

@@ -225,6 +225,31 @@ td.r, th.r { text-align: right; font-variant-numeric: tabular-nums; white-space:
 .fund .big { font: 400 2rem/1.1 var(--display); letter-spacing: 0.02em; font-variant-numeric: tabular-nums; }
 .src { font-size: 0.76rem; color: var(--muted); }
 
+/* the Campaign place (18 Dec 2026) */
+.camp-next { display: grid; gap: 6px; align-content: start; }
+.two > .fund { align-self: start; }
+.letters { display: grid; gap: 0; }
+.letter { display: grid; grid-template-columns: 2.4rem 5.6rem 1fr; gap: 4px 12px; padding: 11px 16px; border-top: 1px solid var(--line); align-items: baseline; }
+.letter:first-child { border-top: none; }
+.letter .n { font: 400 1.1rem/1 var(--display); color: var(--muted); font-variant-numeric: tabular-nums; }
+.letter .d { font-size: 0.85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.letter .ask { grid-column: 3; font-size: 0.82rem; color: var(--muted); }
+.letter.is-next { box-shadow: inset 3px 0 0 var(--cyan); background: var(--cyan-soft); }
+.letter.is-sent .t { color: var(--muted); }
+.ls { display: inline-block; margin-left: 8px; padding: 1px 9px; border-radius: 999px; font-size: 0.72rem; border: 1px solid var(--rule2); color: var(--muted); vertical-align: 1px; }
+.ls.sent { color: var(--good, var(--cyan)); border-color: currentColor; }
+.ls.undecided { color: var(--warn); border-color: currentColor; }
+.ls.scheduled, .ls.approved, .ls.drafting { color: var(--cyan); border-color: currentColor; }
+.chan .st { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; }
+.chan .st.live { color: var(--cyan); } .chan .st.waiting { color: var(--warn); } .chan .st.off { color: var(--muted); }
+.mstones { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.8rem; color: var(--muted); }
+.mstones .got { color: var(--ink); }
+.nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+.nums div { background: var(--sheet); border: 1px solid var(--line); border-radius: var(--r-s); padding: 12px 14px; display: grid; gap: 2px; }
+.nums b { font: 400 1.6rem/1.1 var(--display); font-variant-numeric: tabular-nums; }
+.nums span { font-size: 0.78rem; color: var(--muted); }
+@media (max-width: 560px) { .letter { grid-template-columns: 2rem 1fr; } .letter .d { grid-column: 2; } .letter .t, .letter .ask { grid-column: 2; } }
+
 /* the schedule */
 .gtools { display: flex; gap: 8px 14px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
 .legend { display: flex; gap: 6px 12px; flex-wrap: wrap; font-size: 0.78rem; color: var(--muted); align-items: center; }
@@ -665,13 +690,14 @@ const ROLES = {
 // core team; every member's own steps live in the member space), Project management replaces Camp (the timeline, the
 // task list and the board), Gather is the calendar only, and the Library starts with the documents. The community map
 // opens from here. Old links (#today, #home, #camp-timeline and the rest) still land.
-const TABS = [['mine', 'Your tasks'], ['camp', 'Project management'], ['gather', 'Gather'], ['library', 'Library']];
+const TABS = [['mine', 'Your tasks'], ['camp', 'Project management'], ['campaign', 'Campaign'], ['gather', 'Gather'], ['library', 'Library']];
 const PUBLIC_TABS = ['mine', 'camp', 'gather', 'library'];
 const ALIAS = { today: 'mine', home: 'mine', overview: 'mine', pm: 'camp', project: 'camp', week: 'list', people: 'list', plan: 'camp', nodes: 'camp', projects: 'camp', crews: 'camp', timeline: 'camp-timeline', tasks: 'camp-tasks', board: 'camp-board', kanban: 'camp-board', decisions: 'camp-decisions', events: 'gather', money: 'library', budget: 'library', access: 'library' };
 const PLACE_ICON = {
   mine: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg>',
   camp: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>',
   gather: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 3.5a8.5 8.5 0 1 0 5 13.4A7 7 0 0 1 15.5 3.5z"/></svg>',
+  campaign: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M12 21v-8"/><path d="M12 13c0-4 3-6.5 7-6.5 0 4-3 6.5-7 6.5z"/><path d="M12 15c0-3-2.4-5-5.5-5 0 3 2.4 5 5.5 5z"/></svg>',
   library: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5c2.5-1 5.5-1 8 .8 2.5-1.8 5.5-1.8 8-.8V19c-2.5-1-5.5-1-8 .8-2.5-1.8-5.5-1.8-8-.8z"/><path d="M12 6.3v13.5"/></svg>' };
 // The hill replaces on track and at risk (10 Nov 2026): uphill while the way is still being figured out, downhill once
 // it is being made (37signals' Hill Charts). A node's keeper sets it with `hill:` in register.yaml; until then it is read
@@ -761,7 +787,9 @@ function scopedTasks() { return DATA.tasks.filter(t => t.project && canSeeTasksO
 const PUBLIC_PROJECTS = ['seed', 'fund', 'events', 'invites', 'web', 'verse'];
 function scopedPhases() { return DATA.phases.filter(ph => isPublic() ? PUBLIC_PROJECTS.includes(ph.project) && ph.id !== 'seed-recon' : (cfg().projects !== 'summary' || canSeeTasksOf(ph.project) || ph.milestone)); }
 function scopedDecisions() { return DATA.decisions.filter(d => !isPublic() && (cfg().projects !== 'summary' || canSeeTasksOf(d.project))); }
-function tabsFor() { return TABS.filter(([k]) => !isPublic() || PUBLIC_TABS.includes(k)); }
+function tabsFor() { return TABS.filter(([k]) => (!isPublic() || PUBLIC_TABS.includes(k)) && (k !== 'campaign' || campaignable())); }
+// The Campaign place (18 Dec 2026, T-364): the core team, camp leads and the treasurer, when the data carries campaign.yaml
+function campaignable() { return !!(DATA && DATA.campaign) && ['core', 'camplead', 'treasurer'].includes(role); }
 function ownerRank(o) { const i = [...INDIV, ...GROUPS_ORDER].indexOf(o); return i < 0 ? 99 : i; }
 function groupsOf(who) { return Object.entries(DATA.groups || {}).filter(([, ms]) => ms.includes(who)).map(([g]) => g); }
 // On the site the database says which names and groups are the viewer's own (WHO.mine: a camp lead's "Leads" among
@@ -1735,7 +1763,60 @@ function viewEvents() {
 }
 
 // ---------------------------------------------------------------- render
-const VIEWS = { mine: () => isPublic() ? viewToday() : viewList() + (isCore() ? (SITE ? questBlock() : '') + (store.updates.length ? feedBlock() : '') : ''), list: viewList, camp: viewPlan, gather: viewEvents, library: () => viewLibrary() + contentDoor() };
+// ------------------------------------------------------------------ the Campaign place (18 Dec 2026, T-364)
+// One view of The Seed campaign for the core team, camp leads and the treasurer: the money against the phases, the
+// letters calendar, each channel, the tribe's growth and what needs a person now. The letters, channels and asks come
+// from Mahala OS operations/2027/campaign.yaml; the money from site.js on wearemahala.com (synced hourly from
+// BackaBuddy), or from the register's funding rows in the preview; the tribe from community_dashboard().
+function campaignRaised() {
+  const S = window.MAHALA_SITE;
+  if (S && S.raisedTotal) return { total: S.raisedTotal(), donors: (S.raised || {}).donors, on: (S.raised || {}).enteredOn, from: 'the website, synced every hour from BackaBuddy' };
+  const got = (DATA.funding || []).filter(f => !f.status).reduce((a, f) => a + (+f.amount || 0), 0);
+  return { total: got, from: 'the register' };
+}
+function campaignTribe() {
+  if (!SITE || !WHO || !window.MahalaMembers) return '';
+  if (store.cdash === undefined) {
+    store.cdash = null;
+    window.MahalaMembers.rpc('community_dashboard').then(d => { store.cdash = d || false; if (current() === 'campaign') render(); }, () => { store.cdash = false; if (current() === 'campaign') render(); });
+  }
+  if (store.cdash === null) return `<section class="block"><h2>The people</h2><div class="empty">Reading the tribe…</div></section>`;
+  if (!store.cdash) return '';
+  const t = store.cdash.tribe || {}, a = store.cdash.applications || {};
+  return `<section class="block"><div class="head"><h2>The people</h2><a href="community.html">Community map</a></div>
+    <div class="nums"><div><b>${t.total ?? 0}</b><span>in the tribe</span></div><div><b>${t.week ?? 0}</b><span>joined this week</span></div>
+    <div><b>${t.month ?? 0}</b><span>joined in 30 days</span></div><div><b>${a.total ?? 0}</b><span>applied of ${store.cdash.places || 50} camp places</span></div></div>
+    <p class="src">The tribe and applications from the member database and the sheet. Email subscribers, opens and clicks join here once the letters have a sender (T-361).</p></section>`;
+}
+function viewCampaign() {
+  const C = DATA.campaign;
+  if (!C) return `<section class="block"><div class="empty">No campaign data yet.</div></section>`;
+  const r = campaignRaised(), ms = C.milestones || [], target = ms.length ? ms[ms.length - 1].amount : 718875;
+  const next = ms.find(m => m.amount > r.total);
+  const todayIso = new Date(NOW).toISOString().slice(0, 10);
+  const nextLetter = (C.letters || []).find(l => l.status !== 'sent' && l.status !== 'skipped' && (l.date || '') >= todayIso);
+  let h = `<section class="welcome"><div class="verse"><b>${nextLetter ? Math.max(0, daysFrom(nextLetter.date)) : '-'}</b> ${nextLetter ? `days to letter ${nextLetter.n}, ${esc(nextLetter.title)}` : 'no letter ahead'}</div></section>`;
+  h += `<section class="block"><div class="two"><div class="fund"><div class="eyebrow">Raised for The Seed</div>
+    <div class="big">${rand(r.total)} <span class="muted" style="font-size:1rem">of ${rand(target)}</span></div>
+    <div class="bar"><span style="width:${Math.min(100, Math.max(0.4, r.total / target * 100)).toFixed(2)}%"></span></div>
+    <div class="mstones">${ms.map(m => `<span class="${m.amount <= r.total ? 'got' : ''}">${m.amount <= r.total ? '✓ ' : ''}${esc(m.name)} ${rand(m.amount)}</span>`).join('')}</div>
+    <div class="src">${next ? `Next: the ${esc(next.name)}, ${rand(next.amount - r.total)} to go. ` : ''}From ${esc(r.from)}${r.on ? `, ${day(r.on)}` : ''}${r.donors ? `; ${plural(r.donors, 'donor')} on BackaBuddy` : ''}.</div></div>`;
+  const asks = (C.asks || []).map(id => (DATA.tasks || []).find(t => t.id === id)).filter(Boolean);
+  const open = asks.filter(t => !effDone(t));
+  h += `<div class="camp-next"><div class="head"><h2>Needs a person now</h2><span class="muted small">${plural(open.length, 'open ask')}</span></div>
+    ${open.length ? `<div class="list">${open.map(t => taskRow(t, { owner: true })).join('')}</div>` : '<div class="list"><div class="empty">Nothing waiting. Lovely.</div></div>'}</div></div></section>`;
+  h += campaignTribe();
+  h += `<section class="block"><div class="head"><h2>The letters</h2>${C.calendar ? `<a href="${esc(C.calendar)}" target="_blank" rel="noopener">The comms plan</a>` : ''}</div>
+    <div class="list letters">${(C.letters || []).map(l => `<div class="letter${l === nextLetter ? ' is-next' : ''}${l.status === 'sent' ? ' is-sent' : ''}">
+      <span class="n">${l.n}</span><span class="d">${day(l.date)}</span>
+      <span class="t">${esc(l.title)}<span class="ls ${esc(l.status)}">${esc(l.status)}</span></span>
+      <span class="ask">${l.rides_on ? esc(l.rides_on) + '. ' : ''}Ask: ${esc(l.ask || '')}${l.door ? `. Door: ${esc(l.door)}` : ''}${l.note ? `. ${esc(l.note)}` : ''}</span></div>`).join('')}</div></section>`;
+  h += `<section class="block"><div class="head"><h2>The channels</h2>${C.plan ? `<a href="${esc(C.plan)}" target="_blank" rel="noopener">The automation plan</a>` : ''}</div>
+    <div class="list">${(C.channels || []).map(c => `<div class="item chan k-${c.state === 'live' ? 'info' : c.state === 'waiting' ? 'warn' : ''}"><div class="t"><strong>${esc(c.name)}</strong> <span class="st ${esc(c.state)}">${esc(c.state)}</span></div><div class="meta">${esc(c.line)}</div></div>`).join('')}</div>
+    <p class="src">Letters and channels from Mahala OS, as of ${day(C.as_of)}. Posts for each fortnight show here once the content engine is on.</p></section>`;
+  return h;
+}
+const VIEWS = { mine: () => isPublic() ? viewToday() : viewList() + (isCore() ? (SITE ? questBlock() : '') + (store.updates.length ? feedBlock() : '') : ''), list: viewList, camp: viewPlan, gather: viewEvents, campaign: viewCampaign, library: () => viewLibrary() + contentDoor() };
 function current() {
   let h = location.hash.slice(1);
   if (h.startsWith('as-') && ROLES[h.slice(3)]) { role = h.slice(3); try { localStorage.setItem('basecamp.role', role); } catch (e) {} history.replaceState(null, '', '#mine'); h = 'mine'; }
