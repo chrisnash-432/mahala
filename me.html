@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,400&family=Jost:wght@300;400;500&family=Marcellus&display=swap">
 <script src="site.js?v=12"></script>
-<script src="assets/shim/claude-shim.js?v=21"></script>
+<script src="assets/shim/claude-shim.js?v=22"></script>
 <style>
 /* Your Mahala, prototype 2 (4 Nov 2026). One page about you, the same on the site and in the Mahalaverse.
    The people here are made up; nothing is read from or saved to the member database.
@@ -272,6 +272,26 @@ h3 { font: 400 19px/1.2 var(--name); letter-spacing: .05em; margin: 0 0 4px; }
 .qsteps .qs.done .box { background: var(--ink); border-color: var(--ink); }
 .qsteps .qs.done .box svg { width: 14px; height: 14px; fill: none; stroke: var(--warm); stroke-width: 2; }
 .qsteps .qs.now { border-color: var(--ink); }
+.qsteps .qs a { display: flex; align-items: center; gap: 12px; flex: 1; color: inherit; text-decoration: none; min-height: 24px; }
+.qsteps .qs { cursor: pointer; transition: border-color .2s, transform .2s var(--ease); }
+.qsteps .qs:hover, .qsteps .qs:focus-within { border-color: var(--ink); }
+.qsteps .qs .qgo { margin-left: auto; font-size: 13px; color: var(--ink-3); white-space: nowrap; }
+.qsteps .qs .qgo::after { content: " \2192"; }
+.qsteps .qs.now .qgo { color: var(--ink); font-weight: 500; }
+.qsteps .qs small + .qgo { margin-left: 10px; }
+.noms { list-style: none; margin: 10px 0 18px; padding: 0; display: grid; gap: 2px; }
+.noms .nom { display: grid; grid-template-columns: minmax(90px, 1fr) auto; gap: 4px 14px; align-items: center; padding: 12px 2px; border-top: 1px solid var(--rule); }
+.noms .nom b { font: 400 18px/1.2 var(--name); letter-spacing: .03em; }
+.noms .nom b i { font: italic 400 15px var(--verse); color: var(--ink-3); }
+.noms .nwhere { grid-column: 1 / -1; font-size: 14px; color: var(--ink-2); }
+.noms .ndots { display: inline-flex; gap: 6px; }
+.noms .ndots i { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid var(--rule-2); }
+.noms .ndots i.on { background: conic-gradient(var(--yellow) 0 33%, var(--cyan) 0 66%, var(--magenta) 0); border-color: transparent; }
+.noms .nom.off { opacity: .6; }
+.nfacts { margin: 0 0 2px; font-size: 15px; } .nkey { margin: 0; font-size: 13px; color: var(--ink-3); }
+.nomrow { align-items: center; justify-content: center; }
+.nomrow input { font: inherit; font-size: 16px; border: 1px solid var(--rule-2); border-radius: 999px; padding: 10px 16px; background: var(--sheet); color: var(--ink); min-height: 44px; min-width: 0; flex: 1 1 200px; max-width: 280px; }
+.nominate .fine { font-size: 14px; color: var(--ink-3); margin: 12px 0 0; }
 .qsteps .qs small { margin-left: auto; font: 500 11px/1 var(--text); letter-spacing: .16em; text-transform: uppercase; color: var(--magenta, #b0306a); }
 .seedcard { padding: 20px; border-radius: 18px; background: #fff; box-shadow: 0 8px 28px rgba(40, 25, 12, .08); }
 .nominate, .wagroup { margin-top: 30px; padding: 22px; border: 1px solid var(--rule); border-radius: 22px; background: rgba(255,255,255,.55); text-align: center; }
@@ -1061,13 +1081,74 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
     return '<div class="letter nextstep applycard"><span class="from">Camp 2027</span><p><b>Join the waitlist for camp 2027.</b> The camp holds 50 places, and the first round is by invitation only. Everyone else is warmly welcome on the waitlist, and the camp leads will finalise the remaining places by the end of January 2027. Send your application, and a camp lead will be in touch for a short welcome call.</p>'
       + '<div class="row"><a class="btn" href="camp.html#join" data-count="Join the waitlist" data-count-where="Your profile">Join the waitlist</a><a class="btn ghost" href="camp.html">About the camp</a></div></div>';
   }
-  // The standard steps of camp 2027 at the top of the quest, with where each one stands (application, call, camp fee)
+  // The standard steps of camp 2027 at the top of the quest, with where each one stands (application, call, camp fee).
+  // Each one is a door (Mik, 17 Dec 2026: "these dots are not clickable"): an open step takes you to what it needs (the
+  // application, booking the call, your share of the costs); a done one opens where it stands, at the top of the page.
   function questSteps() {
     if (!P.live || !P.J || !P.J.steps) return '';
     var st = {}; P.J.steps.forEach(function (x) { st[x.key] = x.state; });
-    var row = function (k, label) { var s2 = st[k] || 'ahead'; return '<li class="qs ' + esc(s2) + '"><span class="box">' + (s2 === 'done' ? TICK : '') + '</span>' + label + (s2 === 'now' ? ' <small>Next</small>' : '') + '</li>'; };
+    var go = {
+      apply: st.apply === 'done' ? ['#profile', 'See where it stands'] : ['camp.html?inv=account#join', P.tier === 'invited' ? 'Open your invitation' : 'Open your application'],
+      call: st.call === 'done' ? ['#profile', 'Booked'] : [CALL_URL, 'Book a time'],
+      contribution: st.contribution === 'done' ? ['#profile', 'Thank you'] : st.apply === 'done' ? ['camp.html#pay', 'See how it works'] : ['#profile', 'After your application']
+    };
+    var row = function (k, label) {
+      var s2 = st[k] || 'ahead', g = go[k], out = /^https?:/.test(g[0]);
+      return '<li class="qs ' + esc(s2) + '"><a href="' + esc(g[0]) + '"' + (out ? ' target="_blank" rel="noopener"' : '') + ' data-count="Quest step: ' + esc(k) + '" data-count-where="Member space">'
+        + '<span class="box">' + (s2 === 'done' ? TICK : '') + '</span><span class="qsl">' + label + '</span>'
+        + (s2 === 'now' ? ' <small>Next</small>' : '') + '<span class="qgo">' + esc(g[1]) + '</span></a></li>';
+    };
     return '<ol class="qsteps">' + row('apply', P.tier === 'invited' && st.apply !== 'done' ? 'Accept your invitation' : 'Your camp application') + row('call', 'Your welcome call') + row('contribution', 'Your share in the common costs') + '</ol>';
   }
+
+  // ------------------------------------------------------------------ the people you nominated (Mik, 17 Dec 2026)
+  // For camp leads and the core team: everyone you called in for 2027 and their step, by first name, from the same
+  // community_dashboard() as the top of the Community Map (Mahala OS T-343, T-355; decision C2: a lead always sees the
+  // step of their own nominees, by first name). Never a contact detail, an amount or the words of a reply.
+  var NSTEPS = [['invited', 'Invited'], ['signed', 'Signed up'], ['profile', 'Profile'], ['applied', 'Applied'], ['accepted', 'Accepted'], ['paying', 'Contributing']];
+  var NOMS = { list: null, err: '', loading: false };
+  function canWrite() { return P.door === 'lead' || P.door === 'core'; }
+  function nStep(p) { return p.stage === 'tribe' ? (p.sub === 'no_profile' ? 'signed' : 'profile') : p.stage; }
+  function nLabel(p) {
+    var k = nStep(p), l = { nominated: 'Letter not sent yet', invited: p.reply && /^Bounced/.test(p.reply) ? 'Letter bounced' : p.sub === 'unopened' ? 'Invited, letter not opened yet' : 'Invited',
+      signed: 'Signed up, no profile yet', profile: 'Profile made', applied: p.sub === 'call' ? 'Applied, welcome call booked' : 'Applied to camp', accepted: 'Accepted',
+      paying: 'Contributing to the common costs', waitlist: 'On the wait list', not: 'Not this year' }[k];
+    return l || cap(k);
+  }
+  function nDays(p) { if (!p.since) return ''; var n = Math.floor((Date.now() - new Date(p.since)) / 864e5); return n <= 0 ? 'since today' : n === 1 ? 'for a day' : 'for ' + n + ' days'; }
+  function nomineeRows(list) {
+    var order = function (p) { var i = NSTEPS.map(function (x) { return x[0]; }).indexOf(nStep(p)); return p.stage === 'not' ? 99 : p.stage === 'waitlist' ? 98 : p.stage === 'nominated' ? 97 : 10 - i; };
+    return list.slice().sort(function (a, b) { return order(a) - order(b) || String(a.c).localeCompare(String(b.c)); }).map(function (p) {
+      var at = NSTEPS.map(function (x) { return x[0]; }).indexOf(nStep(p)), off = p.stage === 'not' || p.stage === 'waitlist';
+      var dots = NSTEPS.map(function (x, i) { return '<i class="' + (i <= at ? 'on' : '') + '" title="' + x[1] + '"></i>'; }).join('');
+      var wait = !off && p.stage !== 'paying' ? nDays(p) : '';
+      return '<li class="nom' + (off ? ' off' : '') + '"><b>' + esc(p.c || p.n || '') + (p.p && p.p !== p.c ? ' <i>' + esc(p.p) + '</i>' : '') + '</b>'
+        + '<span class="ndots" role="img" aria-label="' + esc(nLabel(p)) + '">' + dots + '</span>'
+        + '<span class="nwhere">' + esc(nLabel(p)) + (wait ? ', ' + wait : '') + (p.reply && /^Replied/.test(p.reply) ? '. ' + esc(p.reply) : '') + '</span></li>';
+    }).join('');
+  }
+  function nomineesBody() {
+    if (!P.live) return '<ul class="noms">' + nomineeRows([{ c: 'Sipho', stage: 'applied', since: new Date(Date.now() - 3 * 864e5).toISOString() }, { c: 'Lindi', stage: 'tribe', sub: 'no_profile', since: new Date(Date.now() - 9 * 864e5).toISOString() }, { c: 'Ana', stage: 'invited', since: new Date(Date.now() - 2 * 864e5).toISOString() }]) + '</ul>';
+    if (NOMS.list === null) return NOMS.err ? '<p class="lede">' + esc(NOMS.err) + ' <button type="button" class="link" id="nomAgain">Try again</button></p>' : '<p class="lede">Finding the people you nominated…</p>';
+    if (!NOMS.list.length) return '<p class="lede">When you nominate someone for 2027, or write them a letter here, they appear with their step.</p>';
+    var n = function (f) { return NOMS.list.filter(f).length; };
+    return '<p class="nfacts"><b>' + NOMS.list.length + '</b> nominated · <b>' + n(function (p) { return ['applied', 'accepted', 'paying'].indexOf(p.stage) >= 0; }) + '</b> applied · <b>' + n(function (p) { return p.stage === 'paying'; }) + '</b> contributing</p>'
+      + '<p class="nkey">Each row of dots runs: ' + NSTEPS.map(function (x) { return x[1].toLowerCase(); }).join(', ') + '.</p><ul class="noms">' + nomineeRows(NOMS.list) + '</ul>';
+  }
+  function nominees() {
+    return '<p class="lede">Everyone you called in for 2027 and where they are on the way to camp. A warm word from you lands softer than any reminder. Sign-ups on the sheet arrive each hour.</p>'
+      + '<div id="nomList">' + nomineesBody() + '</div>'
+      + '<div class="row"><button type="button" class="btn" data-write-letter>' + PEN + 'Write someone an invitation</button>' + (NOMINATE_URL ? '<a class="btn ghost" href="' + esc(NOMINATE_URL) + '" target="_blank" rel="noopener" data-count="Nominate" data-count-where="Member space nominees">The full nomination form</a>' : '') + '</div>';
+  }
+  function loadNominees() {
+    if (!P || !P.live || !canWrite() || !M() || NOMS.loading) return;
+    NOMS.loading = true;
+    M().rpc('community_dashboard').then(function (d) { NOMS.list = (d && d.mine) || []; NOMS.err = ''; }, function (e) {
+      NOMS.err = /community_dashboard|Could not find the function/.test(String((e && e.message) || '')) ? 'This list is not switched on yet.' : 'The list could not be reached just now.';
+    }).then(function () { NOMS.loading = false; var el = $('nomList'); if (el) el.innerHTML = nomineesBody(); });
+  }
+  var PEN = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20zM14 7l3 3"/></svg>';
+
   function loadGroup() {
     var box = $('waGroup'); if (!box || !P.live || !M() || !M().rpc) return;
     M().rpc('camp_members_group').then(function (u) {
@@ -1145,8 +1226,13 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
         + '<div class="row shareseed"><button type="button" class="btn" id="shareSeed">' + SHARE_ICON + 'Share the fundraiser</button><a class="btn ghost" href="' + esc(DONATE) + '" target="_blank" rel="noopener">Give to The Seed</a></div><p class="said" data-said aria-live="polite"></p>'
         + (P.gave ? '<p class="mine">You gave in ' + esc(P.gave.when) + ', towards the ' + esc(P.gave.towards) + '. Thank you.<small>Only you see this line, and never an amount.</small></p>' : '') + '</div>', { open: true });
 
-      // nominate a camp member for 2027: one link (F-152)
-      if (NOMINATE_URL) h += '<section class="nominate"><h2>Nominate a camp member for 2027</h2><p class="lede">Know someone who belongs in the camp? Tell us about them, and a camp lead takes it from there.</p>'
+      // camp leads and the core team: the people they nominated and their step, and writing someone a letter (Mik, 17 Dec)
+      if (canWrite()) h += fold('called', 'The people you nominated', nominees(), { open: true, sub: 'For camp leads' });
+      // nominate a camp member for 2027: one link (F-152); leads and the core team write the invitation themselves
+      if (canWrite()) h += '<section class="nominate"><h2>Invite someone to camp 2027</h2><p class="lede">Write them a letter in your own words. Mahala seals it in the same envelope as every invitation, and you choose how it reaches them: from the camp inbox, as your own email, or on WhatsApp.</p>'
+        + '<label class="vh" for="nomDear">Their name</label><div class="row nomrow"><input type="text" id="nomDear" maxlength="40" placeholder="The name they go by" autocomplete="off"><button type="button" class="btn" data-write-letter>' + PEN + 'Write their invitation</button></div>'
+        + (NOMINATE_URL ? '<p class="fine">Or <a href="' + esc(NOMINATE_URL) + '" target="_blank" rel="noopener" data-count="Nominate" data-count-where="Member space">use the full nomination form</a>, and a steward writes the letter.</p>' : '') + '</section>';
+      else if (NOMINATE_URL) h += '<section class="nominate"><h2>Nominate a camp member for 2027</h2><p class="lede">Know someone who belongs in the camp? Tell us about them, and a camp lead takes it from there.</p>'
         + '<a class="btn" href="' + esc(NOMINATE_URL) + '" target="_blank" rel="noopener" data-count="Nominate" data-count-where="Member space">Nominate someone</a></section>';
 
       // the camp members' WhatsApp group (F-155): its link comes from the member database, for members only
@@ -1158,8 +1244,8 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
     }
 
     $('page').innerHTML = h;
-    renderChoices(); loadGroup();
-    $('tellWhere').innerHTML = ['Your welcome and picture', 'The invitation', 'Your story', 'What you told us here', 'Your quest this season', 'Gatherings ahead', 'Growing The Seed', 'Nominate a camp member', 'The camp members\u2019 WhatsApp group', 'Your choices'].concat(P.door === 'lead' ? ['The people you called in'] : P.door === 'core' ? ['Holding the whole'] : []).concat(['Something else']).map(function (x) { return '<option>' + x + '</option>'; }).join('');
+    renderChoices(); loadGroup(); if (space) loadNominees();
+    $('tellWhere').innerHTML = ['Your welcome and picture', 'The invitation', 'Your story', 'What you told us here', 'Your quest this season', 'Gatherings ahead', 'Growing The Seed', 'The people you nominated', 'Nominate a camp member', 'The camp members\u2019 WhatsApp group', 'Your choices'].concat(P.door === 'lead' ? ['The people you called in'] : P.door === 'core' ? ['Holding the whole'] : []).concat(['Something else']).map(function (x) { return '<option>' + x + '</option>'; }).join('');
     $('yours').innerHTML = P.live ? (LIVE.tell.length ? LIVE.tell.slice().sort(function (a, b) { return (b.at || 0) - (a.at || 0); }).map(function (x) { return '<li>' + esc(x.text || '') + '<small>' + esc(x.reply || 'Heard. The stewards answer within a week.') + '</small></li>'; }).join('') : '<li>Nothing yet.<small>What you send shows here, with what happened to it.</small></li>')
       : '<li>The ladder felt like a ranking<small>Changed, 4 Nov: it became the Golden Seed of Life. Thank you.</small></li>';
     if (P.live && LIVE.store.last && nextNewMoon(new Date(LIVE.store.last.at)) > TODAY) draw(false, LIVE.store.last);
@@ -1361,8 +1447,8 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
 
   function roleDoor() {
     if (P.live && P.door === 'lead') return '<details class="door" id="door"><summary><b>The people you called in</b><span>For camp leads</span></summary><div class="doorin">'
-      + '<p>When the invitations run through the member database, you will see here how many of the people you called in have replied, and the names of those who choose to share where they are with you. Never their words.</p>'
-      + '<div class="row"><a class="btn small" href="' + BASECAMP + '#list">Open Basecamp</a>' + mapBtn() + (NOMINATE_URL ? '<a class="btn small ghost" href="' + esc(NOMINATE_URL) + '" target="_blank" rel="noopener" data-count="Nominate" data-count-where="Your Mahala lead door">Nominate someone</a>' : '') + '</div><p class="said" data-said></p></div></details>';
+      + '<p>The people you nominated, and where each one is on the way to camp, are in the member space, with a way to write someone their invitation.</p>'
+      + '<div class="row"><button type="button" class="btn small" data-goto="called">The people you nominated</button><button type="button" class="btn small ghost" data-write-letter>Write an invitation</button><a class="btn small ghost" href="' + BASECAMP + '#list">Open Basecamp</a>' + mapBtn() + '</div><p class="said" data-said></p></div></details>';
     if (P.live && P.door === 'core') return '<details class="door" id="door"><summary><b>Holding the whole</b><span>For the core team and stewards</span></summary><div class="doorin">'
       + '<p>Basecamp holds the plan, the tasks, the decisions and the numbers, with updates and comments from the people doing them.</p>'
       + (TODAY <= new Date('2026-11-14T23:59:00+02:00') ? '<ul>' + ['The Seed of Life\u2019s names', 'The roles for 2027', 'What a camp lead sees about the people they call in', 'Who can find other members', 'Where Basecamp lives'].map(function (x) { return '<li><span>' + x + '<small>On the review page, by 14 Nov</small></span><span class="pill">Waiting</span></li>'; }).join('') + '</ul>' : '')
@@ -1463,6 +1549,15 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
     if (t.classList.contains('way')) { petal(t); return; }
     if (t.dataset.bead != null) { var b = P.beads[+t.dataset.bead]; document.querySelectorAll('.bead').forEach(function (x) { x.setAttribute('aria-expanded', String(x === t)); }); $('beadsay').textContent = b[1]; return; }
     if (t.id === 'turnOwn' || t.id === 'ownThumb') { myOpen = !myOpen; $('own').classList.toggle('turned', myOpen); var tb = $('turnOwn'); if (tb) { tb.setAttribute('aria-pressed', String(myOpen)); tb.textContent = myOpen ? 'Turn it back' : 'Turn it'; } return; }
+    if (t.matches('[data-write-letter]')) {
+      if (!window.MahalaLetters) { say(t, 'One moment, the letter is still loading. Try again.'); return; }
+      var nd = $('nomDear');
+      window.MahalaLetters.open({ by: P.first, dear: nd ? nd.value : '', onDone: function () { NOMS.list = null; NOMS.loading = false; setTimeout(loadNominees, 1500); } });
+      if (nd) nd.value = '';
+      return;
+    }
+    if (t.dataset.goto) { var gt = $(t.dataset.goto); if (gt) { if (gt.tagName === 'DETAILS') gt.open = true; gt.scrollIntoView({ behavior: 'smooth', block: 'start' }); } else location.hash = '#space'; return; }
+    if (t.id === 'nomAgain') { NOMS.err = ''; var nl = $('nomList'); if (nl) nl.innerHTML = nomineesBody(); loadNominees(); return; }
     if (t.id === 'shareInvite') { share(t, { title: 'Mahala', text: INVITE_TEXT, url: SITE_URL }, 'The link is copied. Paste it wherever your people are.'); return; }
     if (t.id === 'shareSeed') { share(t, { title: 'The Seed', text: 'Help us raise The Seed, the first temple of Mahala\u2019s four-year vision.', url: DONATE }, 'The crowdfund link is copied. Paste it wherever your people are.'); return; }
     if (t.id === 'shareFilm') { share(t, { title: 'The Seed, in 60 seconds', text: 'Watch the film of The Seed, the temple Mahala is raising. I think you would love it.', url: FILM_PAGE }, 'The film\u2019s link is copied. Send it to three people who would love it.'); return; }
@@ -1546,6 +1641,7 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
   boot();
 })();
 </script>
+<script src="letters.js?v=1" defer></script>
 <script src="yourevents.js?v=2" defer></script>
 <script src="analytics.js?v=3" defer></script>
 </body>

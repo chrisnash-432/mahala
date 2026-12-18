@@ -16,6 +16,7 @@ var EVENTS_SHEET_ID = '1ShE4OwgzXqV1gc_z__YEf0t5RhnPkuhGFzrkSy106qg';
 
 function doGet(e) {
   if (e && e.parameter && e.parameter.events) return eventsFeed_();
+  if (e && e.parameter && e.parameter.letter) return letterFeed_(e.parameter.letter);
   return ContentService.createTextOutput('Mahala applications backend is running.');
 }
 
@@ -80,7 +81,7 @@ function eventsFeed_() {
 function doPost(e) {
   var p = {};
   try { p = JSON.parse(e.postData.contents); } catch (err) { p = {}; }
-  var out = (p && p.type === 'tribe') ? submitTribe_(p) : (p && p.type === 'application') ? submitApplication_(p) : (p && p.type === 'waitlist') ? submitWaitlist_(p) : { ok: false };
+  var out = (p && p.type === 'tribe') ? submitTribe_(p) : (p && p.type === 'application') ? submitApplication_(p) : (p && p.type === 'waitlist') ? submitWaitlist_(p) : (p && p.type === 'invite') ? submitInvite_(p) : { ok: false };
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
 }
 
@@ -581,4 +582,150 @@ function testWelcomes() {
   var me = Session.getActiveUser().getEmail();
   sendTribeWelcome_('Chris', me);
   sendCampThanks_('Chris', me);
+}
+
+
+/* ================================================================ Letters written by camp leads (added 18 Dec 2026)
+   Mik's review of 17 Dec and Chris's ask of 18 Dec (Mahala OS T-339): a camp lead or the core team writes an invitation
+   for someone they nominate in the member space (me.html). The page builds the same letter as the stewards' letter
+   builder (Mahala OS operations/2027/invitations/build_letters.py), seals it in the browser with a key of its own, and
+   posts here, type "invite":
+     { token, mode: 'send' | 'share', format: 'email' | 'whatsapp', ref, ct, dear, name, email, by, link }
+   token  the writer's sign-in to the member database, checked with the database before anything else happens; only
+          the core team and camp leads (community_dashboard answers them) may write letters
+   ref    the letter's id (12 letters and digits); ct its ciphertext. Neither the plain letter nor its key comes here
+          except inside `link`, the letter's own link, which the Invitations tab keeps as it does for every letter
+   mode   'send': love@ sends the nominee email (the stewards' Nominee template) with the writer in Cc
+          'share': the writer sends it themselves (by email or WhatsApp); the row says so
+   Every letter gets a row in the "Letters" tab (the ciphertext only, for GET ?letter=<ref>) and one in the Invitations
+   tab, so the hourly push puts the nominee on the 2027 path under the writer, and the writer sees them in the member
+   space. At most LETTERS_PER_DAY letters per writer per day. */
+
+var LETTERS_SHEET = 'Letters';
+var LETTERS_HEADERS = ['Timestamp', 'Letter ref', 'Sealed letter', 'Written by'];
+var LETTERS_PER_DAY = 12;
+// The member database's public address and anon key: public by design, the same as the site's site.js. Script
+// properties MAHALA_URL and MAHALA_ANON_KEY win where they are set.
+var MAHALA_URL_DEFAULT = 'https://jjoixjepznulbvbidclh.supabase.co';
+var MAHALA_ANON_DEFAULT = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Impqb2l4amVwem51bGJ2YmlkY2xoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM3ODEzNzgsImV4cCI6MjEwOTM1NzM3OH0.wBGoM7o6dhphxdGoJBuPUA_Hqv3_3fSGeGYWCqPWZSU';
+var LETTER_INK = 'color:#8a4b1f;font-weight:bold';
+
+/** GET ?letter=<ref>: the sealed letter, for wearemahala.com/letter/o/. Ciphertext only; the key never comes here. */
+function letterFeed_(ref) {
+  ref = String(ref || '');
+  var out = { ok: false };
+  if (/^[a-z0-9]{12}$/.test(ref)) {
+    var cache = CacheService.getScriptCache(), hit = cache.get('letter-' + ref);
+    if (hit) out = { ok: true, ct: hit };
+    else {
+      var sh = SpreadsheetApp.openById(SHEET_ID).getSheetByName(LETTERS_SHEET);
+      var f = sh && sh.getRange('B:B').createTextFinder(ref).matchEntireCell(true).findNext();
+      if (f) { var ct = String(sh.getRange(f.getRow(), 3).getValue() || ''); if (ct) { out = { ok: true, ct: ct }; if (ct.length < 90000) cache.put('letter-' + ref, ct, 21600); } }
+    }
+  }
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+}
+
+/** Who is asking: their confirmed address from the member database, and whether they are the core team or a camp lead. */
+function letterWriter_(token) {
+  if (!token || String(token).length > 4000) return null;
+  var props = PropertiesService.getScriptProperties();
+  var url = props.getProperty('MAHALA_URL') || MAHALA_URL_DEFAULT, anon = props.getProperty('MAHALA_ANON_KEY') || MAHALA_ANON_DEFAULT;
+  var head = { apikey: anon, Authorization: 'Bearer ' + token };
+  var u = UrlFetchApp.fetch(url + '/auth/v1/user', { headers: head, muteHttpExceptions: true });
+  if (u.getResponseCode() !== 200) return null;
+  var user = JSON.parse(u.getContentText() || '{}');
+  if (!user.email || !user.email_confirmed_at) return null;
+  var d = UrlFetchApp.fetch(url + '/rest/v1/rpc/community_dashboard', { method: 'post', contentType: 'application/json', payload: '{}', headers: head, muteHttpExceptions: true });
+  if (d.getResponseCode() !== 200) return null;
+  var who = (JSON.parse(d.getContentText() || '{}') || {}).who || {};
+  if (who.view !== 'core' && who.view !== 'lead') return null;
+  return { email: String(user.email).toLowerCase(), id: user.id };
+}
+
+function submitInvite_(p) {
+  var str = function (v, n) { return String(v === undefined || v === null ? '' : v).replace(/[\r\n\t]+/g, ' ').trim().slice(0, n); };
+  var dear = str(p.dear, 40), name = str(p.name, 80) || dear, by = str(p.by, 60), email = str(p.email, 120).toLowerCase();
+  var ref = str(p.ref, 12), ct = String(p.ct || ''), link = str(p.link, 400), mode = p.mode === 'send' ? 'send' : 'share';
+  var format = p.format === 'whatsapp' ? 'whatsapp' : 'email';
+  if (!dear || !by || !/^[a-z0-9]{12}$/.test(ref) || !/^[A-Za-z0-9_-]{40,120000}$/.test(ct)) return { ok: false, error: 'incomplete' };
+  if (link.indexOf('https://wearemahala.com/letter/o/?r=' + ref + '#k=') !== 0) return { ok: false, error: 'incomplete' };
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return { ok: false, error: 'email' };
+  if (mode === 'send' && !email) return { ok: false, error: 'email' };
+  var w = letterWriter_(p.token);
+  if (!w) return { ok: false, error: 'signin' };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var letters = sheetFor_(LETTERS_SHEET, LETTERS_HEADERS, null, null), now = new Date();
+    var rows = letters.getLastRow() > 1 ? letters.getRange(2, 1, letters.getLastRow() - 1, 4).getValues() : [];
+    var today = rows.filter(function (r) { return r[3] === w.email && r[0] instanceof Date && now - r[0] < 864e5; }).length;
+    if (today >= LETTERS_PER_DAY) return { ok: false, error: 'quota' };
+    var known = rows.some(function (r) { return r[1] === ref; });
+    if (!known) letters.appendRow([now, ref, ct, w.email]);
+    else return { ok: false, error: 'again' };   // a letter is sealed once; the page makes a new one for a new send
+    if (ct.length < 90000) CacheService.getScriptCache().put('letter-' + ref, ct, 21600);
+
+    var mail = inviteMail_(dear, by, link, mode === 'send');
+    // a shared letter counts as sent when the writer takes it to send (love@'s Sent folder will not show it)
+    if (mode === 'send') GmailApp.sendEmail(email, mail.subject, mail.text, { htmlBody: mail.html, cc: w.email, name: 'Mahala' });
+    var sent = now;
+    inviteRow_({ name: clean_(name), dear: clean_(dear), email: email, by: clean_(by), cc: w.email, subject: mail.subject, link: link, ref: ref,
+      sent: sent, note: 'Written on the site by ' + clean_(by) + '. ' + (mode === 'send' ? 'Sent from the camp inbox, ' + by + ' in Cc.'
+        : format === 'whatsapp' ? by + ' shares it on WhatsApp themselves.' : by + ' sends the email themselves.') });
+    return { ok: true, ref: ref, sent: mode === 'send' };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** The nominee email, as the stewards' invitations.gs writes it for a Nominee (the writer in Cc). */
+function inviteMail_(dear, by, link, cc) {
+  var subject = dear + ', ' + by + ' asked us to write to you';
+  var paras = [
+    'Dear ' + dear + ',',
+    by + ' told us a few things about you that we could not keep to ourselves. So we have made you something.',
+    'If you can, make a cup of tea, light a candle, and give it a few unhurried minutes. Let yourself be carried into a story that is still being written, one that begins in the desert in 2027. And if this is a busy moment, open it wherever you are. It will meet you there.',
+    '{SEAL}',
+    'When you reach the end, answer the call and confirm your spot. Places are limited to 50.',
+    cc ? by + ' is copied in, so if you have any questions, just reply and you will reach us both. And if this is not your season, "not this time" is a perfectly good answer.'
+       : 'If you have any questions, just reply to this email. And if this is not your season, "not this time" is a perfectly good answer.',
+    'With love,\nMahala\nA community of temple builders'
+  ];
+  var esc = function (s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
+  var html = paras.map(function (x) {
+    if (x === '{SEAL}') return '<div><a href="' + esc(link) + '" style="' + LETTER_INK + '">Break the seal</a></div>';
+    return '<div>' + esc(x).replace(/\n/g, '<br>') + '</div>';
+  }).join('<div><br></div>');
+  var text = paras.map(function (x) { return x === '{SEAL}' ? 'Break the seal: ' + link : x; }).join('\n\n');
+  return { subject: subject, text: text, html: html };
+}
+
+/** One row in the Invitations tab, by its own column names, with the formula columns carried down from the row above. */
+function inviteRow_(d) {
+  var sh = SpreadsheetApp.openById(SHEET_ID).getSheetByName('Invitations');
+  if (!sh) return;
+  var head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(function (h) { return String(h).trim(); });
+  var row = head.map(function () { return ''; });
+  var put = function (h, v) { var i = head.indexOf(h); if (i >= 0) row[i] = v; };
+  put('Send day', Utilities.formatDate(new Date(), 'Europe/Paris', 'EEE d MMM'));
+  put('Group', 'Nominee'); put('Name', d.name); put('Dear', d.dear); put('Email (To)', d.email);
+  put('Nominator', d.by); put('Nominator email (CC)', d.cc); put('Subject', d.subject);
+  put('Letter link', d.link); put('Letter ref', d.ref); put('Letter approved', 'Written by ' + d.by);
+  put('Review notes', d.note);
+  if (d.sent) put('Invite sent', Utilities.formatDate(d.sent, 'Europe/Paris', 'EEE d MMM, HH:mm'));
+  var at = sh.getLastRow() + 1;
+  sh.getRange(at, 1, 1, row.length).setValues([row]);
+  if (at > 2) {
+    var above = sh.getRange(at - 1, 1, 1, row.length).getFormulasR1C1()[0];
+    above.forEach(function (f, i) { if (f && !row[i]) sh.getRange(at, i + 1).setFormulaR1C1(f); });
+  }
+}
+
+/** Run once from the editor after pasting the 18 Dec 2026 version: Google asks the owner to allow the two new things the
+    letters need (reaching the member database to check who is writing, and sending the letter email). Changes nothing. */
+function authorizeLetters() {
+  UrlFetchApp.fetch(MAHALA_URL_DEFAULT + '/auth/v1/health', { headers: { apikey: MAHALA_ANON_DEFAULT }, muteHttpExceptions: true });
+  GmailApp.getAliases();
+  console.log('Letters are authorised.');
 }
