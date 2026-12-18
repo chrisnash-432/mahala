@@ -48,6 +48,7 @@
   function rand(n) { return fee().cur === 'ZAR' ? 'R ' + nb(n) : rate() ? 'R ' + nb(n * rate()) : '$' + nb(n); }
   function lines() {
     var f = fee(), L = [['A place at Mahala camp', f.place]];
+    if (A.bigCoil) L.push(['The big coil (optional)', f.coil]);
     return L;
   }
   function total() { return lines().reduce(function (s, l) { return s + l[1]; }, 0); }
@@ -104,10 +105,12 @@
     },
     2: function () {
       var f = fee(), L = lines(), t = total();
-      // Mik's review, 26 Nov 2026 (F-143): the camp fee only, in the words of shared costs; the big coil and gifts to
-      // The Seed live on BackaBuddy, linked from the last step
+      // Mik's review, 26 Nov 2026 (F-143): the camp fee in the words of shared costs; gifts to The Seed live on BackaBuddy,
+      // linked from the last step
       return '<h2 class="h-sub">Your share in the common costs</h2>' + feeBig(f.place) +
         '<p class="centre small">We recognise not everyone is able to contribute equally, and welcome the opportunity to talk about what will be affordable for you. <a href="mailto:love@wearemahala.com?subject=' + encodeURIComponent('My share in the common costs') + '">Write to us</a>.</p>' +
+        // the big coil is back as a clearly optional extra (Chris, 18 Dec 2026), never ticked for you, its price beside it
+        '<label class="opt tick"><input type="checkbox" id="jCoil"' + (A.bigCoil ? ' checked' : '') + '><span><b>Optional: add the big coil</b>, ' + money(f.coil) + ' on top of your share. About 40 cm across, wound by hand. Leave it unticked if you only want your place.</span></label>' +
         '<fieldset class="field"><legend class="flabel">Pay in</legend>' + chips('payIn', [['1', 'One payment'], ['2', '2 instalments'], ['4', '4 instalments']], String(A.payIn), false) + '</fieldset>' +
         field('jCoupon', 'Coupon code, if you were given one <small>(optional)</small>', '<input type="text" id="jCoupon" maxlength="30" value="' + esc(A.coupon) + '">') +
         '<div class="sum" aria-live="polite">' + L.map(function (l) { return '<div><span>' + l[0] + '</span><b>' + money(l[1]) + '</b></div>'; }).join('') +
@@ -184,7 +187,7 @@
   function read() {
     var v = function (id) { var e = $(id); return e ? e.value : null; };
     if (step === 1) { A.name = (v('jName') || '').trim(); A.email = (v('jEmail') || '').trim(); A.whatsapp = (v('jWa') || '').trim(); if ($('jCity')) A.city = v('jCity').trim(); }
-    if (step === 2) { A.bigCoil = false; A.gift = 0; A.coupon = (v('jCoupon') || '').trim(); }
+    if (step === 2) { A.bigCoil = !!($('jCoil') && $('jCoil').checked); A.gift = 0; A.coupon = (v('jCoupon') || '').trim(); }
     if (step === 4) { A.message = (v('jMsg') || '').trim(); }
     if (step === 5 && $('jDate')) A.date = v('jDate') || '';
   }
