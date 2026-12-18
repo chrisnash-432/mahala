@@ -60,7 +60,7 @@ function eventsFeed_() {
     var isPublic = r[C.pub] === true || String(r[C.pub]).toUpperCase() === 'TRUE';
     var status = txt(C.status).toLowerCase();
     var date = day(r[C.date]);
-    if (!isPublic || status === 'cancelled' || !date) return;
+    if (!isPublic || status === 'cancelled' || !date || txt(C.kind).toLowerCase() === 'letter') return;   // letters are the team's, never public
     var row = { id: txt(C.id) || 'ev-' + date, title: txt(C.ptitle) || txt(C.title), kind: txt(C.kind).toLowerCase() || 'gathering',
       date: date, end: day(r[C.end]), time: clock(r[C.time]), where: txt(C.pwhere), blurb: txt(C.blurb),
       question: txt(C.question), tickets: /^https:\/\//.test(txt(C.tickets)) ? txt(C.tickets) : '',
@@ -749,7 +749,7 @@ var EV_FIELDS = [   // the page's name, the sheet's column, and whether the publ
   // the events assistant (18 Dec 2026): who leads, who helps, and what is done
   ['leademail', 'Lead email'], ['crew', 'Support crew'], ['crewemails', 'Crew emails'], ['checks', 'Checklist done']
 ];
-var EV_KINDS = ['gathering', 'talk', 'build', 'burn', 'scouting', 'meeting', 'deadline', 'comms', 'pause'];
+var EV_KINDS = ['gathering', 'talk', 'build', 'burn', 'scouting', 'meeting', 'letter', 'deadline', 'comms', 'pause'];
 var EV_STATUS = ['proposed', 'sounding', 'agreed', 'fixed', 'cancelled'];
 var EV_WRITES_PER_DAY = 80;
 
@@ -833,7 +833,7 @@ function evSave_(t, e, who) {
   var line = function (v, n) { return str(v, n).replace(/\s*\n\s*/g, ' '); };
   var only = e._only || null, v = {};
   v.date = str(e.date, 10); v.end = str(e.end, 10); v.time = line(e.time, 10).toLowerCase();
-  v.title = line(e.title, 120); v.ptitle = line(e.ptitle, 120); v.pub = e.pub === true;
+  v.title = line(e.title, 120); v.ptitle = line(e.ptitle, 120); v.pub = e.pub === true && String(e.kind || '').toLowerCase() !== 'letter';   // campaign letters never go public
   v.kind = line(e.kind, 20).toLowerCase(); v.status = line(e.status, 20).toLowerCase();
   v.pwhere = line(e.pwhere, 160); v.where = line(e.where, 200); v.blurb = str(e.blurb, 1200); v.question = line(e.question, 300);
   v.tickets = line(e.tickets, 400); v.lead = line(e.lead, 120); v.notes = str(e.notes, 2000);
@@ -906,8 +906,22 @@ var EV_CHECKS = {   // the checklist for each kind of event; the page (eventsdes
   build: [['site', 'Site confirmed'], ['tools', 'Tools and materials ready'], ['crew', 'Crew briefed'], ['food', 'Food sorted'], ['post', 'Posted on socials']],
   scouting: [['route', 'Route and timing set'], ['transport', 'Transport sorted'], ['crew', 'Crew briefed']],
   meeting: [['agenda', 'Agenda shared'], ['link', 'Join link set']],
-  burn: [['crew', 'Crew briefed'], ['gear', 'Gear packed'], ['transport', 'Transport sorted']]
+  burn: [['crew', 'Crew briefed'], ['gear', 'Gear packed'], ['transport', 'Transport sorted']],
+  letter: [['pack', 'Fortnight pack drafted'], ['approved', 'Pack approved'], ['scheduled', 'Letter scheduled'], ['posts', 'Posts scheduled'],
+    ['whatsapp', 'WhatsApp community message sent'], ['backabuddy', 'BackaBuddy update posted']]
 };
+/* Campaign letters (Chris, 18 Dec 2026: "keep us on track with reminders ahead of time, like the events"). A row of kind
+   'letter' is one of The Seed's fortnightly letters, on the Sunday it goes out; its lead is whoever carries that letter,
+   its crew the people who read and approve the pack. Instead of 14, 7 and 2 days, a letter has its own rhythm:
+     10 days before   the lead: the pack (letter, posts, WhatsApp and BackaBuddy texts) should be drafted this week
+     3 days before    the lead: approve the pack and schedule the letter; the crew: please read the pack today
+     1 day before     the lead: is the letter scheduled, are the posts scheduled, the WhatsApp text ready
+     on the day       the lead: the letter goes out this morning; send the WhatsApp message and post the BackaBuddy update
+     the day after    the lead: replies to answer, and the letter's numbers
+   Letters are never public: leave "Show on the website" unticked. Everything else (dry run, the log, the Monday digest,
+   nothing sent twice) is the same as for events. */
+var LETTER_DAYS = [10, 3, 1, 0];
+var CAMPAIGN_HOME = 'https://wearemahala.com/basecamp.html#campaign';
 var ASSIST_SKIP = ['pause', 'deadline', 'comms'];
 var ASSIST_HOME = 'https://wearemahala.com/me.html#space';
 
@@ -933,6 +947,12 @@ function eventsAssistantDaily() {
       var n = days(e.date), after = days(e.end || e.date);
       var done = String(sentCol >= 0 ? t.sh.getRange(e.row, sentCol + 1).getValue() : '').split(',').filter(String);
       var want = function (key, to, mail) { if (to && done.indexOf(key) < 0) outbox.push({ e: e, key: key, to: to, mail: mail, done: done }); };
+      if (e.kind === 'letter') {
+        LETTER_DAYS.forEach(function (d, i) { var next = i + 1 < LETTER_DAYS.length ? LETTER_DAYS[i + 1] : -1; if (n <= d && n > next) want('W' + d, e.leademail, assistLetterMail_(e, d, n, tz)); });
+        if (n <= 3 && n >= 1 && e.crewemails) want('WC3', e.crewemails, assistLetterCrewMail_(e, n, tz));
+        if (after === -1) want('WA1', e.leademail, assistLetterAfterMail_(e));
+        return;
+      }
       [14, 7, 2].forEach(function (d) { if (n <= d && n > (d === 14 ? 7 : d === 7 ? 2 : -1)) want('L' + d, e.leademail, assistLeadMail_(e, n, tz)); });
       if (n <= 2 && n >= 0 && e.crewemails) want('C2', e.crewemails, assistCrewMail_(e, tz));
       if (after === -1) want('A1', e.leademail, assistAfterMail_(e));
@@ -970,6 +990,40 @@ function assistLeadMail_(e, n, tz) {
     'Thank you for holding this one.\nMahala'
   ];
   return { subject: name + ': ' + (n <= 0 ? 'today' : n === 1 ? 'tomorrow' : n + ' days to go'), body: lines.join('\n\n') };
+}
+// The letter reminders: what to do at each stage, what is still open, and where to tick it off
+function assistLetterMail_(e, stage, n, tz) {
+  var open = assistOpen_(e), name = e.title || e.ptitle, first = String(e.lead || '').split(' ')[0] || 'there';
+  var when = Utilities.formatDate(Utilities.parseDate(e.date, tz, 'yyyy-MM-dd'), tz, 'EEEE d MMMM');
+  var todo = {
+    10: 'This week the fortnight pack gets drafted: the letter (about 400 words), four or five posts, the WhatsApp texts and the BackaBuddy update, each with the latest total from the website. Ask Claude in the Mahala project for the pack if it has not arrived.',
+    3: 'Today or tomorrow: read the pack, change any words, approve it, and schedule the letter for ' + when + ' morning.' + (e.crew ? ' ' + e.crew + ' will read it too.' : ''),
+    1: 'Tomorrow it goes out. Check the letter is scheduled, the posts are scheduled for the fortnight, and the WhatsApp text is ready to paste.',
+    0: 'The letter goes out this morning. Once it is out, paste the WhatsApp message in the Mahala community and post the same news as a BackaBuddy update.'
+  }[stage];
+  var lines = [
+    'Hi ' + first + ',',
+    name + (n <= 0 ? ' goes out today.' : ' goes out ' + (n === 1 ? 'tomorrow' : 'on ' + when + ', in ' + n + ' days') + '.'),
+    todo,
+    open.length ? 'Still open:\n' + open.map(function (x) { return '  - ' + x; }).join('\n') : 'Everything on the list is done. Beautiful.',
+    'Tick things off in the events calendar: ' + ASSIST_HOME + '\nThe whole campaign at a glance: ' + CAMPAIGN_HOME,
+    'Mahala'
+  ];
+  return { subject: name + ': ' + (n <= 0 ? 'out today' : n === 1 ? 'out tomorrow' : stage === 10 ? 'time to draft the pack' : 'approve the pack'), body: lines.join('\n\n') };
+}
+function assistLetterCrewMail_(e, n, tz) {
+  var name = e.title || e.ptitle, when = Utilities.formatDate(Utilities.parseDate(e.date, tz, 'yyyy-MM-dd'), tz, 'EEEE d MMMM');
+  return { subject: 'Please read the pack for ' + name, body: ['Hello,',
+    name + ' goes out on ' + when + '. ' + (e.lead ? e.lead + ' has' : 'The core team has') + ' the fortnight pack ready to read: the letter, the posts and the WhatsApp texts.',
+    'A quick read and a yes, or a change, by tomorrow keeps it on time. Reply to ' + (e.leademail || 'love@wearemahala.com') + '.',
+    'Thank you.\nMahala'].join('\n\n') };
+}
+function assistLetterAfterMail_(e) {
+  var name = e.title || e.ptitle, first = String(e.lead || '').split(' ')[0] || 'there';
+  return { subject: name + ': replies and numbers', body: ['Hi ' + first + ',',
+    name + ' went out yesterday. Two small things today: answer any replies in love@, and note how it landed (opens and clicks if the sender shows them, new sign-ups, gifts on BackaBuddy).',
+    'If anything in the letter sparked a conversation, it can seed the next one. The campaign at a glance: ' + CAMPAIGN_HOME,
+    'Mahala'].join('\n\n') };
 }
 function assistCrewMail_(e, tz) {
   var name = e.title || e.ptitle;
