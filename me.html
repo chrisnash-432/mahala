@@ -389,6 +389,16 @@ h3 { font: 400 19px/1.2 var(--name); letter-spacing: .05em; margin: 0 0 4px; }
 .noms .ndots i { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid var(--rule-2); }
 .noms .ndots i.on { background: conic-gradient(var(--yellow) 0 33%, var(--cyan) 0 66%, var(--magenta) 0); border-color: transparent; }
 .noms .nom.off { opacity: .6; }
+/* Your circle (19 Dec 2026): each person a card; the ones a word would help stand first */
+.noms { gap: 8px; }
+.noms .nom { border: 1px solid var(--rule); border-radius: 16px; padding: 14px 16px; background: var(--sheet); }
+.noms .nom.word { border-color: var(--rule-2); box-shadow: inset 3px 0 0 var(--yellow); }
+.noms .nom.off { background: transparent; }
+.noms .nhelp { grid-column: 1 / -1; font: italic 400 16.5px/1.4 var(--verse); color: var(--ink); }
+.noms .nact { grid-column: 1 / -1; margin-top: 4px; }
+.noms .ngroup { margin: 12px 2px 2px; font-size: 12.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); }
+.noms .ngroup:first-child { margin-top: 2px; }
+.noms .ngroup span { letter-spacing: 0; margin-left: 4px; }
 .nfacts { margin: 0 0 2px; font-size: 15px; } .nkey { margin: 0; font-size: 13px; color: var(--ink-3); }
 .nomrow { align-items: center; justify-content: center; }
 .nomrow input { font: inherit; font-size: 16px; border: 1px solid var(--rule-2); border-radius: 999px; padding: 10px 16px; background: var(--sheet); color: var(--ink); min-height: 44px; min-width: 0; flex: 1 1 200px; max-width: 280px; }
@@ -1305,24 +1315,50 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
     return l || cap(k);
   }
   function nDays(p) { if (!p.since) return ''; var n = Math.floor((Date.now() - new Date(p.since)) / 864e5); return n <= 0 ? 'since today' : n === 1 ? 'for a day' : 'for ' + n + ' days'; }
+  // Your circle (19 Dec 2026): a card for each person, with the one thing that would help them next, and the people a
+  // word from you would help standing first. Still first names and steps only: no contact detail ever reaches this page.
+  function nDaysN(p) { return p.since ? Math.floor((Date.now() - new Date(p.since)) / 864e5) : 0; }
+  function nHelp(p) {
+    var k = nStep(p), n = nDaysN(p), slow = n >= 7, nm = p.c || p.n || 'them';
+    if (k === 'nominated') return { word: 1, say: 'Their letter has not gone out yet.', write: 'Write ' + nm + ' a letter' };
+    if (k === 'invited' && p.reply && /^Bounced/.test(p.reply)) return { word: 1, say: 'The letter came back. Ask for an address that works, then write again.', write: 'Write ' + nm + ' again' };
+    if (k === 'invited' && p.sub === 'unopened') return n >= 5 ? { word: 1, say: 'The letter is still sealed. A word from you, in your own voice, often opens it.' } : { say: 'The letter is on its way to being read. Give it a few days.' };
+    if (k === 'invited') return slow ? { word: 1, say: 'Invited, and not yet stepped in. Ask what they are wondering about.' } : { say: 'Your letter is with them. Let it settle.' };
+    if (k === 'signed') return slow ? { word: 1, say: 'In the tribe, with no profile yet. A nudge from you would help.' } : { say: 'In the tribe. Making a profile is next.' };
+    if (k === 'profile') return slow ? { word: 1, say: 'Profile made, and no camp application yet. Ask if they are coming.' } : { say: 'Profile made. The camp application is next.' };
+    if (k === 'applied') return { say: p.sub === 'call' ? 'The welcome call is booked. The stewards take it from here.' : 'Applied. The stewards will set up a welcome call.' };
+    if (k === 'accepted') return { say: 'Accepted. Their share in the common costs is next.' };
+    if (k === 'paying') return { say: 'All the way in. Welcome them home.' };
+    if (k === 'waitlist') return { off: 1, say: 'The stewards will write when a place opens.' };
+    if (k === 'not') return { off: 1, say: 'Let it rest.' };
+    return { say: '' };
+  }
   function nomineeRows(list) {
-    var order = function (p) { var i = NSTEPS.map(function (x) { return x[0]; }).indexOf(nStep(p)); return p.stage === 'not' ? 99 : p.stage === 'waitlist' ? 98 : p.stage === 'nominated' ? 97 : 10 - i; };
-    return list.slice().sort(function (a, b) { return order(a) - order(b) || String(a.c).localeCompare(String(b.c)); }).map(function (p) {
-      var at = NSTEPS.map(function (x) { return x[0]; }).indexOf(nStep(p)), off = p.stage === 'not' || p.stage === 'waitlist';
+    var steps = NSTEPS.map(function (x) { return x[0]; });
+    var card = function (p) {
+      var at = steps.indexOf(nStep(p)), hp = nHelp(p), off = !!hp.off;
       var dots = NSTEPS.map(function (x, i) { return '<i class="' + (i <= at ? 'on' : '') + '" title="' + x[1] + '"></i>'; }).join('');
       var wait = !off && p.stage !== 'paying' ? nDays(p) : '';
-      return '<li class="nom' + (off ? ' off' : '') + '"><b>' + esc(p.c || p.n || '') + (p.p && p.p !== p.c ? ' <i>' + esc(p.p) + '</i>' : '') + '</b>'
+      return '<li class="nom' + (off ? ' off' : '') + (hp.word ? ' word' : '') + '"><b>' + esc(p.c || p.n || '') + (p.p && p.p !== p.c ? ' <i>' + esc(p.p) + '</i>' : '') + '</b>'
         + '<span class="ndots" role="img" aria-label="' + esc(nLabel(p)) + '">' + dots + '</span>'
-        + '<span class="nwhere">' + esc(nLabel(p)) + (wait ? ', ' + wait : '') + (p.reply && /^Replied/.test(p.reply) ? '. ' + esc(p.reply) : '') + '</span></li>';
-    }).join('');
+        + '<span class="nwhere">' + esc(nLabel(p)) + (wait ? ', ' + wait : '') + (p.reply && /^Replied/.test(p.reply) ? '. ' + esc(p.reply) : '') + '</span>'
+        + (hp.say ? '<span class="nhelp">' + esc(hp.say) + '</span>' : '')
+        + (hp.write ? '<span class="nact"><button type="button" class="btn small" data-write-letter data-dear="' + esc(p.c || p.n || '') + '">' + PEN + esc(hp.write) + '</button></span>' : '') + '</li>';
+    };
+    var far = function (p) { return -steps.indexOf(nStep(p)); }, byName = function (a, b) { return String(a.c).localeCompare(String(b.c)); };
+    var word = list.filter(function (p) { return nHelp(p).word; }).sort(function (a, b) { return nDaysN(b) - nDaysN(a) || byName(a, b); });
+    var rest = list.filter(function (p) { return nHelp(p).off; }).sort(byName);
+    var way = list.filter(function (p) { return word.indexOf(p) < 0 && rest.indexOf(p) < 0; }).sort(function (a, b) { return far(a) - far(b) || byName(a, b); });
+    var group = function (title, ps) { return ps.length ? '<li class="ngroup">' + title + ' <span>' + ps.length + '</span></li>' + ps.map(card).join('') : ''; };
+    return group('A word from you would help', word) + group('On their way', way) + group('Resting', rest);
   }
   function nomineesBody() {
-    if (!P.live) return '<ul class="noms">' + nomineeRows([{ c: 'Sipho', stage: 'applied', since: new Date(Date.now() - 3 * 864e5).toISOString() }, { c: 'Lindi', stage: 'tribe', sub: 'no_profile', since: new Date(Date.now() - 9 * 864e5).toISOString() }, { c: 'Ana', stage: 'invited', since: new Date(Date.now() - 2 * 864e5).toISOString() }]) + '</ul>';
+    if (!P.live) return '<ul class="noms">' + nomineeRows([{ c: 'Sipho', stage: 'applied', since: new Date(Date.now() - 3 * 864e5).toISOString() }, { c: 'Lindi', stage: 'tribe', sub: 'no_profile', since: new Date(Date.now() - 9 * 864e5).toISOString() }, { c: 'Ana', stage: 'invited', since: new Date(Date.now() - 2 * 864e5).toISOString() }, { c: 'Thando', stage: 'nominated' }, { c: 'Bea', stage: 'not' }]) + '</ul>';
     if (NOMS.list === null) return NOMS.err ? '<p class="lede">' + esc(NOMS.err) + ' <button type="button" class="link" id="nomAgain">Try again</button></p>' : '<p class="lede">Finding the people you nominated…</p>';
     if (!NOMS.list.length) return '<p class="lede">When you nominate someone for 2027, or write them a letter here, they appear with their step.</p>';
     var n = function (f) { return NOMS.list.filter(f).length; };
     return '<p class="nfacts"><b>' + NOMS.list.length + '</b> nominated · <b>' + n(function (p) { return ['applied', 'accepted', 'paying'].indexOf(p.stage) >= 0; }) + '</b> applied · <b>' + n(function (p) { return p.stage === 'paying'; }) + '</b> contributing</p>'
-      + '<p class="nkey">Each row of dots runs: ' + NSTEPS.map(function (x) { return x[1].toLowerCase(); }).join(', ') + '.</p><ul class="noms">' + nomineeRows(NOMS.list) + '</ul>';
+      + '<p class="nkey">The dots run: ' + NSTEPS.map(function (x) { return x[1].toLowerCase(); }).join(', ') + '.</p><ul class="noms">' + nomineeRows(NOMS.list) + '</ul>';
   }
   function nominees() {
     return '<p class="lede">Everyone you called in for 2027 and where they are on the way to camp. A warm word from you lands softer than any reminder. Sign-ups on the sheet arrive each hour.</p>'
@@ -1425,7 +1461,7 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
       h += fold('path', 'Your quest this season', (myBadges() || '<ul class="mybadges" id="myBadges" hidden></ul>') + questSteps() + path + '</ol>', { open: true, sub: 'Your quest: ' + esc(P.quest.name) });
 
       // camp leads and the core team: right after the quest, so it is the first thing they find (Chris, 18 Dec)
-      if (canWrite()) h += fold('called', 'The people you nominated', nominees(), { open: true, sub: 'For camp leads' });
+      if (canWrite()) h += fold('called', 'Your circle', nominees(), { open: true, sub: 'The people you nominated' });
       // camp leads and the core team: the events calendar, kept here and written to the leads' sheet (Chris, 18 Dec 2026)
       if (canWrite()) h += fold('evdesk', 'The events calendar', '<div id="evDesk"></div>', { sub: 'For camp leads: add and change events' });
       // who is coming, and after the gathering who came (quests review, slice 2): the hosts' roll call
@@ -1921,7 +1957,7 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
     if (t.matches('[data-write-letter]')) {
       if (!window.MahalaLetters) { say(t, 'One moment, the letter is still loading. Try again.'); return; }
       var nd = $('nomDear');
-      window.MahalaLetters.open({ by: P.first, dear: nd ? nd.value : '', onDone: function () { NOMS.list = null; NOMS.loading = false; setTimeout(loadNominees, 1500); } });
+      window.MahalaLetters.open({ by: P.first, dear: t.getAttribute('data-dear') || (nd ? nd.value : ''), onDone: function () { NOMS.list = null; NOMS.loading = false; setTimeout(loadNominees, 1500); } });
       if (nd) nd.value = '';
       return;
     }
