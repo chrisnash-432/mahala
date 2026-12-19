@@ -1792,7 +1792,9 @@ function campaignTribe() {
     <div><b>${t.month ?? 0}</b><span>joined in 30 days</span></div><div><b>${a.total ?? 0}</b><span>applied of ${store.cdash.places || 50} camp places</span></div></div>
     <p class="src">The tribe and applications from the member database and the sheet. Email subscribers, opens and clicks join here once the letters have a sender (T-361).</p></section>`;
 }
-function viewCampaign() {
+// The Campaign place: the letters and channels for the people who run it, then Money and Partners for everyone.
+function viewCampaign() { return (campaignable() ? viewLetters() : '') + (moneyable() ? viewMoney() : ''); }
+function viewLetters() {
   const C = DATA.campaign;
   if (!C) return `<section class="block"><div class="empty">No campaign data yet.</div></section>`;
   const r = campaignRaised(), ms = C.milestones || [], target = ms.length ? ms[ms.length - 1].amount : 718875;
@@ -1820,7 +1822,7 @@ function viewCampaign() {
     <p class="src">Letters and channels from Mahala OS, as of ${day(C.as_of)}. Posts for each fortnight show here once the content engine is on.</p></section>`;
   return h;
 }
-const VIEWS = { mine: () => isPublic() ? viewToday() : viewList() + (isCore() ? (SITE ? questBlock() : '') + (store.updates.length ? feedBlock() : '') : ''), list: viewList, camp: viewPlan, gather: viewEvents, campaign: () => (campaignable() ? viewCampaign() : '') + (moneyable() ? viewMoney() : ''), library: () => viewLibrary() + contentDoor() };
+const VIEWS = { mine: () => isPublic() ? viewToday() : viewList() + (isCore() ? (SITE ? questBlock() : '') + (store.updates.length ? feedBlock() : '') : ''), list: viewList, camp: viewPlan, gather: viewEvents, campaign: viewCampaign, library: () => viewLibrary() + contentDoor() };
 function current() {
   let h = location.hash.slice(1);
   if (h.startsWith('as-') && ROLES[h.slice(3)]) { role = h.slice(3); try { localStorage.setItem('basecamp.role', role); } catch (e) {} history.replaceState(null, '', '#mine'); h = 'mine'; }
