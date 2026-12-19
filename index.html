@@ -3056,6 +3056,7 @@ async function stepIn(how = {}) {
   MV_ROOT.hidden = false;
   try { await import('./mahalaverse.js'); }
   catch (e) { S.errors.push('mahalaverse: ' + e.message); veil.querySelector('p').hidden = false; return; }
+  import('./walk/inworld.js').then((m) => m.start(window.__mahala)).catch(() => {});   // the first-person view: one switch, the same world
   setTimeout(() => { veil.classList.remove('on'); setTimeout(() => { veil.hidden = true; }, 1100); }, 250);
 }
 S.stepIn = stepIn;
