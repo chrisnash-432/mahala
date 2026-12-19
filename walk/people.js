@@ -1,29 +1,32 @@
 // Who else is here. Two kinds of company:
 //   wanderers: the camp's own figures, walking their rounds so the world is never empty (they are not people);
 //   peers: other people walking right now, drawn from what their browser sends about ten times a second.
-// Peers share only where they stand, which way they face, their robe and a gesture. No names unless someone types one, and no chat
+// Peers share only where they stand, which way they face, their character and a gesture. No names unless someone types one, and no chat
 // (Mahala OS decision, 15 Nov 2026: no members' chat until a moderator is named).
 import { THREE, V3, clamp, damp, dampAng, yawTo, wayP, beside, ST, P, WAY_LEN, collide } from './core.js';
-import { makeFigure, ROBES, HEADS } from './avatar.js';
+import { makeFigure, ROBES, HEADS, CHAR_BY } from './avatar.js';
 
 /* ---------- wanderers ---------- */
 const ROUNDS = [
-  { title: 'A Seeker', robe: 'sky', head: 'hat', stops: [['walk', wayP(6)], ['walk', wayP(ST.portal - 3)], ['look', 3], ['walk', wayP(ST.drift - 6)], ['sit', 'fire', 26], ['walk', wayP(ST.mahal - 4)], ['walk', wayP(ST.camp)], ['look', 4], ['walk', wayP(ST.yard)], ['walk', wayP(WAY_LEN - 6)], ['walk', V3(2.4, 0, 0.6)], ['look', 14], ['walk', V3(13, 0, 1)]], loop: 'back' },
-  { title: 'A Muse', robe: 'protea', head: 'crown', stops: [['walk', wayP(ST.mahal + 2)], ['sit', 'mahal', 30], ['walk', wayP(ST.mahal + 2)], ['walk', wayP(ST.camp + 2)], ['emote', 'dance'], ['look', 5], ['sit', 'sail', 24], ['walk', wayP(ST.camp + 2)]], loop: 'ring' },
-  { title: 'A Guardian', robe: 'ink', head: 'hood', stops: [['walk', V3(14, 0, 2.2)], ['look', 12], ['walk', V3(11, 0, 9)], ['look', 6], ['walk', V3(16, 0, -6)], ['look', 6]], loop: 'ring' },
-  { title: 'A Sage', robe: 'pearl', head: 'hood', stops: [['walk', wayP(ST.drift - 4)], ['sit', 'fire', 60], ['walk', wayP(ST.drift + 3)], ['walk', beside(ST.portal - 10, 2.2, 1)], ['look', 10]], loop: 'ring' },
-  { title: 'An Alchemist', robe: 'copper', head: 'hat', stops: [['walk', beside(ST.yard, 4, -1)], ['walk', beside(ST.yard, 11, -1)], ['work', 16], ['walk', beside(ST.yard + 5, 10, -1)], ['work', 12], ['walk', beside(ST.yard, 4, -1)], ['look', 4]], loop: 'ring' },
-  { title: 'A Conductor', robe: 'teal', head: 'bare', stops: [['walk', beside(ST.yard - 3, 11.5, -1)], ['work', 20], ['walk', wayP(ST.yard - 4)], ['walk', wayP(ST.camp + 6)], ['look', 6], ['walk', wayP(ST.yard - 4)]], loop: 'ring' },
-  { title: 'A Trickster', robe: 'sun', head: 'hat', stops: [['walk', wayP(ST.gate3)], ['emote', 'dance'], ['walk', wayP(ST.gate2)], ['emote', 'wave'], ['walk', wayP(ST.gate1)], ['emote', 'bow'], ['walk', wayP(ST.gate2 + 9)]], loop: 'ring' },
-  { title: 'A Mother', robe: 'sand', head: 'crown', stops: [['walk', beside(ST.kitchen, 5, -1)], ['work', 18], ['walk', wayP(ST.camp - 2)], ['look', 5], ['sit', 'sail', 20], ['walk', wayP(ST.camp - 2)]], loop: 'ring' },
+  { title: 'A Seeker', arch: 'seeker', stops: [['walk', wayP(6)], ['walk', wayP(ST.portal - 3)], ['look', 3], ['walk', wayP(ST.drift - 6)], ['sit', 'fire', 26], ['walk', wayP(ST.mahal - 4)], ['walk', wayP(ST.camp)], ['look', 4], ['walk', wayP(ST.yard)], ['walk', wayP(WAY_LEN - 6)], ['walk', V3(2.4, 0, 0.6)], ['look', 14], ['walk', V3(13, 0, 1)]], loop: 'back' },
+  { title: 'A Muse', arch: 'muse', stops: [['walk', wayP(ST.mahal + 2)], ['sit', 'mahal', 30], ['walk', wayP(ST.mahal + 2)], ['walk', wayP(ST.camp + 2)], ['emote', 'dance'], ['look', 5], ['sit', 'sail', 24], ['walk', wayP(ST.camp + 2)]], loop: 'ring' },
+  { title: 'A Guardian', arch: 'guardian', stops: [['walk', V3(14, 0, 2.2)], ['look', 12], ['walk', V3(11, 0, 9)], ['look', 6], ['walk', V3(16, 0, -6)], ['look', 6]], loop: 'ring' },
+  { title: 'A Sage', arch: 'sage', stops: [['walk', wayP(ST.drift - 4)], ['sit', 'fire', 60], ['walk', wayP(ST.drift + 3)], ['walk', beside(ST.portal - 10, 2.2, 1)], ['look', 10]], loop: 'ring' },
+  { title: 'An Alchemist', arch: 'alchemist', stops: [['walk', beside(ST.yard, 4, -1)], ['walk', beside(ST.yard, 11, -1)], ['work', 16], ['walk', beside(ST.yard + 5, 10, -1)], ['work', 12], ['walk', beside(ST.yard, 4, -1)], ['look', 4]], loop: 'ring' },
+  { title: 'A Conductor', arch: 'conductor', stops: [['walk', beside(ST.yard - 3, 11.5, -1)], ['work', 20], ['walk', wayP(ST.yard - 4)], ['walk', wayP(ST.camp + 6)], ['look', 6], ['walk', wayP(ST.yard - 4)]], loop: 'ring' },
+  { title: 'A Trickster', arch: 'trickster', stops: [['walk', wayP(ST.gate3)], ['emote', 'dance'], ['walk', wayP(ST.gate2)], ['emote', 'wave'], ['walk', wayP(ST.gate1)], ['emote', 'bow'], ['walk', wayP(ST.gate2 + 9)]], loop: 'ring' },
+  { title: 'A Mother', arch: 'mother', stops: [['walk', beside(ST.kitchen, 5, -1)], ['work', 18], ['walk', wayP(ST.camp - 2)], ['look', 5], ['sit', 'sail', 20], ['walk', wayP(ST.camp - 2)]], loop: 'ring' },
+  { title: 'An Entertainer', arch: 'entertainer', stops: [['walk', beside(ST.camp - 4, 3.2, 1)], ['look', 22], ['emote', 'bow'], ['walk', beside(ST.drift + 2, 7.5, 1)], ['look', 18], ['emote', 'dance'], ['walk', beside(ST.camp + 5, 3, 1)], ['look', 14]], loop: 'ring' },
+  { title: 'A Magician', arch: 'magician', stops: [['walk', beside(ST.portal + 4, 2.6, -1)], ['look', 20], ['walk', beside(ST.book + 3, 2.8, 1)], ['look', 16], ['emote', 'seed'], ['walk', beside(ST.portal - 6, 2.4, 1)], ['look', 10]], loop: 'ring' },
+  { title: 'A Wild One', arch: 'wildone', stops: [['walk', beside(ST.gate2, 9, -1)], ['look', 5], ['walk', beside(ST.mahal, 14, -1)], ['walk', beside(ST.camp + 8, 12, 1)], ['look', 7], ['emote', 'dance'], ['walk', beside(ST.yard + 8, 13, 1)], ['walk', V3(15, 0, -11)], ['look', 6]], loop: 'ring' },
 ];
 
 export function makePeople(world, me) {
   const { scene, seats, glowTex } = world, wanderers = [], peers = new Map(), tmp = V3();
   const takeSeat = (place, who) => { const free = seats.filter(s => s.place === place && !s.taken); if (!free.length) return null; const s = free[Math.floor(Math.random() * free.length)]; s.taken = who; return s; };
 
-  ROUNDS.slice(0, world.LOW ? 5 : ROUNDS.length).forEach((r, i) => {
-    const f = makeFigure({ robe: r.robe, head: r.head, name: r.title }, glowTex); scene.add(f.root);
+  (world.LOW ? ROUNDS.filter((r, i) => i % 2 === 0) : ROUNDS).forEach((r, i) => {
+    const f = makeFigure({ arch: r.arch, name: r.title }, glowTex); scene.add(f.root);
     const first = r.stops.find(s => s[0] === 'walk')[1];
     const w = { f, r, i: 0, dir: 1, pos: first.clone(), yaw: 0, wait: 0, seat: null, mode: 'go', greet: 0, kind: 'wanderer', title: r.title };
     f.root.position.copy(w.pos); wanderers.push(w);
@@ -40,7 +43,7 @@ export function makePeople(world, me) {
     if (w.mode === 'go') {
       if (st[0] === 'walk') {
         if (w.hold > 0) { w.hold -= dt; f.speed = 0; w.yaw = dampAng(w.yaw, yawTo(w.pos, me.pos), 5, dt); }
-        else { tmp.copy(st[1]).sub(w.pos); tmp.y = 0; const d = tmp.length(); if (d < 0.35) { next(w); } else { const sp = 1.25; tmp.multiplyScalar(1 / d); w.pos.addScaledVector(tmp, Math.min(d, sp * dt)); collide(w.pos, 0.3); w.yaw = dampAng(w.yaw, Math.atan2(tmp.x, tmp.z), 6, dt); f.speed = sp; f.anim = 'walk'; } }
+        else { tmp.copy(st[1]).sub(w.pos); tmp.y = 0; const d = tmp.length(); if (d < 0.35) { next(w); } else { const sp = 1.25 * f.move.pace; tmp.multiplyScalar(1 / d); w.pos.addScaledVector(tmp, Math.min(d, sp * dt)); collide(w.pos, 0.3); w.yaw = dampAng(w.yaw, Math.atan2(tmp.x, tmp.z), 6, dt); f.speed = sp; f.anim = 'walk'; } }
       } else if (st[0] === 'sit') { const s = takeSeat(st[1], w); if (!s) { next(w); return; } w.seat = s; w.pos.set(s.at.x, 0, s.at.z); w.yaw = yawTo(s.at, s.face); w.mode = 'sit'; w.wait = st[2]; f.anim = 'sit'; f.speed = 0; }
       else if (st[0] === 'emote') { f.play(st[1]); w.mode = 'wait'; w.wait = 4.6; f.speed = 0; f.anim = 'idle'; }
       else { w.mode = 'wait'; w.wait = st[1]; f.speed = 0; f.anim = 'idle'; w.work = st[0] === 'work'; }
@@ -53,11 +56,13 @@ export function makePeople(world, me) {
   }
   // a gesture of yours, seen by whoever is near enough and looking: they stop, turn and answer in kind
   function gesture(e) {
-    for (const w of wanderers) { const d = Math.hypot(me.pos.x - w.pos.x, me.pos.z - w.pos.z); if (d > 7 || w.greet > 0) continue; w.greet = 6; w.answer = { e: e === 'dance' ? 'dance' : e === 'seed' ? 'bow' : e, t: 0.5 + Math.random() * 0.6 }; if (w.mode === 'go') w.hold = 3.2; }
+    let near = null, nd = 7;
+    for (const w of wanderers) { const d = Math.hypot(me.pos.x - w.pos.x, me.pos.z - w.pos.z); if (d > 7 || w.greet > 0) continue; if (d < nd) { nd = d; near = w; } w.greet = 6; w.answer = { e: e === 'dance' ? 'dance' : e === 'seed' ? 'bow' : e, t: 0.5 + Math.random() * 0.6 }; if (w.mode === 'go') w.hold = 3.2; }
+    return near;                                                                   // the nearest one who answers, so they can also offer their card's question
   }
 
   /* ---------- peers ---------- */
-  const cleanLook = l => ({ robe: ROBES.some(r => r.key === (l && l.robe)) ? l.robe : 'sand', head: HEADS.some(h => h.key === (l && l.head)) ? l.head : 'hood', name: String((l && l.name) || 'A temple builder').replace(/[^\p{L}\p{N} '\-]/gu, '').slice(0, 24) || 'A temple builder' });
+  const cleanLook = l => ({ arch: CHAR_BY[l && l.arch] ? l.arch : '', robe: ROBES.some(r => r.key === (l && l.robe)) ? l.robe : 'sand', head: HEADS.some(h => h.key === (l && l.head)) ? l.head : 'hood', name: String((l && l.name) || 'A temple builder').replace(/[^\p{L}\p{N} '\-]/gu, '').slice(0, 24) || 'A temple builder' });
   function hear(m) {
     if (!m || typeof m.id !== 'string' || m.id === me.id || !isFinite(m.x) || !isFinite(m.z)) return;
     if (m.bye) { const p = peers.get(m.id); if (p) { scene.remove(p.f.root); p.f.dispose(); peers.delete(m.id); } return; }

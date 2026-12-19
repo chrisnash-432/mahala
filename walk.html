@@ -82,8 +82,8 @@ body.panel-open #dot, body.panel-open #prompt, body.away #hud { opacity: 0; poin
 .sw[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
 
 /* ---------- the way in ---------- */
-#start { position: fixed; inset: 0; display: grid; place-items: center; padding: calc(var(--st) + 14px) 16px calc(var(--sb) + 14px); overflow: auto; background: radial-gradient(120% 90% at 50% 100%, rgba(244, 189, 138, .5), rgba(27, 26, 34, .3) 60%), rgba(27, 26, 34, .35); transition: opacity .9s; }
-#start .in { width: min(100%, 440px); text-align: center; }
+#start { position: fixed; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: calc(var(--st) + 14px) 16px calc(var(--sb) + 14px); overflow: auto; background: radial-gradient(120% 90% at 50% 100%, rgba(244, 189, 138, .5), rgba(27, 26, 34, .3) 60%), rgba(27, 26, 34, .35); transition: opacity .9s; }
+#start .in { width: min(100%, 440px); min-width: 0; text-align: center; }
 @media (min-width: 900px) { #start { place-items: center end; padding-right: 7vw; } }
 @media (max-width: 899px) { #start { place-items: end center; background: linear-gradient(to top, rgba(27, 26, 34, .82) 30%, rgba(27, 26, 34, 0) 72%); } #start .arch, #start .in > p { display: none; } }
 #start .arch { width: 44px; height: 62px; margin: 0 auto 10px; fill: none; stroke: var(--paper); stroke-width: 1.5; }
@@ -95,6 +95,15 @@ body.panel-open #dot, body.panel-open #prompt, body.away #hud { opacity: 0; poin
 .swatches { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 .swatches button { width: 34px; height: 34px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .5); }
 .swatches button[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--paper); border-color: transparent; }
+.chars { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.chars button { display: inline-flex; align-items: center; gap: 7px; padding: 5px 13px 5px 6px; border-radius: 999px; border: 1.5px solid rgba(255, 255, 255, .55); font-size: 14px; white-space: nowrap; flex: none; }
+.chars button i { width: 20px; height: 20px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .6); }
+.chars button[aria-pressed="true"] { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+.charline { font-size: 13.5px; min-height: 2.9em; margin: 10px auto 2px; max-width: 36ch; opacity: .95; text-shadow: 0 1px 10px rgba(0, 0, 0, .5); }
+#own[hidden] { display: none; }
+#own .swatches { margin-top: 4px; }
+@media (max-width: 899px) { .chars { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; margin: 0 -16px; padding: 2px 16px 8px; scrollbar-width: none; } .chars::-webkit-scrollbar { display: none; } .swatches button { width: 30px; height: 30px; } }
+#mChar { font: inherit; padding: 6px 10px; border-radius: 10px; border: 1.5px solid rgba(45, 42, 40, .3); background: transparent; color: inherit; max-width: 60%; }
 .heads { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
 .heads button { padding: 6px 14px; border-radius: 999px; border: 1.5px solid rgba(255, 255, 255, .6); font-size: 14px; }
 .heads button[aria-pressed="true"] { background: var(--paper); color: var(--ink); border-color: var(--paper); }
@@ -139,11 +148,15 @@ body.panel-open #dot, body.panel-open #prompt, body.away #hud { opacity: 0; poin
     <svg class="arch" viewBox="0 0 60 84" aria-hidden="true"><path d="M6 84V46C6 33 15 27 22 20C27 15 29 7 30 0C31 7 33 15 38 20C45 27 54 33 54 46V84Z"/></svg>
     <div class="tag">Prototype &middot; concept visualisation</div>
     <h1>The Mahalaverse, on foot</h1>
-    <p>Walk the way to The Seed as yourself. Sit by the fire, draw a card, lend a hand in the yard, and step inside.</p>
+    <p>Walk the way to The Seed as yourself, or as one of the eleven. Sit by the fire, draw a card, lend a hand in the yard, and step inside.</p>
     <div class="pick">
-      <div class="cap">Choose your robe</div>
-      <div class="swatches" id="robes" role="group" aria-label="Robe colour"></div>
-      <div class="heads" id="heads" role="group" aria-label="Headwear"></div>
+      <div class="cap">Who walks today?</div>
+      <div class="chars" id="chars" role="group" aria-label="Character"></div>
+      <div class="charline" id="charLine"></div>
+      <div id="own">
+        <div class="swatches" id="robes" role="group" aria-label="Robe colour"></div>
+        <div class="heads" id="heads" role="group" aria-label="Headwear"></div>
+      </div>
       <input id="nameIn" maxlength="24" autocomplete="off" placeholder="A name to walk under (or leave empty)" aria-label="A name to show above your head. Leave empty to walk as a temple builder.">
     </div>
     <button id="stepIn">Step in</button>

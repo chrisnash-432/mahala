@@ -1,14 +1,14 @@
 // The Mahalaverse on foot: you, the walking, what you can do at each place, and the page around the world.
 import { THREE, V3, clamp, lerp, damp, dampAng, angDiff, $, $$, esc, store, TOUCH, REDUCED, collide, nearestS, wayP, yawTo, WAY_LEN, ST, GATE_S, P, TRAVEL } from './core.js';
 import { makeWorld } from './world.js';
-import { makeFigure, ROBES, HEADS, EMOTES } from './avatar.js';
+import { makeFigure, ROBES, HEADS, EMOTES, CHARACTERS, CHAR_BY } from './avatar.js';
 import { makePeople, openWire } from './people.js';
 import { makeAudio } from './audio.js';
 import CONTENT from './content.js';
 
 const Q = new URLSearchParams(location.search), TEST = Q.has('test');
 const saved = store.get('mahala.walk', {});
-const S = Object.assign({ look: { robe: 'sand', head: 'hood', name: '' }, gates: [], quests: {}, frames: 3, card: null, sound: true, view: 'fp', seen: {} }, saved);
+const S = Object.assign({ look: { arch: '', robe: 'sand', head: 'hood', name: '' }, gates: [], quests: {}, frames: 3, card: null, sound: true, view: 'fp', seen: {} }, saved);
 const save = () => store.set('mahala.walk', S);
 if (TOUCH) document.body.classList.add('touch');
 
@@ -109,7 +109,7 @@ function showCard(key) {
     ${a.gift.slice(0, 2).map(g => `<p>${esc(g)}</p>`).join('')}
     <div class="row"><button class="btn go" id="cWalk">Walk as ${esc(a.title)}</button><button class="btn" id="cAgain">Draw again</button></div>
     <p class="note" style="text-align:center;margin-top:14px">A card is a mirror for play, never a title or a rank.</p>`);
-  $('#cWalk').onclick = () => { S.card = a.key; if (!S.look.name) { S.look.name = a.title; fig.setLook(S.look); } save(); closeSheet(); toast(`You walk as ${a.title}. Others see it above your head.`); audio.shimmer(); };
+  $('#cWalk').onclick = () => { S.card = a.key; if (CHAR_BY[a.key]) S.look.arch = a.key; if (!S.look.name) S.look.name = a.title; fig.setLook(S.look); save(); closeSheet(); toast(`You walk as ${a.title} now. ${TOUCH ? 'Tap the eye' : 'Press V'} to see yourself.`); audio.shimmer(); };
   $('#cAgain').onclick = () => drawCard(true);
 }
 function drawCard(again) { const pool = CONTENT.arch.filter(a => a.key !== S.lastDraw); const a = pool[Math.floor(Math.random() * pool.length)]; S.lastDraw = a.key; audio.shimmer(); showCard(a.key); }
@@ -144,7 +144,12 @@ const ACT = {
   board: showBoard, raise: () => raiseFrame(), bowl: () => soundSeed(),
   verse0: () => showVerse(0), verse1: () => showVerse(1), verse2: () => showVerse(2),
 };
-function gesture(e) { if (!started) return; fig.play(e); me.e = e; me.et = (me.et + 1) % 1e6; people.gesture(e); if (e === 'seed') audio.soft(880); }
+// each wanderer carries their card; greet one and they offer its question, or its opening line, in the deck's own words
+const cardQuestion = key => { const a = CONTENT.arch.find(x => x.key === key); if (!a) return null; const m = /[^.?!\n]*\?/.exec(a.gift.join('\n').split('SHADOW')[0]); return { q: m ? m[0].trim() : a.cap, title: a.title }; };
+function gesture(e) {
+  if (!started) return; fig.play(e); me.e = e; me.et = (me.et + 1) % 1e6; if (e === 'seed') audio.soft(880);
+  const w = people.gesture(e), c = w && cardQuestion(w.r.arch); if (c) setTimeout(() => say([c.q], c.title), 1600);
+}
 $$('#gestures button').forEach(b => b.addEventListener('click', () => { gesture(b.dataset.e); canvas.focus({ preventScroll: true }); }));
 
 // what is in front of you, and so what E (or a tap on the prompt) will do
@@ -172,13 +177,15 @@ function openMenu() {
     <div class="menu-list">${TRAVEL.map(t => `<button data-go="${t.id}">${esc(t.name)}</button>`).join('')}</div>
     <div class="set"><span>Time of day</span><input type="range" id="mClock" min="0" max="1439" step="5" value="${Math.round(W.clock)}" aria-label="Time of day"><span id="mClockT" style="min-width:44px;text-align:right">${hh(W.clock)}</span></div>
     <div class="set"><span>Let the day turn</span><button class="sw" id="mRun" aria-pressed="${running}">${running ? 'On' : 'Off'}</button></div>
-    <div class="set"><span>Your robe</span><span class="swatches" id="mRobes" style="gap:6px">${ROBES.map(r => `<button data-robe="${r.key}" aria-label="${r.name}" aria-pressed="${S.look.robe === r.key}" style="width:26px;height:26px;background:#${r.robe.toString(16).padStart(6, '0')};border-color:rgba(45,42,40,.35)"></button>`).join('')}</span></div>
+    <div class="set"><span>Your character</span><select id="mChar" aria-label="Your character"><option value="">A temple builder (your own robe)</option>${CHARACTERS.map(c => `<option value="${c.key}"${S.look.arch === c.key ? ' selected' : ''}>${c.title}</option>`).join('')}</select></div>
+    <div class="set" id="mRobeRow"${S.look.arch ? ' hidden' : ''}><span>Your robe</span><span class="swatches" id="mRobes" style="gap:6px">${ROBES.map(r => `<button data-robe="${r.key}" aria-label="${r.name}" aria-pressed="${S.look.robe === r.key}" style="width:26px;height:26px;background:#${r.robe.toString(16).padStart(6, '0')};border-color:rgba(45,42,40,.35)"></button>`).join('')}</span></div>
     <div class="set"><span>Company</span><span class="note" style="text-align:right">${esc(wire.status())}. ${people.wanderers.length} of the camp's wanderers; ${people.peers.size} other ${people.peers.size === 1 ? 'person' : 'people'}.</span></div>
     <p class="note" style="margin-top:14px">Desktop: W A S D to walk, mouse to look (click the world first), Shift to hurry, E to act, V to change view, 1 to 4 for gestures. Phone: left thumb walks, right thumb looks.</p>
     <p class="note">A prototype of the Mahalaverse in first person. The Seed is the real model at its real size; the camp's places are simple stand-ins. Concept visualisation.</p>`, { wide: true });
   $$('#sheetBody [data-go]').forEach(b => b.onclick = () => { travel(b.dataset.go); closeSheet(); });
   $('#mClock').oninput = e => { world.applyTime(+e.target.value); $('#mClockT').textContent = hh(W.clock); };
   $('#mRun').onclick = e => { running = !running; e.target.setAttribute('aria-pressed', running); e.target.textContent = running ? 'On' : 'Off'; };
+  $('#mChar').onchange = e => { S.look.arch = e.target.value; fig.setLook(S.look); save(); $('#mRobeRow').hidden = !!S.look.arch; if (me.view === 'fp') toast(`${TOUCH ? 'Tap the eye' : 'Press V'} to see yourself.`, 2.5); };
   $$('#mRobes button').forEach(b => b.onclick = () => { S.look.robe = b.dataset.robe; fig.setLook(S.look); save(); $$('#mRobes button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
 }
 $('#menuBtn').addEventListener('click', openMenu); $('#viewBtn').addEventListener('click', () => { toggleView(); canvas.focus({ preventScroll: true }); });
@@ -191,7 +198,7 @@ let siteCfg = null;
 const wire = openWire(m => { if (m && m.ev && m.id !== me.id) { if (m.ev === 'bowl') soundSeed(true); else if (m.ev === 'fire') feedFire(true); else if (m.ev === 'raise') raiseFrame(true); return; } people.hear(m); }, { live: Q.get('live') === '1', site: (window.MAHALA_SITE || {}).members });
 const shout = ev => wire.send({ id: me.id, ev, x: 0, z: 0 });
 let sendT = 0;
-const tell = () => wire.send({ id: me.id, x: +me.pos.x.toFixed(2), z: +me.pos.z.toFixed(2), y: +fig.root.position.y.toFixed(2), yaw: +me.yaw.toFixed(2), sit: !!me.sit, look: { robe: S.look.robe, head: S.look.head, name: S.look.name }, e: me.e, et: me.et });
+const tell = () => wire.send({ id: me.id, x: +me.pos.x.toFixed(2), z: +me.pos.z.toFixed(2), y: +fig.root.position.y.toFixed(2), yaw: +me.yaw.toFixed(2), sit: !!me.sit, look: { arch: S.look.arch, robe: S.look.robe, head: S.look.head, name: S.look.name }, e: me.e, et: me.et });
 addEventListener('pagehide', () => { wire.send({ id: me.id, bye: 1, x: 0, z: 0 }); save(); });
 
 /* ---------- each frame ---------- */
@@ -263,6 +270,10 @@ function loop(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now;
 
 /* ---------- the way in ---------- */
 function drawPickers() {
+  const hex = n => '#' + n.toString(16).padStart(6, '0'), ch = CHAR_BY[S.look.arch];
+  $('#chars').innerHTML = `<button data-arch="" aria-pressed="${!ch}"><i style="background:${hex((ROBES.find(r => r.key === S.look.robe) || ROBES[0]).robe)}"></i>Your own</button>` + CHARACTERS.map(c => `<button data-arch="${c.key}" aria-pressed="${S.look.arch === c.key}"><i style="background:linear-gradient(135deg, ${hex(c.robe)} 55%, ${hex(c.accent)} 55%)"></i>${c.title.replace('The ', '')}</button>`).join('');
+  $('#charLine').textContent = ch ? ch.line : 'A temple builder in a robe of your own choosing.'; $('#own').hidden = !!ch;
+  $$('#chars button').forEach(b => b.onclick = () => { S.look.arch = b.dataset.arch; fig.setLook(S.look); const x = $('#chars').scrollLeft; drawPickers(); $('#chars').scrollLeft = x; });
   $('#robes').innerHTML = ROBES.map(r => `<button data-robe="${r.key}" aria-label="${r.name}" aria-pressed="${S.look.robe === r.key}" style="background:#${r.robe.toString(16).padStart(6, '0')}"></button>`).join('');
   $('#heads').innerHTML = HEADS.map(h => `<button data-head="${h.key}" aria-pressed="${S.look.head === h.key}">${h.name}</button>`).join('');
   $$('#robes button').forEach(b => b.onclick = () => { S.look.robe = b.dataset.robe; fig.setLook(S.look); drawPickers(); });
@@ -270,9 +281,9 @@ function drawPickers() {
 }
 drawPickers(); $('#nameIn').value = S.look.name || '';
 $('#how').textContent = TOUCH ? 'Left thumb walks. Right thumb looks. Tap what the world offers you.' : 'W A S D to walk · mouse to look · E to act · V to see yourself';
-// before you step in, the camera circles you slowly so you can see the robe you chose
+// before you step in, the camera sways slowly in front of you so you can see the character you chose
 let introA = 0;
-function intro(dt, t) { introA += dt * 0.25; const c = me.pos, a = me.yaw + Math.PI + Math.sin(introA) * 0.9; camera.position.set(c.x + Math.sin(a) * 3.3, 1.75, c.z + Math.cos(a) * 3.3); camera.lookAt(c.x, 1.25, c.z); { const w = innerWidth, h = innerHeight; if (w >= 900) camera.setViewOffset(w, h, w * 0.2, 0, w, h); else camera.setViewOffset(w, h, 0, h * 0.24, w, h); } fig.root.position.copy(c); fig.root.rotation.y = me.yaw; fig.night = W.night; if (fig.fp) fig.setFirstPerson(false); fig.update(dt); people.update(dt); world.update(dt, t, c); world.renderer.render(scene, camera); }
+function intro(dt, t) { introA += dt * 0.25; const c = me.pos, a = me.yaw + 0.35 + Math.sin(introA) * 0.8; camera.position.set(c.x + Math.sin(a) * 3.3, 1.75, c.z + Math.cos(a) * 3.3); camera.lookAt(c.x, 1.25, c.z); { const w = innerWidth, h = innerHeight; if (w >= 900) camera.setViewOffset(w, h, w * 0.2, 0, w, h); else camera.setViewOffset(w, h, 0, h * 0.24, w, h); } fig.root.position.copy(c); fig.root.rotation.y = me.yaw; fig.night = W.night; if (fig.fp) fig.setFirstPerson(false); fig.update(dt); people.update(dt); world.update(dt, t, c); world.renderer.render(scene, camera); }
 function begin() {
   if (started) return; started = true; S.look.name = $('#nameIn').value.replace(/[^\p{L}\p{N} '\-]/gu, '').trim().slice(0, 24); fig.setLook(S.look); save();
   camera.clearViewOffset(); audio.start(); $('#start').style.opacity = 0; setTimeout(() => { $('#start').hidden = true; }, 900); $('#hud').hidden = false; canvas.focus({ preventScroll: true });
