@@ -2,6 +2,8 @@
 <script>/* the edition follows the account: members (signed in and known to Mahala) get every plugin; everyone else the public edition. The shim corrects this hint after it asks the database, and starts the page again if it was wrong. */
 (function () { var m = false; try { m = localStorage.getItem('mahala.edition') === 'members' && !!localStorage.getItem('mahala-auth'); } catch (e) { }
   window.__MV_MEMBERS = m; window.__V7_ONLY = m ? null : ['platform', 'world']; window.__MAHALA_PUBLIC = !m; })();
+/* a letter's "Answer the call" (letters sent before 19 Dec 2026 point here): on to the invited door on the camp page, before anything heavy loads */
+try { if (/[?&]ref=[A-Za-z0-9_.~-]{8,200}(&|$)/.test(location.search) && !location.hash && window.parent === window) location.replace('camp.html' + location.search + '#apply'); } catch (e) { }
 /* the front page is wearemahala.com itself: an old link to /index.html shows as the plain address (F-033) */
 try { if (/\/index\.html$/.test(location.pathname)) history.replaceState(history.state, '', location.pathname.replace(/index\.html$/, '') + location.search + location.hash); } catch (e) { }</script>
 <script src="site.js?v=12"></script>
