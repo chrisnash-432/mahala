@@ -529,9 +529,22 @@
       });
     }).catch(function () { });
   }
+  // who called them in: the letter's link (?by=) or the invitation this device kept. A plain first name only, since
+  // the address bar can carry anything.
+  function invitedBy() {
+    var ok = function (n) { n = String(n || '').trim(); return /^[A-Za-z\u00C0-\u024F][A-Za-z\u00C0-\u024F .'\u2019-]{0,29}$/.test(n) ? n : ''; };
+    try { var q = ok(new URLSearchParams(location.search).get('by')); if (q) return q; } catch (e) { }
+    try { var o = JSON.parse(localStorage.getItem('mahala.invite') || 'null'); if (o && ok(o.by)) return ok(o.by); } catch (e) { }
+    return '';
+  }
+  // Someone holding an invitation letter meets their own door, never the waitlist (front end audit, 18 Dec 2026)
   function showInvited() {
     if (APPLIED) return;
-    document.querySelectorAll('[data-invited-note]').forEach(function (a) { a.hidden = false; });
+    var by = invitedBy();
+    document.querySelectorAll('[data-invited-note]').forEach(function (a) { a.hidden = false; var s = a.querySelector('[data-invited-by]'); if (s) s.textContent = by ? by + ' put your name forward. ' : ''; });
+    document.querySelectorAll('[data-apply-how]').forEach(function (a) { a.hidden = true; });
+    document.querySelectorAll('[data-invited-h]').forEach(function (h) { h.textContent = 'Your invitation'; });
+    document.querySelectorAll('[data-apply]').forEach(function (b) { b.textContent = 'Accept your invitation'; b.dataset.count = 'Accept your invitation'; });
   }
   if (applied()) showApplied();
   // the camp is by invitation: the application opens only from an invitation letter's link (it carries ?ref=, ?inv= or ?by=)

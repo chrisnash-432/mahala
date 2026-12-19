@@ -731,7 +731,8 @@ html.join-open, html.join-open body { overflow: hidden; }
 
 
     <div class="by-invite" id="apply">
-      <h2 class="h-sec">Join the waitlist</h2>
+      <h2 class="h-sec" data-invited-h>Join the waitlist</h2>
+      <p class="small centre" data-invited-note hidden><span data-invited-by></span>Your place at the camp is held for you. Accept it here, and we will walk the rest of the way with you.</p>
       <p class="small centre" data-apply-how>The camp holds 50 places, and the first round is by invitation only. Everyone else is warmly welcome on the waitlist, and the camp leads will finalise the remaining places by the end of January 2027. To join it, make your tribe profile and tell us why you would love to come. Invited with a letter? Your place is already held for you.</p>
     </div>
     <div class="page-acts">
@@ -899,7 +900,7 @@ html.join-open, html.join-open body { overflow: hidden; }
   addEventListener('resize', show); show();
 })();
 </script>
-<script src="join.js?v=11"></script>
+<script src="join.js?v=12"></script>
 <script src="analytics.js?v=3"></script>
 </body>
 </html>
