@@ -13,7 +13,23 @@ export function makeAudio() {
     const fs = ctx.createBufferSource(); fs.buffer = nb; fs.loop = true; fs.playbackRate.value = 1.7; const ff = ctx.createBiquadFilter(); ff.type = 'highpass'; ff.frequency.value = 900; fire = ctx.createGain(); fire.gain.value = 0; fs.connect(ff).connect(fire).connect(master); fs.start();
     A.ready = true;
   };
-  A.setOn = v => { on = v; if (master) master.gain.setTargetAtTime(v ? 0.8 : 0, ctx.currentTime, 0.1); };
+  A.setOn = v => { on = v; if (master) master.gain.setTargetAtTime(v ? 0.8 : 0, ctx.currentTime, 0.1); if (!v) A.music(null); };
+  /* The camp's own music, as in the first build: original productions from the Mahala camp, one for each part of the way.
+     Downtempo as you arrive, Acoustic Intro at the Lotus Mahal, Flower of Life through the camp and the yard, Song ID, Track 2
+     at The Seed. Moving between them crossfades over a few seconds; each track picks up where it was left. Sound on only. */
+  const TRACKS = { arrive: ['downtempo', 'Downtempo'], mahal: ['acoustic-intro', 'Acoustic Intro'], camp: ['flower-of-life', 'Flower of Life'], seed: ['song-id-2', 'Song ID, Track 2'] };
+  const mEl = {}, mG = {}, mStop = {}, mBase = new URL('../assets/audio/', import.meta.url).href; let mNow = null;
+  const mNode = k => { if (mEl[k]) return mEl[k]; const el = new Audio(); el.src = mBase + TRACKS[k][0] + '.mp3'; el.loop = true; el.preload = 'none'; mEl[k] = el;
+    try { const g = ctx.createGain(); g.gain.value = 0; ctx.createMediaElementSource(el).connect(g).connect(master); mG[k] = g; } catch (e) { el.volume = 0; } return el; };
+  A.music = want => {
+    if (!A.ready) return null; if (!on || !TRACKS[want]) want = null; if (want === mNow) return null; mNow = want; const t = ctx.currentTime; if (want) mNode(want);
+    for (const k in mEl) { const el = mEl[k], g = mG[k], up = k === want; clearTimeout(mStop[k]); if (g) g.gain.setTargetAtTime(up ? 0.6 : 0, t, up ? 1.2 : 0.9); else el.volume = up ? 0.5 : 0;
+      if (up) { if (el.paused) el.play().catch(() => {}); } else if (!el.paused) mStop[k] = setTimeout(() => el.pause(), 5200); }
+    return want ? TRACKS[want][1] : null;                                         // the name of the track that has just begun
+  };
+  // a tap is the moment phones allow sound to start, so every track is woken then, silently, for later
+  A.wake = () => { if (!A.ready || !on) return; for (const k in TRACKS) { if (k === mNow) continue; const el = mNode(k); const p = el.play(); if (p && p.then) p.then(() => { if (mNow !== k) el.pause(); }).catch(() => {}); } };
+  A.musicNow = () => mNow;
   A.isOn = () => on;
   const tone = (f, t0, dur, vol, type = 'sine', pan = 0) => {
     const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.value = f;

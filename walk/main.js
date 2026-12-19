@@ -158,7 +158,25 @@ function touchPod(i, fromPeer) {
   else if (!S.seen.pod) { S.seen.pod = 1; save(); toast('One of six. Each copper form holds a note.', 4.5); }
 }
 const PLAY = { bell: ringBell, drum: hitDrum, pod: touchPod };
+/* ---------- the big coil in the Lotus Mahal: its words, its field and the camp's album, as in the first build ---------- */
+const ALBUM = 'https://open.spotify.com/album/0prxG8cheSrs2hugGQPdw8';   // Sunrise at the Mahal
+function showCoil() {
+  const c = world.coil;
+  openSheet(`<img src="assets/photo_coil_pole.jpg" alt="The big coil on the centre pole of the Lotus Mahal" style="display:block;width:min(100%,300px);margin:0 auto 14px;border-radius:14px" onerror="this.remove()">
+    <h2 id="sheetTitle">The big coil</h2><div class="sub">On the centre pole, at heart height</div>
+    <p>A black ring wound by hand with copper wire, about 40 cm across. It sits on the centre pole of the Lotus Mahal, the camp's temple tent, at heart height.</p>
+    <p>The camp's centre, and the big sister of the pendants: the same pattern at a size you can stand beside. Winding it is slow, careful work, and the care is part of the piece.</p>
+    <div class="row"><button class="btn go" id="cField">${c.boost ? 'Soften the field' : 'See its field'}</button><a class="btn" href="${ALBUM}" target="_blank" rel="noopener noreferrer">Sunrise at the Mahal</a></div>
+    <p class="note" style="margin-top:14px">Sunrise at the Mahal is by Gustav Loubser, a camp mate: music that grew out of the camp. It opens on spotify.com.</p>
+    <p class="note">Sound journeys gather here. Dates and guests are announced once they are confirmed.</p>`);
+  $('#cField').onclick = () => { c.boost = !c.boost; closeSheet(); audio.soft(c.boost ? 392 : 294); toast(c.boost ? 'Light flows up through the heart of the coil and out round the tent.' : 'The field softens.', 4); };
+}
+// the camp's music changes with where you are on the way
+let musicT = 0; const heard = {};
+function musicZone() { if (me.pos.distanceTo(P.mahal) < world.mahal.R + 3) return 'mahal'; if (me.pos.length() < 24) return 'seed'; const s = nearestS(me.pos); return s < 84 ? 'arrive' : s < ST.gate3 - 4 ? 'mahal' : 'camp'; }
+function music(dt) { musicT -= dt; if (musicT > 0) return; musicT = 0.5; const name = audio.music(S.sound ? musicZone() : null); if (name && !heard[name]) { heard[name] = 1; toast(`Now playing: ${name}. Original music from the Mahala camp.`, 4.5); } }
 const ACT = {
+  coil: showCoil,
   bell0: () => ringBell(0), bell1: () => ringBell(1), bell2: () => ringBell(2), drum0: () => hitDrum(0), drum1: () => hitDrum(1), drum2: () => hitDrum(2),
   pod0: () => touchPod(0), pod1: () => touchPod(1), pod2: () => touchPod(2), pod3: () => touchPod(3), pod4: () => touchPod(4), pod5: () => touchPod(5),
   book: () => { audio.soft(520); showBook(); },
@@ -234,7 +252,7 @@ function openMenu() {
 }
 $('#menuBtn').addEventListener('click', openMenu); $('#viewBtn').addEventListener('click', () => { toggleView(); canvas.focus({ preventScroll: true }); });
 $('#viewBtn').setAttribute('aria-pressed', me.view === 'tp');
-$('#soundBtn').addEventListener('click', () => { S.sound = !S.sound; audio.start(); audio.setOn(S.sound); $('#soundBtn').setAttribute('aria-pressed', S.sound); save(); });
+$('#soundBtn').addEventListener('click', () => { S.sound = !S.sound; audio.start(); audio.setOn(S.sound); audio.wake(); musicT = 0; $('#soundBtn').setAttribute('aria-pressed', S.sound); save(); });
 $('#soundBtn').setAttribute('aria-pressed', S.sound);
 
 /* ---------- company on the wire ---------- */
@@ -291,6 +309,7 @@ function frame(dt, t) {
   world.gates.forEach(g => { const d = Math.hypot(me.pos.x - g.p.x, me.pos.z - g.p.z); if (d < 1.7 && g.lit < 0.3) { g.lit = 1; audio.chime(g.i); if (!S.gates.includes(g.i)) { S.gates.push(g.i); save(); toast(`Gate ${g.i + 1} of 7 · ${GATE_NAMES[g.i] || ''}`.replace(/ · $/, '')); } } });
   people.update(dt);
   world.update(dt, t, me.pos);
+  music(dt);
   audio.update(t, { fireDist: me.pos.distanceTo(world.fire.at), inside });
   sendT += dt; if (sendT > 0.11) { sendT = 0; tell(); }
   // the page
@@ -330,7 +349,7 @@ let introA = 0;
 function intro(dt, t) { introA += dt * 0.25; const c = me.pos, a = me.yaw + 0.35 + Math.sin(introA) * 0.8; camera.position.set(c.x + Math.sin(a) * 3.3, 1.75, c.z + Math.cos(a) * 3.3); camera.lookAt(c.x, 1.25, c.z); { const w = innerWidth, h = innerHeight; if (w >= 900) camera.setViewOffset(w, h, w * 0.2, 0, w, h); else camera.setViewOffset(w, h, 0, h * 0.24, w, h); } fig.root.position.copy(c); fig.root.rotation.y = me.yaw; fig.night = W.night; if (fig.fp) fig.setFirstPerson(false); fig.update(dt); people.update(dt); world.update(dt, t, c); world.renderer.render(scene, camera); }
 function begin() {
   if (started) return; started = true; S.look.name = $('#nameIn').value.replace(/[^\p{L}\p{N} '\-]/gu, '').trim().slice(0, 24); fig.setLook(S.look); save();
-  camera.clearViewOffset(); audio.start(); $('#start').style.opacity = 0; setTimeout(() => { $('#start').hidden = true; }, 900); $('#hud').hidden = false; canvas.focus({ preventScroll: true });
+  camera.clearViewOffset(); audio.start(); audio.wake(); $('#start').style.opacity = 0; setTimeout(() => { $('#start').hidden = true; }, 900); $('#hud').hidden = false; canvas.focus({ preventScroll: true });
   if (placeFrom) travel(placeFrom);
   if (!TOUCH && canvas.requestPointerLock) { try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* dragging still looks around */ } }
   setTimeout(() => toast(TOUCH ? 'Follow the pale path. The Seed is at its end.' : 'Follow the pale path west. The Seed is at its end.', 5), 1200);
@@ -341,4 +360,4 @@ function main(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now;
 if (!TEST) requestAnimationFrame(main);
 // for the test suite and for curious hands in the console
 import * as CORE from './core.js'; window.__core = CORE;
-window.__walk = { me, S, world, people, fig, wire, voice, begin, travel, act, gesture, frame: (dt = 1 / 30) => { T += dt; started ? frame(dt, T) : intro(dt, T); }, target: () => target, setTime: m => world.applyTime(m), toggleView };
+window.__walk = { me, S, world, people, fig, wire, voice, audio, begin, travel, act, gesture, frame: (dt = 1 / 30) => { T += dt; started ? frame(dt, T) : intro(dt, T); }, target: () => target, setTime: m => world.applyTime(m), toggleView };

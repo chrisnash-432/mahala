@@ -353,6 +353,25 @@ export function makeWorld(canvas, opt = {}) {
   applyTime(W.clock);
 
   const tmp = V3();
+  /* ---------- the big coil on the Lotus Mahal's centre pole, and its field (carried over from the first build) ---------- */
+  const coil = { boost: false, k: 0, at: V3(P.mahal.x, 1.3, P.mahal.z), mats: [] };
+  { const g = new THREE.Group(); g.position.copy(coil.at); scene.add(g);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.045, 14, 48).rotateX(Math.PI / 2), std(0x18171a, { roughness: 0.5 })); ring.castShadow = true; g.add(ring);
+    const copper = std(0xc07a45, { metalness: 0.8, roughness: 0.32, emissive: 0x7a3c12, emissiveIntensity: 0.35 });
+    // two windings that cross, each eight times round the ring and seven times through its hole
+    for (const sg of [1, -1]) { class Wind extends THREE.Curve { getPoint(u, o = V3()) { const a = u * Math.PI * 16, b = sg * u * Math.PI * 14 + (sg < 0 ? 0.6 : 0), rr = 0.2 + 0.054 * Math.cos(b); return o.set(Math.cos(a) * rr, 0.054 * Math.sin(b), Math.sin(a) * rr); } }
+      g.add(new THREE.Mesh(new THREE.TubeGeometry(new Wind(), LOW ? 220 : 420, 0.0055, 5, true), copper)); }
+    // the toroidal field: light flowing up through the coil's heart and out round the tent
+    const fg = new THREE.Group(), LOOPS = 20, PTS = 96, R = 0.42, A = 0.42, cols = [0xff9a4a, 0x3fd6e0, 0xffd84a];
+    const loopPt = (phi, t, out = V3()) => { const rr = R + A * Math.cos(t); return out.set(Math.cos(phi) * rr, A * 1.25 * Math.sin(t), Math.sin(phi) * rr); };
+    for (let i = 0; i < LOOPS; i++) { const phi = i / LOOPS * Math.PI * 2, pts = []; for (let j = 0; j <= PTS; j++) pts.push(loopPt(phi, j / PTS * Math.PI * 2));
+      const m = new THREE.LineBasicMaterial({ color: cols[i % 3], transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }); coil.mats.push(m); fg.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), m)); }
+    const N = LOOPS * 6, pos = new Float32Array(N * 3); coil.dotT = Array.from({ length: N }, (_, i) => ({ phi: (i % LOOPS) / LOOPS * Math.PI * 2, t: Math.random() * Math.PI * 2 }));
+    coil.dotMat = new THREE.PointsMaterial({ map: glowTex, color: 0xfff1c8, size: 0.05, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+    coil.dots = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(pos, 3)), coil.dotMat); coil.dots.frustumCulled = false; fg.add(coil.dots);
+    fg.visible = false; fg.renderOrder = 7; g.add(fg); coil.field = fg; coil.loopPt = loopPt;
+    spot('coil', coil.at, 1.7, 'The big coil', { pad: 0.5 }); }
+
   /* ---------- things to play: the three bells of the Lotus Mahal, the drums under the shade sail, the copper forms around The Seed ---------- */
   const play = { bells: [], drums: [], pods: [], hum: 0 };
   { const c = P.mahal, bellG = new THREE.CylinderGeometry(0.045, 0.13, 0.2, 16, 1, true), bm = std(0xe6bb45, { metalness: 0.3, roughness: 0.4, side: THREE.DoubleSide, emissive: 0x6b4a10, emissiveIntensity: 0.5 });
@@ -367,6 +386,9 @@ export function makeWorld(canvas, opt = {}) {
   [[9.802, -5.659], [0, -11.319], [0, 11.319], [-9.802, 5.659], [-9.802, -5.659], [9.802, 5.659]].forEach(([x, z], i) => { const gl = glow(V3(x, 1.1, z), 0xffb070, 3.4, 0); gl.userData.free = true; play.pods.push({ gl, lit: 0 }); spot('pod' + i, V3(x, 0.8, z), 2.7, 'Touch the copper form'); });
 
   function update(dt, t, at) {
+    { const inM = Math.hypot(at.x - P.mahal.x, at.z - P.mahal.z) < mahal.R, want = inM ? (coil.boost ? 1 : 0.55) : 0; coil.k += (want - coil.k) * Math.min(1, dt * 2.2); coil.field.visible = coil.k > 0.01;
+      if (coil.field.visible) { const pulse = 0.8 + 0.2 * Math.sin(t * 1.6); coil.mats.forEach((m, i) => { m.opacity = coil.k * pulse * (0.32 + 0.18 * Math.sin(t * 0.9 + i)); }); coil.dotMat.opacity = coil.k * 0.95; coil.field.rotation.y += dt * 0.12;
+        const dp = coil.dots.geometry.attributes.position, q = V3(); coil.dotT.forEach((d, i) => { d.t += dt * (0.7 + coil.k * 0.9); coil.loopPt(d.phi, d.t, q); dp.setXYZ(i, q.x, q.y, q.z); }); dp.needsUpdate = true; } }
     for (const b of play.bells) { b.swing = Math.max(0, b.swing - dt * 0.3); b.t += dt; b.g.rotation.z = Math.sin(b.t * 3.4) * 0.13 * b.swing; b.g.rotation.x = Math.cos(b.t * 2.9) * 0.04 * b.swing; }
     for (const d of play.drums) { d.hit = Math.max(0, d.hit - dt * 5); d.g.scale.y = 1 - 0.07 * d.hit; }
     for (const p of play.pods) { p.lit = Math.max(0, p.lit - dt * 0.3); p.gl.material.opacity = p.lit * 0.8; p.gl.visible = p.lit > 0.01; }
@@ -396,5 +418,5 @@ export function makeWorld(canvas, opt = {}) {
   function resize() { const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 78 : 68; camera.updateProjectionMatrix(); }
   addEventListener('resize', resize); resize();
 
-  return { renderer, scene, camera, W, applyTime, update, resize, spots, seats, gates, fire, seed, yard, mahal, play, glow, glowTex, std, M, LOW };
+  return { renderer, scene, camera, W, applyTime, update, resize, spots, seats, gates, fire, seed, yard, mahal, play, coil, glow, glowTex, std, M, LOW };
 }
