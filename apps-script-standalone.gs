@@ -616,6 +616,7 @@ function letterFeed_(ref) {
   var out = { ok: false };
   if (/^[a-z0-9]{12}$/.test(ref)) {
     var cache = CacheService.getScriptCache(), hit = cache.get('letter-' + ref);
+    letterOpened_(ref, cache);
     if (hit) out = { ok: true, ct: hit };
     else {
       var sh = SpreadsheetApp.openById(SHEET_ID).getSheetByName(LETTERS_SHEET);
@@ -624,6 +625,97 @@ function letterFeed_(ref) {
     }
   }
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+}
+
+/* ---------------------------------------------------------------- the letter answers back (front end audit, move 4)
+   A letter written on the site ends with three doors: Answer the call (the camp page), Send <writer> a word, and
+   Not this season. The last two open wearemahala.com/letter/a/, which posts { type: 'invite', answer, ref, word }
+   here. No account is asked: the letter's ref, which only its link carries, is the key.
+   - "Not this season" is written into the Invitations tab's Reply column, so the hourly push moves the person to Not
+     this year on the 2027 path and nobody chases them; the writer gets one short note.
+   - A word is emailed to the writer from the camp inbox and is not kept anywhere in the sheet; the Reply column only
+     says that one came. At most LETTER_WORDS a letter.
+   - The first time a letter is fetched, the Letters tab's First opened column gets the day. The writer looking at their
+     own letter counts too, so read it as "the link works and was opened", not as proof of who opened it. */
+var LETTER_WORD_MAX = 500, LETTER_WORDS = 3;
+var LETTER_COLS = { opened: 5, answer: 6, words: 7 };   // E, F, G of the Letters tab, after the four the letters are kept in
+function letterCols_(sh) {
+  if (String(sh.getRange(1, LETTER_COLS.opened).getValue() || '') === '') sh.getRange(1, LETTER_COLS.opened, 1, 3).setValues([['First opened', 'Answer', 'Words sent']]).setFontWeight('bold');
+}
+function letterRow_(sh, ref) {
+  var f = sh && sh.getLastRow() > 1 ? sh.getRange('B:B').createTextFinder(ref).matchEntireCell(true).findNext() : null;
+  return f ? f.getRow() : 0;
+}
+function letterOpened_(ref, cache) {
+  try {
+    if (cache.get('opened-' + ref)) return;
+    cache.put('opened-' + ref, '1', 21600);
+    var sh = SpreadsheetApp.openById(SHEET_ID).getSheetByName(LETTERS_SHEET), row = letterRow_(sh, ref);
+    if (!row) return;
+    letterCols_(sh);
+    var cell = sh.getRange(row, LETTER_COLS.opened);
+    if (!cell.getValue()) cell.setValue(new Date());
+  } catch (err) { console.warn('letter open not marked: ' + err); }
+}
+/** The Invitations row of a letter: its number, the header names, and the cells the answer needs. */
+function letterInvite_(ref) {
+  var sh = SpreadsheetApp.openById(SHEET_ID).getSheetByName('Invitations');
+  if (!sh || sh.getLastRow() < 2) return null;
+  var head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(function (h) { return String(h).trim(); });
+  var col = function (h) { return head.indexOf(h) + 1; };
+  var rc = col('Letter ref'); if (!rc) return null;
+  var f = sh.getRange(2, rc, sh.getLastRow() - 1, 1).createTextFinder(ref).matchEntireCell(true).findNext();
+  if (!f) return null;
+  var row = f.getRow(), get = function (h) { return col(h) ? String(sh.getRange(row, col(h)).getValue() || '').trim() : ''; };
+  return { sh: sh, row: row, reply: col('Reply') || 15, dear: get('Dear') || get('Name'), by: get('Nominator'), writer: get('Nominator email (CC)'), to: get('Email (To)') };
+}
+function letterAnswer_(p) {
+  var ref = String((p && p.ref) || ''), answer = p && p.answer === 'no' ? 'no' : p && p.answer === 'word' ? 'word' : '';
+  var word = String((p && p.word) || '').replace(/\r/g, '').replace(/[ \t]+/g, ' ').trim().slice(0, LETTER_WORD_MAX);
+  if (!/^[a-z0-9]{12}$/.test(ref) || !answer || (answer === 'word' && !word)) return { ok: false, error: 'incomplete' };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var letters = SpreadsheetApp.openById(SHEET_ID).getSheetByName(LETTERS_SHEET), row = letterRow_(letters, ref);
+    if (!row) return { ok: false, error: 'unknown' };
+    letterCols_(letters);
+    var inv = letterInvite_(ref), day = Utilities.formatDate(new Date(), 'Europe/Paris', 'd MMM');
+    var was = String(letters.getRange(row, LETTER_COLS.answer).getValue() || ''), words = Number(letters.getRange(row, LETTER_COLS.words).getValue()) || 0;
+    var writer = (inv && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(inv.writer)) ? inv.writer : String(letters.getRange(row, 4).getValue() || '');
+    var dear = (inv && inv.dear) || 'The person you wrote to', by = (inv && inv.by) || '';
+    var replyCell = inv ? inv.sh.getRange(inv.row, inv.reply) : null, reply = replyCell ? String(replyCell.getValue() || '').trim() : '';
+    if (answer === 'no') {
+      if (/^Not this/.test(was)) return { ok: true, answer: 'no' };            // said once is enough
+      letters.getRange(row, LETTER_COLS.answer).setValue('Not this season, ' + day);
+      if (replyCell) replyCell.setValue('Not this season, ' + day);            // "Not this..." is what the 2027 path reads as not this year
+      if (writer) {
+        try { GmailApp.sendEmail(writer, dear + ' answered: not this season', [
+          (by ? 'Dear ' + by + ',' : 'Hello,'),
+          dear + ' opened the letter you wrote and answered "Not this season".',
+          'That is a perfectly good answer. Please let it rest there: no reminders about camp 2027. Their place in the tribe stays just as it is.',
+          'With love,\nMahala'].join('\n\n'), { name: 'Mahala' }); }
+        catch (err) { console.warn('answer note failed: ' + err); }
+      }
+      return { ok: true, answer: 'no' };
+    }
+    if (words >= LETTER_WORDS) return { ok: false, error: 'quota' };
+    if (!writer) return { ok: false, error: 'unknown' };
+    var opts = { name: 'Mahala' };
+    if (inv && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(inv.to)) opts.replyTo = inv.to;   // a reply goes straight to them
+    try { GmailApp.sendEmail(writer, dear + ' sent you a word', [
+      (by ? 'Dear ' + by + ',' : 'Hello,'),
+      dear + ' read the letter you wrote and sent you this:',
+      word,
+      (opts.replyTo ? 'Reply to this email and it goes straight to them.' : 'They came by a link you shared, so answer them where you sent it.'),
+      'With love,\nMahala'].join('\n\n'), opts); }
+    catch (err) { console.warn('word not sent: ' + err); return { ok: false, error: 'mail' }; }
+    letters.getRange(row, LETTER_COLS.words).setValue(words + 1);
+    if (!was) letters.getRange(row, LETTER_COLS.answer).setValue('Sent a word, ' + day);
+    if (replyCell && (!reply || reply.indexOf('Bounced') === 0)) replyCell.setValue('Sent a word, ' + day);
+    return { ok: true, answer: 'word' };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 /** Who is asking: their confirmed address from the member database, and whether they are the core team or a camp lead. */
@@ -644,6 +736,9 @@ function letterWriter_(token) {
 }
 
 function submitInvite_(p) {
+  // an answer to a letter comes through the same door as the letter itself (type 'invite', with answer set), so the
+  // one routing line in doPost stays as it is for the other pull requests that change it
+  if (p && p.answer) return letterAnswer_(p);
   var str = function (v, n) { return String(v === undefined || v === null ? '' : v).replace(/[\r\n\t]+/g, ' ').trim().slice(0, n); };
   var dear = str(p.dear, 40), name = str(p.name, 80) || dear, by = str(p.by, 60), email = str(p.email, 120).toLowerCase();
   var ref = str(p.ref, 12), ct = String(p.ct || ''), link = str(p.link, 400), mode = p.mode === 'send' ? 'send' : 'share';
