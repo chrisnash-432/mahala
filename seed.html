@@ -707,7 +707,7 @@ html.join-open, html.join-open body { overflow: hidden; }
   var playIt = function () { ours = true; var p = SND ? SND.play(film) : film.play().catch(function () {}); Promise.resolve(p).then(function () { setTimeout(function () { ours = false; }, 0); }); };
   film.addEventListener('volumechange', function () { if (!ours && SND && film.played.length) SND.set(!film.muted); });
   // Data Saver or reduced motion: the poster waits for a tap on play, and nothing downloads before it
-  var quiet = (navigator.connection && navigator.connection.saveData) || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var quiet = (navigator.connection && (navigator.connection.saveData || /(^|-)(2g|3g)$/.test(String(navigator.connection.effectiveType || '')))) || matchMedia('(prefers-reduced-motion: reduce)').matches;
   film.muted = true; film.loop = true; film.setAttribute('playsinline', ''); film.preload = quiet ? 'none' : 'auto';
   shape(); (phone.addEventListener ? phone.addEventListener('change', shape) : phone.addListener(shape));
   // it plays, without sound, while it is on screen; the controls give the sound
