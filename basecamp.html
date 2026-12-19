@@ -550,6 +550,7 @@ dl.why dd span { color: var(--muted); }
 footer:empty { display: none; }
 
 @media (max-width: 720px) {
+  .tools:has(.vas:not([hidden])) { flex-wrap: wrap; justify-content: flex-end; }   /* the core team's five controls take two rows instead of pushing the page wide */
   .tools .vas label { display: none; }
   .tools select { max-width: 46vw; font-size: 0.85rem; }
   #gen .lbl, #toMe .lbl { display: none; }
@@ -1123,10 +1124,10 @@ function viewList() {
   const shared = store.shared !== false && !isGroup, hubF = store.personHub;
   const inHub = pid => !hubF || P[pid]?.hub === hubF;
   const ts = scopedTasks().filter(t => ownsTask(t, who, shared) && inHub(t.project));
-  const open = ts.filter(t => !t.done);
+  const open = ts.filter(t => !effDone(t));   // a tick counts at once, before the hourly sync
   const phs = scopedPhases().filter(ph => ph.p < 100 && ownsPhase(ph, who, shared) && inHub(ph.project)).sort((a, b) => a.start.localeCompare(b.start));
   const decs = scopedDecisions().filter(d => !d.done && (d.who === who || (shared && groupsOf(who).includes(d.who))) && inHub(d.project));
-  const done = ts.filter(t => t.done && t.due && daysFrom(t.due) >= -14);
+  const done = ts.filter(t => effDone(t) && (!t.done || (t.due && daysFrom(t.due) >= -14)));
   const over = open.filter(t => bucketOf(t) === 'over').length, wk = open.filter(t => bucketOf(t) === 'week').length;
   let h = `<section class="block"><div class="head"><h2>${who === c.me && !store.person ? 'Your list' : esc(pname(who)) + '’s list'}</h2>
     <div class="filters">${over ? `<span class="chip s-late">${over} overdue</span>` : ''}${wk ? `<span class="chip s-at-risk">${wk} this week</span>` : ''}<span class="muted small">${plural(open.length, 'open task')}</span></div></div>`;
@@ -1683,10 +1684,10 @@ function composeUpdate(g) {
   if (DATA.events && inScope('events')) DATA.events.items.filter(e => D(e.date) >= NOW && D(e.date) <= soon && !['meeting', 'comms', 'pause'].includes(e.kind) && (core || aud === 'leads' || e.public) && !DATA.milestones.some(m => m.project === 'events' && m.date === e.date))
     .forEach(e => dates.push([e.date, `${day(e.date)}: ${aud === 'members' && e.public_title ? e.public_title : e.title}${e.status === 'proposed' ? ' (proposed)' : ''}`]));
   block(`*Coming up to ${day(isoOf(soon))}*`, dates);
-  if (aud !== 'members') block('*Due this week*', DATA.tasks.filter(t => !t.done && t.project && inScope(t.project) && t.due && D(t.due) >= NOW && D(t.due) <= NOW + 7 * DAY).map(t => [t.due, `${day(t.due)}: ${T(t)}`]));
+  if (aud !== 'members') block('*Due this week*', DATA.tasks.filter(t => !effDone(t) && t.project && inScope(t.project) && t.due && D(t.due) >= NOW && D(t.due) <= NOW + 7 * DAY).map(t => [t.due, `${day(t.due)}: ${T(t)}`]));
   if (aud !== 'members') {
     const stuck = [
-      ...DATA.tasks.filter(t => !t.done && t.project && inScope(t.project) && t.due && D(t.due) < NOW).map(t => [t.due, `Overdue: ${T(t)}`]),
+      ...DATA.tasks.filter(t => !effDone(t) && t.project && inScope(t.project) && t.due && D(t.due) < NOW).map(t => [t.due, `Overdue: ${T(t)}`]),
       ...DATA.phases.filter(ph => inScope(ph.project) && ['late', 'at-risk'].includes(phState(ph))).map(ph => [ph.end, `${ph.name} is ${phState(ph) === 'late' ? 'late' : 'behind'}`]),
       ...DATA.phases.filter(ph => inScope(ph.project) && ph.p < 100 && ph.conflicts?.length).map(ph => [ph.start, `${ph.name} is set to start before “${ph.conflicts.map(a => PH[a].name).join('”, “')}” ends`]),
     ];
@@ -1836,6 +1837,7 @@ function render() {
   const place = tab === 'list' ? 'mine' : tab;
   $('#tabs').innerHTML = tabsFor().map(([k, l]) => `<a href="#${k}" ${k === place ? 'aria-current="page"' : ''}>${l}${badge(k)}</a>`).join('') + (isPublic() ? '' : `<a href="community.html" class="tab-out">Community map</a>`);
   $('#bottombar').hidden = false;
+  $('#bottombar').style.setProperty('--n', tabsFor().length);   // one row, however many places this person has
   $('#bottombar').innerHTML = tabsFor().map(([k, l]) => `<a href="#${k}" ${k === place ? 'aria-current="page"' : ''}>${PLACE_ICON[k]}<span>${l}</span></a>`).join('');
   $('#roleline').hidden = false;
   $('#roleline').innerHTML = `<span>Viewing as <strong>${esc(c.label)}</strong></span><button class="btn link" type="button" data-rolewhy>${store.roleWhy ? 'Hide' : 'What this role sees'}</button>${store.roleWhy ? `<span class="why">${esc(c.label)}: ${esc(c.who)}. Sees ${esc(c.sees)} <a href="#library" data-flipopen="ab-access">Who sees what</a></span>` : ''}`;

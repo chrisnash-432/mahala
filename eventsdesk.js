@@ -130,7 +130,7 @@
     if (e.pub && /[\u2013\u2014]/.test([e.ptitle, e.pwhere, e.blurb, e.question].join(' '))) return busy(f, false, 'Swap the long dash in the public words for a comma or a full stop; the site holds back events that carry one.');
     busy(f, true, 'Saving\u2026');
     call({ action: 'save', event: e }).then(function (r) {
-      S.list = r.events || S.list; S.open = null; S.err = ''; draw();
+      S.busy = false; S.list = r.events || S.list; S.open = null; S.err = ''; draw();
       flash(r.id, e.pub ? 'Saved. It shows on the website within the hour.' : 'Saved.');
     }, function (x) { busy(f, false, ERR[x.error] || ERR.network); });
   }
@@ -141,7 +141,7 @@
     if (btn.dataset.sure !== '1') { btn.dataset.sure = '1'; btn.textContent = 'Tap again to cancel it'; return; }
     busy(f, true, 'Cancelling\u2026');
     call({ action: 'cancel', id: id }).then(function (r) {
-      S.list = r.events || S.list; S.open = null; draw(); flash(null, 'Cancelled. It leaves the website within the hour; set its status again to bring it back.');
+      S.busy = false; S.list = r.events || S.list; S.open = null; draw(); flash(null, 'Cancelled. It leaves the website within the hour; set its status again to bring it back.');
     }, function (x) { busy(f, false, ERR[x.error] || ERR.network); });
   }
 
