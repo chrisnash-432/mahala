@@ -73,6 +73,14 @@ body.panel-open #dot, body.panel-open #prompt, body.away #hud { opacity: 0; poin
 .quest label { display: flex; gap: 10px; align-items: flex-start; margin-top: 7px; font-size: 15px; }
 .quest input { accent-color: var(--m); width: 18px; height: 18px; margin-top: 3px; flex: none; }
 .note { font-size: 13px; opacity: .7; }
+.talk { display: flex; flex-direction: column; gap: 10px; max-height: 38vh; overflow-y: auto; padding: 2px; }
+.talk .say { max-width: 86%; padding: 10px 14px; border-radius: 16px; line-height: 1.45; }
+.talk .say.them { align-self: flex-start; background: rgba(45, 42, 40, .07); border-top-left-radius: 4px; font-family: Marcellus, Georgia, serif; }
+.talk .say.me { align-self: flex-end; background: var(--ink); color: var(--paper); border-top-right-radius: 4px; }
+.talk .say.quiet { opacity: .7; font-style: italic; }
+.talk-in { display: flex; gap: 8px; margin-top: 14px; }
+.talk-in input { flex: 1; min-width: 0; padding: 11px 16px; border-radius: 999px; border: 1.5px solid rgba(45, 42, 40, .35); background: transparent; color: inherit; font: inherit; }
+.talk-in button[disabled] { opacity: .5; }
 .menu-list { display: grid; gap: 8px; margin: 8px 0 18px; }
 .menu-list button { text-align: left; padding: 11px 16px; border-radius: 14px; background: var(--sand); }
 .menu-list button small { float: right; opacity: .6; }

@@ -2,6 +2,7 @@
 import { THREE, V3, clamp, lerp, damp, dampAng, angDiff, $, $$, esc, store, TOUCH, REDUCED, collide, nearestS, wayP, yawTo, WAY_LEN, ST, GATE_S, P, TRAVEL } from './core.js';
 import { makeWorld } from './world.js';
 import { makeFigure, ROBES, HEADS, EMOTES, CHARACTERS, CHAR_BY } from './avatar.js';
+import { makeVoice, VOICE_NOTE } from './voice.js';
 import { makePeople, openWire } from './people.js';
 import { makeAudio } from './audio.js';
 import CONTENT from './content.js';
@@ -146,6 +147,27 @@ const ACT = {
 };
 // each wanderer carries their card; greet one and they offer its question, or its opening line, in the deck's own words
 const cardQuestion = key => { const a = CONTENT.arch.find(x => x.key === key); if (!a) return null; const m = /[^.?!\n]*\?/.exec(a.gift.join('\n').split('SHADOW')[0]); return { q: m ? m[0].trim() : a.cap, title: a.title }; };
+/* ---------- speaking with a wanderer (only where the page can ask Claude: the preview) ---------- */
+const voice = makeVoice();
+function openTalk(w) {
+  const card = CONTENT.arch.find(x => x.key === w.r.arch); if (!card) return;
+  const turns = []; let busy = false, ctl = null;
+  fig.play('wave'); w.answer = { e: 'wave', t: 0.5 }; w.talking = true;
+  openSheet(`<h2 id="sheetTitle">${esc(card.title)}</h2><div class="sub">${esc(card.cap)}</div>
+    <div class="talk" id="talkLog" aria-live="polite"></div>
+    <form class="talk-in" id="talkForm"><input id="talkIn" maxlength="240" autocomplete="off" placeholder="Ask ${esc(card.title)} something" aria-label="Your question for ${esc(card.title)}"><button class="btn go" id="talkGo">Ask</button></form>
+    <p class="note" style="margin-top:12px;text-align:center">${esc(VOICE_NOTE)}</p>`, { onClose: () => { w.talking = false; if (ctl) ctl.abort(); } });
+  const log = $('#talkLog'), line = (who, text) => { const d = document.createElement('div'); d.className = 'say ' + who; d.textContent = text; log.appendChild(d); log.scrollTop = log.scrollHeight; return d; };
+  line('them', cardQuestion(card.key).q);
+  $('#talkForm').onsubmit = async ev => {
+    ev.preventDefault(); const q = $('#talkIn').value.trim(); if (!q || busy) return;
+    busy = true; $('#talkGo').disabled = true; $('#talkIn').value = ''; line('me', q); const d = line('them', '...'); ctl = new AbortController();
+    try { const a = await voice.ask(card, turns, q, { signal: ctl.signal, onText: t => { if (t) { d.textContent = t; log.scrollTop = log.scrollHeight; } } }); d.textContent = a || 'The wind took my words. Ask me again?'; if (a) turns.push({ who: 'me', text: q }, { who: 'them', text: a }); w.f.play('bow'); }
+    catch (e) { d.textContent = e && e.code === 'rate_limited' ? 'I need a breath. Ask me again in a little while.' : e && e.code === 'not_granted' ? 'I will keep my silence, then. A wave is always welcome.' : 'The wind took my words. Ask me again?'; d.classList.add('quiet'); }
+    busy = false; ctl = null; if ($('#talkGo')) { $('#talkGo').disabled = false; if (!TOUCH) $('#talkIn').focus(); }
+  };
+  if (!TOUCH) $('#talkIn').focus();
+}
 function gesture(e) {
   if (!started) return; fig.play(e); me.e = e; me.et = (me.et + 1) % 1e6; if (e === 'seed') audio.soft(880);
   const w = people.gesture(e), c = w && cardQuestion(w.r.arch); if (c) setTimeout(() => say([c.q], c.title), 1600);
@@ -161,7 +183,7 @@ function findTarget() {
   const consider = (at, r, label, go, pad = 0) => { const dx = at.x - me.pos.x, dz = at.z - me.pos.z, d = Math.hypot(dx, dz); if (d > r) return; const dot = d < 0.9 ? 1 : (dx * fwd.x + dz * fwd.z) / d; if (dot < 0.35) return; const score = d * (1.6 - dot) + pad; if (score < bs) { bs = score; best = { label, go }; } };
   for (const s of world.spots) consider(s.at, s.r, s.label, ACT[s.id]);
   for (const s of world.seats) if (!s.taken && s.place !== 'fire') consider(s.at, 1.9, 'Sit here', () => sitOn(s), 0.4);
-  for (const p of people.all()) consider(p.pos, 4.5, `Wave to ${p.f.look.name || 'a temple builder'}`, () => gesture('wave'), 1.2);
+  for (const p of people.all()) { if (voice.ready() && p.kind === 'wanderer' && p.mode !== 'sit') consider(p.pos, 4.5, `Speak with ${p.f.look.name}`, () => openTalk(p), 1.2); else consider(p.pos, 4.5, `Wave to ${p.f.look.name || 'a temple builder'}`, () => gesture('wave'), 1.2); }
   return best;
 }
 function act() { if (!started || sheetOpen()) return; if (target) target.go(); else if (me.sit) standUp(); }
@@ -297,4 +319,4 @@ function main(now) { const dt = Math.min(0.05, (now - last) / 1000); last = now;
 if (!TEST) requestAnimationFrame(main);
 // for the test suite and for curious hands in the console
 import * as CORE from './core.js'; window.__core = CORE;
-window.__walk = { me, S, world, people, fig, wire, begin, travel, act, gesture, frame: (dt = 1 / 30) => { T += dt; started ? frame(dt, T) : intro(dt, T); }, target: () => target, setTime: m => world.applyTime(m), toggleView };
+window.__walk = { me, S, world, people, fig, wire, voice, begin, travel, act, gesture, frame: (dt = 1 / 30) => { T += dt; started ? frame(dt, T) : intro(dt, T); }, target: () => target, setTime: m => world.applyTime(m), toggleView };
