@@ -276,6 +276,26 @@ h3 { font: 400 19px/1.2 var(--name); letter-spacing: .05em; margin: 0 0 4px; }
 .steps svg { width: 14px; height: 14px; stroke: #fff; fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .steps small { display: block; font-size: 13px; color: var(--ink-3); }
 
+/* a quest ends with its badge (Chris, 19 Dec 2026) */
+.bdg { display: block; flex: none; }
+.bdg.won { filter: drop-shadow(0 3px 10px rgba(216, 25, 127, .22)); }
+.qbadge { display: flex; gap: 14px; align-items: center; margin-top: 12px; padding: 12px; border-radius: 14px; background: var(--paper); border: 1px solid var(--rule); }
+.qbadge b { display: block; font: 400 18px/1.25 var(--name); letter-spacing: .04em; }
+.qbadge p { margin: 2px 0 8px; font-size: 14px; color: var(--ink-2); }
+@media (prefers-reduced-motion: no-preference) { .qbadge.new .bdg { animation: bdgin .9s cubic-bezier(.2, .9, .3, 1.2) both; } }
+@keyframes bdgin { from { transform: scale(.4) rotate(-40deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.mybadges { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin: 0 0 12px; padding: 0; list-style: none; }
+.mybadges li { display: flex; gap: 8px; align-items: center; font-size: 13.5px; color: var(--ink-2); }
+.qpick { margin-top: 12px; }
+.qpick > summary { cursor: pointer; font-size: 14.5px; color: var(--cyan-ink); min-height: 44px; display: flex; align-items: center; }
+.qpick ul { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 8px; }
+.qpick li { display: grid; grid-template-columns: 44px 1fr; gap: 10px; align-items: start; padding: 10px; border: 1px solid var(--rule); border-radius: 12px; background: var(--sheet); }
+.qpick li[aria-current="true"] { border-color: var(--ink-2); }
+.qpick li b { font-weight: 500; }
+.qpick li span { display: block; font-size: 13.5px; color: var(--ink-2); }
+.qpick li small { display: block; font-size: 12.5px; color: var(--ink-3); margin: 2px 0 6px; }
+.qpick li .qnow { display: inline-block; font-size: 12.5px; border-radius: 999px; padding: 3px 10px; border: 1px solid var(--rule); color: var(--ink-2); }
+
 /* what you carry */
 .gifts { margin: 0; display: grid; gap: 12px; }
 .gifts dt { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }
@@ -916,9 +936,9 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
     // one the game has you on; else Send the film
     var rec = LIVE.quests || {}, rk = Object.keys(rec).filter(function (k) { return QUESTS.some(function (x) { return x.id === k; }); })
       .sort(function (a, z) { return String((rec[z] || {}).updatedAt || '').localeCompare(String((rec[a] || {}).updatedAt || '')); });
-    var myQ = me.quests || {}, qid = rk[0] || Object.keys(myQ)[0] || (b.quests && Object.keys(b.quests)[0]) || 'Q-07';
+    var myQ = me.quests || {}, qid = (st.quest && questById(st.quest) ? st.quest : '') || rk[0] || Object.keys(myQ)[0] || (b.quests && Object.keys(b.quests)[0]) || 'Q-07';
     var q = QUESTS.filter(function (x) { return x.id === qid; })[0] || QUESTS[0];
-    var mine = rk.length ? ((rec[q.id] && rec[q.id].steps) || []) : (myQ[q.id] && myQ[q.id].steps) || (b.quests && b.quests[q.id]) || [], seen = cf[q.id] || [];
+    var mine = rk.length || rec[q.id] ? ((rec[q.id] && rec[q.id].steps) || []) : (myQ[q.id] && myQ[q.id].steps) || (b.quests && b.quests[q.id]) || [], seen = cf[q.id] || [];
     var witnessed = Object.keys(cf).some(function (k) { return /^Q-/.test(k) && Array.isArray(cf[k]) && cf[k].some(Boolean); });
     var crewOk = !!(cf.crew && cf.crew === (b.crew || me.crew));
     var apps = t.applications || [], stage = apps.length ? apps[apps.length - 1].stage : null;
@@ -1099,7 +1119,7 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
   // what it helps, what you need and its stage, all from the quest's own words in the Mahalaverse (mahalaverse.js).
   function questKnot() {
     var q = QUESTS.filter(function (x) { return x.id === P.quest.id; })[0] || {}, film = /film/i.test((q.steps || []).join(' ') + ' ' + (q.goal || ''));
-    return '<li class="knot glow" id="questKnot"><b>Your quest: ' + esc(P.quest.name) + '</b><div class="quest"><span class="crew">' + esc(P.quest.crew) + ' · tap a step when it is done; a steward witnesses it</span>'
+    return '<li class="knot glow" id="questKnot"><b>Your quest: ' + esc(P.quest.name) + '</b><div class="quest"><span class="crew">' + esc(P.quest.crew) + ' · tap a step when it is done; the last one brings your badge</span>'
       + (film ? '<div class="qfilm"><button type="button" class="qthumb" id="qFilm" aria-label="Play the film of The Seed here"><img src="seed/img/film_wide.jpg" alt=""><span class="qplay" aria-hidden="true"></span></button>'
         + '<div class="qfilmtext"><b>The Seed, in 60 seconds</b><small>Concept visualisation, rendered from the 3D model.</small><button type="button" class="btn small" id="shareFilm">' + SHARE_ICON + 'Send it to three people</button><p class="said" data-said aria-live="polite"></p></div></div>' : '')
       + '<ul class="steps" id="steps">' + stepsHtml() + '</ul>'
@@ -1108,7 +1128,8 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
         + '<div><dt>What you need</dt><dd>' + (/^none/i.test(q.skills || '') ? 'Nothing special: anyone can do this one.' : 'Some ' + esc(String(q.skills || '').toLowerCase()) + ', or the wish to learn.') + (film ? ' The film is also on <a class="link" href="seed.html">The Seed page</a>.' : '') + '</dd></div>'
         + (WHEN[q.stage] ? '<div><dt>When</dt><dd>' + WHEN[q.stage] + '</dd></div>' : '')
         + '</dl></details>' : '')
-      + (P.live ? '<p class="qsaid said" id="questSaid" aria-live="polite">Each step you tap is kept with your quest.</p>' : '') + '</div></li>';
+      + (P.live ? '<p class="qsaid said" id="questSaid" aria-live="polite">Each step you tap is kept with your quest.</p>' : '')
+      + '<div id="qbadge" aria-live="polite">' + badgeBlock(false) + '</div>' + questPick() + '</div></li>';
   }
 
   // ------------------------------------------------------------------ Mik's review, 26 Nov 2026
@@ -1277,7 +1298,7 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
           path += questKnot();
         }
       });
-      h += fold('path', 'Your quest this season', questSteps() + path + '</ol>', { open: true, sub: 'Your quest: ' + esc(P.quest.name) });
+      h += fold('path', 'Your quest this season', (myBadges() || '<ul class="mybadges" id="myBadges" hidden></ul>') + questSteps() + path + '</ol>', { open: true, sub: 'Your quest: ' + esc(P.quest.name) });
 
       // camp leads and the core team: right after the quest, so it is the first thing they find (Chris, 18 Dec)
       if (canWrite()) h += fold('called', 'The people you nominated', nominees(), { open: true, sub: 'For camp leads' });
@@ -1533,6 +1554,70 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
     return '';
   }
 
+  // ------------------------------------------------------------------ a quest ends with its badge (Chris, 19 Dec 2026)
+  // One badge for each quest, drawn here from the Seed of Life (a ring of circles round a centre) in the three colours,
+  // so no picture has to load. Earned when every step of the quest is done; nothing is counted, ranked or taken away,
+  // and a badge is for what you did, never for how much you gave. The same names go to the Mahalaverse's gifts later.
+  var BADGE = {
+    'Q-07': ['Seed sower', 'For sending the film of The Seed out into the world.', 6, 0],
+    'Q-01': ['Ring of glass', 'For helping a ring of The Seed find its colour.', 12, 1],
+    'Q-02': ['Crown star', 'For cutting and fitting the star of sky at the crown.', 5, 2],
+    'Q-03': ['Golden Seed', 'For setting out the Golden Seed of Life on the desert floor.', 7, 0],
+    'Q-04': ['Lantern keeper', 'For making The Seed glow in the night.', 8, 1],
+    'Q-05': ['Hearth keeper', 'For keeping the build crew fed and watered.', 9, 2],
+    'Q-06': ['First light', 'For the first light box, where the light research begins.', 4, 0]
+  };
+  function badgeSvg(id, won, size) {
+    var b = BADGE[id] || ['', '', 6, 0], n = b[2], hue = HUES[b[3] % 3], z = size || 64, uid = 'bg' + id.replace(/\W/g, '') + (won ? 'w' : 'o') + z, ring = '', i, a;
+    for (i = 0; i < n; i++) { a = (Math.PI * 2 * i) / n - Math.PI / 2; ring += '<circle cx="' + (32 + 11 * Math.cos(a)).toFixed(2) + '" cy="' + (32 + 11 * Math.sin(a)).toFixed(2) + '" r="11"/>'; }
+    return '<svg class="bdg' + (won ? ' won' : '') + '" width="' + z + '" height="' + z + '" viewBox="0 0 64 64" role="img" aria-label="' + esc(b[0]) + (won ? ' badge' : ' badge, not yet earned') + '">'
+      + (won ? '<defs><linearGradient id="' + uid + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + hue[0] + '"/><stop offset="1" stop-color="' + hue[1] + '"/></linearGradient></defs>'
+        + '<circle cx="32" cy="32" r="30" fill="url(#' + uid + ')"/><circle cx="32" cy="32" r="26.5" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width=".8"/>'
+        + '<g fill="none" stroke="#fff" stroke-width="1.5" stroke-opacity=".95">' + ring + '<circle cx="32" cy="32" r="11"/></g><circle cx="32" cy="32" r="2.6" fill="#fff"/>'
+        : '<circle cx="32" cy="32" r="30" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="1.2" stroke-dasharray="3 4"/>'
+        + '<g fill="none" stroke="currentColor" stroke-opacity=".3" stroke-width="1">' + ring + '<circle cx="32" cy="32" r="11"/></g>')
+      + '</svg>';
+  }
+  function allDone(arr, q) { var n = ((q && q.steps) || []).length; if (!n) return false; for (var i = 0; i < n; i++) if (!arr[i]) return false; return true; }
+  function questById(id) { return QUESTS.filter(function (x) { return x.id === id; })[0]; }
+  // the quests whose every step is done: from the one record when signed in, and always the quest on the page
+  function earned() {
+    var got = {}, rec = (P && P.live && LIVE.quests) || {};
+    Object.keys(rec).forEach(function (k) { var q = questById(k); if (q && allDone((rec[k] && rec[k].steps) || [], q)) got[k] = true; });
+    if (P && P.quest && P.quest.id) { if (allDone(steps, questById(P.quest.id))) got[P.quest.id] = true; else delete got[P.quest.id]; }
+    return QUESTS.map(function (q) { return q.id; }).filter(function (k) { return got[k]; });
+  }
+  function badgeBlock(fresh) {
+    var id = P.quest.id, b = BADGE[id];
+    if (!b || !allDone(steps, questById(id))) return '';
+    return '<div class="qbadge' + (fresh ? ' new' : '') + '">' + badgeSvg(id, true, 72) + '<div><b>' + esc(b[0]) + '</b><p>Your badge for this quest. ' + esc(b[1]) + '</p>'
+      + '<button type="button" class="btn small" id="qNext">Choose your next quest</button></div></div>';
+  }
+  function myBadges() {
+    var e = earned(); if (!e.length) return '';
+    return '<ul class="mybadges" id="myBadges" aria-label="Your badges">' + e.map(function (k) { return '<li>' + badgeSvg(k, true, 34) + esc(BADGE[k][0]) + '</li>'; }).join('') + '</ul>';
+  }
+  // every quest of the season, to take up or come back to: until now this page showed one and offered no choice
+  function questPick() {
+    var e = earned();
+    return '<details class="qpick" id="qpick"><summary>All quests this season</summary><ul>' + QUESTS.map(function (q) {
+      var cur = q.id === P.quest.id, won = e.indexOf(q.id) >= 0;
+      return '<li' + (cur ? ' aria-current="true"' : '') + '>' + badgeSvg(q.id, won, 44) + '<div><b>' + esc(q.name) + '</b><span>' + esc(q.goal) + '</span>'
+        + '<small>' + esc(q.crew) + (WHEN[q.stage] ? ' · ' + WHEN[q.stage] : '') + (/^none/i.test(q.skills || '') ? ' Anyone can do this one.' : '') + '</small>'
+        + (cur ? '<span class="qnow">' + (won ? 'Badge earned' : 'Your quest now') + '</span>' : '<button type="button" class="btn small ghost" data-take="' + q.id + '">' + (won ? 'Badge earned · open it again' : 'Take this quest') + '</button>')
+        + '</div></li>';
+    }).join('') + '</ul><p class="said" data-said aria-live="polite"></p></details>';
+  }
+  function takeQuest(id, btn) {
+    if (!questById(id)) return;
+    if (!P.live) { if (btn) { var sd = btn.closest('.qpick').querySelector('[data-said]'); if (sd) sd.textContent = 'On the site this becomes your quest. (Nothing is kept in this example.)'; } return; }
+    if (btn) { btn.disabled = true; btn.textContent = 'Taking it up\u2026'; }
+    var mm = M(), done = function (all) { if (all) LIVE.quests = all; mirrorQuests(); save({ quest: id }); LIVE.P = fromLive(); render(); var k = $('questKnot'); if (k) { scrollTo2(k); } };
+    // a quest already in the record is only chosen again; a new one is taken in the one record first
+    if ((LIVE.quests || {})[id] || !mm || !mm.takeQuest) { done(null); return; }
+    mm.takeQuest(id).then(done, function () { if (btn) { btn.disabled = false; btn.textContent = 'Take this quest'; var sd = btn.closest('.qpick').querySelector('[data-said]'); if (sd) sd.textContent = 'That did not save. Try again in a moment.'; } });
+  }
+
   // A step that happens at build week or on the night cannot be done before then, so it waits, untappable, until its day
   // (quests review, 18 Dec 2026). The days come from the events above, so they follow the calendar.
   var STEP_FROM = { 'Q-01': [null, null, 'ev-burn'], 'Q-03': ['ev-buildweek', 'ev-buildweek', null], 'Q-04': [null, null, 'ev-buildweek'], 'Q-05': [null, null, 'ev-buildweek'] };
@@ -1544,7 +1629,7 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
     return P.quest.steps.map(function (s, i) {
       var w = !steps[i] && stepWaits(i);
       if (w) return '<li><div class="step stepwait"><span class="box"></span><span>' + esc(s[0]) + '<small>Opens with ' + esc(w.id === 'ev-burn' ? 'the burn' : 'build week') + ', ' + fmt(w.date) + '</small></span></div></li>';
-      var st = steps[i], note = st === 'ok' ? 'Witnessed by a steward' : st === 'mine' ? 'You did it · a steward will witness it' : 'Tap when it is done';
+      var st = steps[i], note = st === 'ok' ? 'Done, and seen by the crew' : st === 'mine' ? 'Done' : 'Tap when it is done';
       return '<li><button type="button" data-step="' + i + '" data-s="' + st + '" aria-pressed="' + (st ? 'true' : 'false') + '"' + (st === 'ok' ? ' aria-disabled="true"' : '') + '><span class="box">' + (st ? TICK : '') + '</span><span>' + esc(s[0]) + '<small>' + note + '</small></span></button></li>';
     }).join('');
   }
@@ -1649,12 +1734,18 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
     if (t.dataset.yes) { yes(t.dataset.yes, t); return; }
     if (t.id === 'notNow') { var alt = upcoming().filter(function (x) { return x.set && x.kind === 'talk'; })[0]; t.closest('.letter').querySelector('p').textContent = 'Of course. Here is a gentler door: ' + alt.title + ', ' + fmt(alt.date) + ', online, an hour, from your couch. We won\u2019t ask about the other one again this month.'; t.remove(); var y = document.querySelector('#letter [data-yes]'); y.dataset.yes = alt.id; y.textContent = 'I\u2019ll listen in'; return; }
     if (t.matches('[data-open-door]')) { var dr = $('door'); dr.open = true; scrollTo2(dr); dr.querySelector('summary').focus({ preventScroll: true }); return; }
+    if (t.dataset.take) { takeQuest(t.dataset.take, t); return; }
+    if (t.id === 'qNext') { var qp = $('qpick'); if (qp) { qp.open = true; scrollTo2(qp); qp.querySelector('summary').focus({ preventScroll: true }); } return; }
     if (t.dataset.step != null) {
       var k = +t.dataset.step; if (steps[k] === 'ok') return;
+      var wasDone = allDone(steps, questById(P.quest.id));
       var was = steps[k]; steps[k] = was === 'mine' ? '' : 'mine'; $('steps').innerHTML = stepsHtml(); var nb = document.querySelector('[data-step="' + k + '"]'); if (nb) nb.focus();
+      var redraw = function (fresh) { var qb = $('qbadge'), mb = $('myBadges'), pk = $('qpick'); if (qb) qb.innerHTML = badgeBlock(fresh); if (mb) mb.outerHTML = myBadges() || '<ul class="mybadges" id="myBadges" hidden></ul>'; if (pk) { var op = pk.open; pk.outerHTML = questPick(); $('qpick').open = op; } };
+      if (allDone(steps, questById(P.quest.id)) !== wasDone) redraw(!wasDone);
       // one record for Your Mahala, the Mahalaverse and Basecamp (F-065)
       if (P.live && M() && M().markStep) M().markStep(P.quest.id, k, steps[k] === 'mine').then(function (all) { LIVE.quests = all; mirrorQuests(); }, function () {
         steps[k] = was; $('steps').innerHTML = stepsHtml(); var qs = $('questSaid'); if (qs) qs.textContent = 'That did not save. Try again in a moment.';
+        redraw(false);
       });
       return;
     }
