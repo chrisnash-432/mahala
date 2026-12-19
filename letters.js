@@ -50,6 +50,7 @@
   function b64u(buf) { var s = '', b = new Uint8Array(buf); for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
 
   // ---------------------------------------------------------------- the letter, as build_letters.py's page()
+  function answer(L, a) { return HOME + 'letter/a/?' + new URLSearchParams({ r: L.ref, a: a, by: L.by }).toString(); }   // the letter's two other endings
   function cta(L) { return HOME + '?' + new URLSearchParams({ ref: L.ref, by: L.by }).toString(); }
   function letterHtml(L) {
     var mine = paras(L.words), seen = L.signs.length ? '\n    <p class="label">What ' + esc(L.by) + ' sees in you</p>\n    <ul class="signs">' + L.signs.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ul>' : '';
@@ -68,7 +69,7 @@
       + '<meta name="description" content="A sealed letter from Mahala, for ' + first + '.">\n'
       + '<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n'
       + '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Jost:wght@300;400;500&family=Marcellus&family=Pinyon+Script&display=swap">\n'
-      + '<link rel="stylesheet" href="../assets/invite.css">\n<style>html{background:#15110e}html.ld body{visibility:hidden}.letter-paper .their{font-style:italic}</style>\n'
+      + '<link rel="stylesheet" href="../assets/invite.css">\n<style>html{background:#15110e}html.ld body{visibility:hidden}.letter-paper .their{font-style:italic}.letter-foot .answers{font:400 14px/1.5 Jost,system-ui,sans-serif;letter-spacing:.04em;margin-top:2px}.letter-foot .answers a{color:inherit;text-underline-offset:4px}</style>\n'
       + '<script>document.documentElement.classList.add("ld");setTimeout(function(){document.documentElement.classList.remove("ld")},4000)<\/script>\n</head>\n'
       + '<body data-to="' + first + '" data-key="' + L.ref + '">\n'
       + '<div class="scene" id="scene"><picture><source media="(max-aspect-ratio: 3/4)" srcset="../assets/dawn-tall.jpg"><img src="../assets/dawn-wide.jpg" alt="" decoding="async"></picture></div>\n'
@@ -81,6 +82,8 @@
       + middle + '\n    <p class="seed">You are a seed of hope.</p>\n    <p class="sign-off">With love,</p>\n    <p class="signature">Mahala</p>\n'
       + '    <footer class="letter-foot">\n      <p>Your invitation to the camp, and everything about The Seed, is waiting for you here.</p>\n'
       + '      <a class="primary" href="' + esc(cta(L)) + '">Answer the call <svg viewBox="0 0 16 10" aria-hidden="true"><path d="M0 5H15M11 1L15 5L11 9"/></svg></a>\n'
+      // the letter answers back (front end audit, move 4): two quiet endings beside the call, each one tap, no account
+      + '      <p class="answers"><a href="' + esc(answer(L, 'word')) + '">Send ' + esc(L.by) + ' a word</a><span aria-hidden="true"> \u00b7 </span><a href="' + esc(answer(L, 'no')) + '">Not this season</a></p>\n'
       + '    </footer>\n  </article>\n</main>\n<noscript><p>Your letter needs JavaScript to open.</p></noscript>\n'
       + '<script>document.documentElement.classList.remove("ld")<\/script>\n<script src="../assets/invite.js"><\/script>\n</body>\n</html>\n';
   }
