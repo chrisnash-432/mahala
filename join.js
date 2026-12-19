@@ -1,8 +1,8 @@
 // Join the camp: the application, in five steps, on the camp page, for people holding an invitation letter. The answers go
 // to the camp's Google Sheet (its Applications tab) through site.js; signed in, they also join the person's thread.
 // The last step is the first payment (Chris's review, 8 Nov 2026, F-046 to F-058): by bank transfer (the camp's details
-// come from the member database, only for invited people and applicants, never from this public repo) or by card on
-// BackaBuddy, then a picture of the proof, or a rough date for paying later. Prices come from FEE below and site.js.
+// come from the member database, only for invited people and applicants, never from this public repo), or by card on
+// request (never into The Seed's BackaBuddy campaign: Chris, 19 Dec 2026), then a picture of the proof, or a rough date for paying later. Prices come from FEE below and site.js.
 (function () {
   var SITE = window.MAHALA_SITE || {};
   var $ = function (id) { return document.getElementById(id); };
@@ -84,7 +84,7 @@
   }
   function proofBox() {
     if (!PAY.signedIn) return '<p class="note">Send a screenshot of your payment to love@wearemahala.com, with your name.</p>';
-    return '<div class="field"><span class="flabel">Your proof of payment</span><p class="hint">A screenshot of the transfer or the BackaBuddy receipt. Only the stewards see it.</p>' +
+    return '<div class="field"><span class="flabel">Your proof of payment</span><p class="hint">A screenshot of the transfer or your receipt. Only the stewards see it.</p>' +
       (A.proof ? '<div class="proof-ok"><img src="' + esc(A.proofUrl) + '" alt="Your proof of payment"><span>Uploaded.</span></div>' : '') +
       '<label class="upload"><input type="file" id="jProof" accept="image/*"><span>' + (PAY.uploading ? 'Uploading' : A.proof ? 'Choose another picture' : 'Choose a picture') + '</span></label>' +
       '<p class="msg" id="jProofMsg" role="status">' + esc(PAY.msg) + '</p></div>';
@@ -143,8 +143,9 @@
         '<p class="centre small">' + (A.payIn > 1 ? 'The first of ' + A.payIn + ' payments. ' : '') + 'It confirms your spot.</p>' : '<p class="centre small">Your first payment, as you chose in your application, confirms your spot.</p>') +
         '<div class="ways">' +
         '<section class="way"><h3>By bank transfer</h3>' + bank() + '</section>' +
-        '<section class="way"><h3>By card, on BackaBuddy</h3><p>Pay into The Seed\'s campaign, and write your name in the message so we can match it.</p>' +
-        '<a class="secondary" href="' + esc(SITE.donateUrl || 'https://www.backabuddy.co.za/campaign/the-seed') + '" target="_blank" rel="noopener" data-count="Donate" data-count-where="camp payment">Open BackaBuddy</a></section>' +
+        // Camp fees stay out of The Seed's BackaBuddy campaign, which funds The Seed only (Chris, 19 Dec 2026)
+        '<section class="way"><h3>By card, or from abroad</h3><p>Write to us and we will send you a way to pay that suits where you are.</p>' +
+        '<a class="secondary" href="mailto:love@wearemahala.com?subject=' + encodeURIComponent('Paying my camp contribution by card') + '" data-count="Ask for a card route" data-count-where="camp payment">Write to us</a></section>' +
         '</div>' +
         '<fieldset class="field"><legend class="flabel">When will you pay?</legend>' + chips('when', [['now', 'I\'ll make my first payment now'], ['later', 'I\'ll make it later']], A.when, false) + '</fieldset>' +
         (A.when === 'now' ? proofBox() : '') +
