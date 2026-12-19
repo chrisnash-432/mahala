@@ -152,6 +152,7 @@ h1 { font: 400 clamp(38px, 7vw, 56px)/1.02 var(--name); letter-spacing: .04em; m
 
 /* your next step on the 2027 path */
 .nextstep { margin-bottom: 14px; }
+.nextone { margin: 18px 0 6px; }
 .pathsteps { list-style: none; margin: 10px 0 6px; padding: 0; counter-reset: ps; }
 .pathsteps li { counter-increment: ps; position: relative; padding: 6px 0 6px 30px; opacity: .65; }
 .pathsteps li::before { content: counter(ps); position: absolute; left: 0; top: 6px; width: 20px; height: 20px; border-radius: 50%; border: 1px solid currentColor; font-size: 12px; display: grid; place-items: center; }
@@ -1209,6 +1210,8 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
   // Who the member space is for: invited to camp 2027 (an invitee needs no application), a place in the camp, or a
   // designation (core team, camp lead, crew lead, steward). Applicants see their three steps on their profile until a
   // camp lead has welcomed them. In the examples (accounts off) everyone sees it.
+  // signed in, known to the tribe, not (yet) in the camp: the first quests and the open gatherings are theirs too
+  function tribeQuests() { return !!(P.live && !canSpace()); }
   function canSpace() {
     if (!P.live) return true;
     return P.tier === 'invited' || P.tier === 'camp' || !!(P.journey && P.journey.roles && P.journey.roles.length) || P.door === 'lead' || P.door === 'core';
@@ -1351,12 +1354,22 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
       h += fold('story', 'Your story', (P.live ? soul() + known() : '') + mala(), { open: true, sub: P.live ? 'Only you see it' : '' });
       h += fold('carry', 'What you told us here', '<p class="lede">Kept safe, so no door asks twice.</p><dl class="gifts">' + P.gifts.map(function (g) { return '<div><dt>' + esc(g[0]) + '</dt><dd>' + esc(g[1]) + ' <small>· from ' + esc(g[2]) + '</small></dd></div>'; }).join('') + '</dl>'
         + '<p><button type="button" class="link" data-choices>Change these, or who sees each one</button></p>', { open: true });
+      // the tribe's first quests and the open gatherings, on their own profile (Chris, 18 Dec 2026: quests open to the
+      // tribe for first steps and open gatherings). Build days and the crews' quests stay with the camp.
+      if (tribeQuests()) {
+        h += fold('path', 'Your first quest', (myBadges() || '<ul class="mybadges" id="myBadges" hidden></ul>')
+          + '<p class="lede">You do not need to be in the camp to help The Seed rise. Start here; each quest ends with its badge.</p><ol class="thread">' + questKnot() + '</ol>', { open: true, sub: 'Open to everyone in the tribe' });
+        var open3 = upcoming().filter(function (e) { return e.kind !== 'burn' && e.kind !== 'build'; }).slice(0, 3);
+        if (open3.length) h += fold('now', 'Gatherings ahead', '<p class="lede">Talks and evenings together, open to the whole tribe. Say yes and the rest comes closer to the day.</p><div class="tickets">' + open3.map(ticket).join('') + '</div>'
+          + '<p class="season-link"><a class="link" href="tribe.html#events">The whole season, to the burn</a></p>', { open: true });
+      }
       if (canSpace()) h += '<div class="portal"><p><b>The member space</b>Your quest, the gatherings, The Seed and the camp members’ group, the same for every member.</p><a class="btn" href="#space">Access the member space</a></div>';
       h += '<p style="margin-top:28px"><button type="button" class="link" data-choices>Your choices: who sees what, what we keep, and leaving</button></p>';
     } else {
       var hats = P.journey && P.journey.roles ? P.journey.roles.map(function (r) { return esc(r.label); }).join(', ') : '';
       if (hats) h += '<p class="designation"><span>Your designation</span>' + hats + '</p>';
       if (!stepsDone()) h += hero();
+      h += nextOne();
 
       // your quest this season, the standard steps every member goes through (F-153)
       var path = '<p class="lede">Where your thread runs this season, newest first. Something missing? <button type="button" class="link" data-tell="Your quest this season">Tell the stewards</button>.</p><ol class="thread">';
@@ -1595,6 +1608,30 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
       + '</div></div>';
   }
 
+  // One next step, at the top of the member space (quests review, slice 4): the single thing that moves you on now,
+  // chosen in this order: the camp's own steps, a gathering that has its date, the plan for a yes, the next step of
+  // your quest, your next quest, your soul family. Nothing is counted; when there is nothing to do, there is no card.
+  function nextOne() {
+    if (!P.live) return '';
+    var st = {}; ((P.J && P.J.steps) || []).forEach(function (x) { st[x.key] = x.state; });
+    var has = P.J && P.J.steps && P.J.steps.length, c = null, btn = function (to, label) { return '<a class="btn" href="#' + to + '" data-goto="' + to + '">' + esc(label) + '</a>'; };
+    var up = upcoming().filter(function (e) { return e.kind !== 'burn' && e.set; });
+    var ask = up.filter(function (e) { return !P.yes[e.id]; })[0];
+    var plan = up.filter(function (e) { var g = GOING.on && GOING.mine[e.id]; return g && !g.how && g.came == null; })[0];
+    var qi = -1; P.quest.steps.forEach(function (x, i) { if (qi < 0 && !steps[i] && !stepWaits(i)) qi = i; });
+    var won = allDone(steps, questById(P.quest.id)), called = (NOMS.list && NOMS.list.length) || NOMS.count || 0;
+    if (has && st.apply !== 'done') c = [P.tier === 'invited' ? 'Accept your invitation' : 'Send your camp application', 'It opens the way to everything else here.', '<a class="btn" href="camp.html?inv=account#join">' + (P.tier === 'invited' ? 'Open your invitation' : 'Open your application') + '</a>'];
+    else if (has && st.call !== 'done') c = ['Book your welcome call', 'A short hello with a camp lead, so we know each other before the desert.', '<a class="btn" href="' + esc(CALL_URL) + '" target="_blank" rel="noopener">Book a time</a>'];
+    else if (has && st.contribution !== 'done') c = ['Your share in the common costs', 'The last of the camp\u2019s own steps.', '<a class="btn" href="camp.html#pay">See how it works</a>'];
+    else if (ask) c = ['Say yes to ' + ask.title, fmt(ask.date) + (ask.where ? ', ' + ask.where : '') + '.', btn('t-' + ask.id, 'Open it')];
+    else if (plan) c = ['Add your plan for ' + plan.title, 'How you are getting there, and who you bring. It helps the hosts.', btn('t-' + plan.id, 'Add your plan')];
+    else if (qi >= 0) c = ['Your quest: ' + P.quest.steps[qi][0], P.quest.name + ', with the ' + P.quest.crew + '.', btn('questKnot', 'Go to your quest')];
+    else if (won) c = ['Choose your next quest', 'You earned the ' + ((BADGE[P.quest.id] || [''])[0]) + ' badge. Another quest is waiting.', btn('qpick', 'See the quests')];
+    else if (!called && (canWrite() || NOMINATE_URL)) c = ['Invite one of your soul family', 'Someone you would love to build with.', btn(canWrite() ? 'called' : 'nominate', canWrite() ? 'Write an invitation' : 'Nominate someone')];
+    if (!c) return '';
+    return '<div class="letter nextone" id="nextOne"><span class="from">Next for you</span><p><b>' + esc(c[0]) + '.</b> ' + esc(c[1]) + '</p><div class="row">' + c[2] + '</div></div>';
+  }
+
   function letter() {
     if (P.next === 'event') {
       var e = upcoming().filter(function (x) { return x.set && x.kind !== 'burn' && !P.yes[x.id]; })[0];
@@ -1680,7 +1717,9 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
     return '<div class="qbadge' + (fresh ? ' new' : '') + '">' + badgeSvg(id, true, 72) + '<div><b>' + esc(b[0]) + '</b><p>Your badge for this quest. ' + esc(b[1]) + '</p>'
       + '<button type="button" class="btn small" id="qNext">Choose your next quest</button></div></div>';
   }
+  function nextRedraw() { var n1 = $('nextOne'); if (n1) { var t1 = document.createElement('div'); t1.innerHTML = nextOne(); if (t1.firstChild) n1.replaceWith(t1.firstChild); else n1.remove(); } }
   function badgesRedraw() {
+    nextRedraw();
     var mb = $('myBadges'), pk = $('qpick');
     if (mb) mb.outerHTML = myBadges() || '<ul class="mybadges" id="myBadges" hidden></ul>';
     if (pk) { var op = pk.open; pk.outerHTML = questPick(); $('qpick').open = op; }
@@ -1692,13 +1731,15 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
   // every quest of the season, to take up or come back to: until now this page showed one and offered no choice
   function questPick() {
     var e = earned();
-    return '<details class="qpick" id="qpick"><summary>All quests this season</summary><ul>' + QUESTS.map(function (q) {
+    var tq = tribeQuests(), list = tq ? QUESTS.filter(function (q) { return /^none/i.test(q.skills || '') || q.id === P.quest.id; }) : QUESTS;
+    return '<details class="qpick" id="qpick"><summary>' + (tq ? 'The quests open to you now' : 'All quests this season') + '</summary><ul>' + list.map(function (q) {
       var cur = q.id === P.quest.id, won = e.indexOf(q.id) >= 0;
       return '<li' + (cur ? ' aria-current="true"' : '') + '>' + badgeSvg(q.id, won, 44) + '<div><b>' + esc(q.name) + '</b><span>' + esc(q.goal) + '</span>'
         + '<small>' + esc(q.crew) + (WHEN[q.stage] ? ' · ' + WHEN[q.stage] : '') + (/^none/i.test(q.skills || '') ? ' Anyone can do this one.' : '') + '</small>'
         + (cur ? '<span class="qnow">' + (won ? 'Badge earned' : 'Your quest now') + '</span>' : '<button type="button" class="btn small ghost" data-take="' + q.id + '">' + (won ? 'Badge earned · open it again' : 'Take this quest') + '</button>')
         + '</div></li>';
     }).join('') + '</ul><p class="said" data-said aria-live="polite"></p>'
+      + (tq ? '<p class="fine">The crews\u2019 quests (glass, frame, light, kitchen) open when you join the camp.</p>' : '')
       + '<h4 class="actsh">Badges for showing up</h4><ul id="actBadges">' + (function () { var a = acts(); return ACT_IDS.map(function (k) {
         var won = a.indexOf(k) >= 0, b = BADGE[k];
         return '<li>' + badgeSvg(k, won, 44) + '<div><b>' + esc(b[0]) + '</b><span>' + esc(won ? b[1] : b[4]) + '</span>' + (won ? '<span class="qnow">Badge earned</span>' : '') + '</div></li>';
@@ -1838,7 +1879,7 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
     if (t.dataset.step != null) {
       var k = +t.dataset.step; if (steps[k] === 'ok') return;
       var wasDone = allDone(steps, questById(P.quest.id));
-      var was = steps[k]; steps[k] = was === 'mine' ? '' : 'mine'; $('steps').innerHTML = stepsHtml(); var nb = document.querySelector('[data-step="' + k + '"]'); if (nb) nb.focus();
+      var was = steps[k]; steps[k] = was === 'mine' ? '' : 'mine'; $('steps').innerHTML = stepsHtml(); var nb = document.querySelector('[data-step="' + k + '"]'); if (nb) nb.focus(); nextRedraw();
       var redraw = function (fresh) { var qb = $('qbadge'), mb = $('myBadges'), pk = $('qpick'); if (qb) qb.innerHTML = badgeBlock(fresh); if (mb) mb.outerHTML = myBadges() || '<ul class="mybadges" id="myBadges" hidden></ul>'; if (pk) { var op = pk.open; pk.outerHTML = questPick(); $('qpick').open = op; } };
       if (allDone(steps, questById(P.quest.id)) !== wasDone) redraw(!wasDone);
       // one record for Your Mahala, the Mahalaverse and Basecamp (F-065)
@@ -1886,6 +1927,7 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
         var t2 = $('t-' + id); if (t2) { var o2 = t2.classList.contains('open'); t2.outerHTML = ticket(e); t2 = $('t-' + id); if (o2) { t2.classList.add('open'); t2.querySelector('.tbody').inert = false; t2.querySelector('.head').setAttribute('aria-expanded', 'true'); } }
       }, function () { toastSay('That did not reach the hosts. Try again in a moment.'); });
     }
+    nextRedraw();
     var tk = $('t-' + id), was = tk && tk.classList.contains('open');
     if (tk) { tk.outerHTML = ticket(e); tk = $('t-' + id); if (next || was) { tk.classList.add('open'); tk.querySelector('.tbody').inert = false; tk.querySelector('.head').setAttribute('aria-expanded', 'true'); } }
     if (btn && btn.hasAttribute('data-from-letter')) { btn.setAttribute('aria-pressed', String(!!next)); btn.textContent = next ? 'See you there, ' + P.playa : 'I\u2019ll come'; say(btn, next ? (GOING.on ? 'You\u2019re on the hosts\u2019 list. The details are open below.' : 'It\u2019s kept on your page. The details are open below.') : ''); if (next && tk) scrollTo2(tk); }
