@@ -81,7 +81,7 @@ function eventsFeed_() {
 function doPost(e) {
   var p = {};
   try { p = JSON.parse(e.postData.contents); } catch (err) { p = {}; }
-  var out = (p && p.type === 'tribe') ? submitTribe_(p) : (p && p.type === 'application') ? submitApplication_(p) : (p && p.type === 'waitlist') ? submitWaitlist_(p) : (p && p.type === 'invite') ? submitInvite_(p) : (p && p.type === 'letterAnswer') ? letterAnswer_(p) : (p && p.type === 'events') ? eventsDesk_(p) : { ok: false };
+  var out = (p && p.type === 'tribe') ? submitTribe_(p) : (p && p.type === 'application') ? submitApplication_(p) : (p && p.type === 'waitlist') ? submitWaitlist_(p) : (p && p.type === 'invite') ? submitInvite_(p) : (p && p.type === 'events') ? eventsDesk_(p) : { ok: false };
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
 }
 
@@ -629,7 +629,7 @@ function letterFeed_(ref) {
 
 /* ---------------------------------------------------------------- the letter answers back (front end audit, move 4)
    A letter written on the site ends with three doors: Answer the call (the camp page), Send <writer> a word, and
-   Not this season. The last two open wearemahala.com/letter/a/, which posts { type: 'letterAnswer', ref, answer, word }
+   Not this season. The last two open wearemahala.com/letter/a/, which posts { type: 'invite', answer, ref, word }
    here. No account is asked: the letter's ref, which only its link carries, is the key.
    - "Not this season" is written into the Invitations tab's Reply column, so the hourly push moves the person to Not
      this year on the 2027 path and nobody chases them; the writer gets one short note.
@@ -736,6 +736,9 @@ function letterWriter_(token) {
 }
 
 function submitInvite_(p) {
+  // an answer to a letter comes through the same door as the letter itself (type 'invite', with answer set), so the
+  // one routing line in doPost stays as it is for the other pull requests that change it
+  if (p && p.answer) return letterAnswer_(p);
   var str = function (v, n) { return String(v === undefined || v === null ? '' : v).replace(/[\r\n\t]+/g, ' ').trim().slice(0, n); };
   var dear = str(p.dear, 40), name = str(p.name, 80) || dear, by = str(p.by, 60), email = str(p.email, 120).toLowerCase();
   var ref = str(p.ref, 12), ct = String(p.ct || ''), link = str(p.link, 400), mode = p.mode === 'send' ? 'send' : 'share';

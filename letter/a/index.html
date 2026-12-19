@@ -94,7 +94,7 @@ textarea:focus-visible, .btn:focus-visible, a:focus-visible { outline: 2px solid
   }
   function done(h, p) { $('no').hidden = true; $('word').hidden = true; $('doneH').textContent = h; $('doneP').textContent = p; $('done').hidden = false; $('doneH').setAttribute('tabindex', '-1'); $('doneH').focus(); }
   $('noBtn').addEventListener('click', function () {
-    send({ type: 'letterAnswer', ref: ref, answer: 'no' }, $('noBtn'), $('noSay')).then(function (ok) {
+    send({ type: 'invite', ref: ref, answer: 'no' }, $('noBtn'), $('noSay')).then(function (ok) {
       if (ok) done('Thank you for telling us', 'The door stays open. When a season calls you, you know where the fire is.');
     });
   });
@@ -104,7 +104,7 @@ textarea:focus-visible, .btn:focus-visible, a:focus-visible { outline: 2px solid
     e.preventDefault();
     var word = w.value.trim();
     if (!word) { $('wordSay').textContent = WHY.incomplete; w.focus(); return; }
-    send({ type: 'letterAnswer', ref: ref, answer: 'word', word: word }, $('wordBtn'), $('wordSay')).then(function (ok) {
+    send({ type: 'invite', ref: ref, answer: 'word', word: word }, $('wordBtn'), $('wordSay')).then(function (ok) {
       if (ok) done('Your word is on its way', (by || 'The one who wrote to you') + ' will read it soon. Your invitation waits for you in your letter.');
     });
   });

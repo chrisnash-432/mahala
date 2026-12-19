@@ -14,6 +14,8 @@
   var SITE = window.MAHALA_SITE || {};
   var HOME = 'https://wearemahala.com/';
   var OPEN = HOME + 'letter/o/';
+  // the letter's two other endings (front end audit, move 4): a word for the writer, or not this season
+  function answer(L, a) { return HOME + 'letter/a/?' + new URLSearchParams({ r: L.ref, a: a, by: L.by }).toString(); }
 
   // Words and cards as in build_letters.py (Meredith chose the nearest cards for the four archetypes, 27 Oct 2026)
   var ARCH = {
@@ -50,7 +52,6 @@
   function b64u(buf) { var s = '', b = new Uint8Array(buf); for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
 
   // ---------------------------------------------------------------- the letter, as build_letters.py's page()
-  function answer(L, a) { return HOME + 'letter/a/?' + new URLSearchParams({ r: L.ref, a: a, by: L.by }).toString(); }   // the letter's two other endings
   function cta(L) { return HOME + '?' + new URLSearchParams({ ref: L.ref, by: L.by }).toString(); }
   function letterHtml(L) {
     var mine = paras(L.words), seen = L.signs.length ? '\n    <p class="label">What ' + esc(L.by) + ' sees in you</p>\n    <ul class="signs">' + L.signs.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ul>' : '';
