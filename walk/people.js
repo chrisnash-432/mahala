@@ -44,7 +44,7 @@ export function makePeople(world, me) {
       if (st[0] === 'walk') {
         if (w.talking) w.hold = 1.5;                                             // someone is speaking with them: they stay and face you
         if (w.hold > 0) { w.hold -= dt; f.speed = 0; w.yaw = dampAng(w.yaw, yawTo(w.pos, me.pos), 5, dt); }
-        else { tmp.copy(st[1]).sub(w.pos); tmp.y = 0; const d = tmp.length(); if (d < 0.35) { next(w); } else { const sp = 1.25 * f.move.pace; tmp.multiplyScalar(1 / d); w.pos.addScaledVector(tmp, Math.min(d, sp * dt)); collide(w.pos, 0.3); w.yaw = dampAng(w.yaw, Math.atan2(tmp.x, tmp.z), 6, dt); f.speed = sp; f.anim = 'walk'; } }
+        else { tmp.copy(st[1]).sub(w.pos); tmp.y = 0; const d = tmp.length(); if (d < 0.35) { next(w); } else { const sp = 1.25 * f.move.pace; tmp.multiplyScalar(1 / d); w.pos.addScaledVector(tmp, Math.min(d, sp * dt)); /* they step around you, never through you */ if (dMe < 1 && dMe > 0.01) { const k = (1 - dMe) / dMe; w.pos.x += (w.pos.x - me.pos.x) * k; w.pos.z += (w.pos.z - me.pos.z) * k; } collide(w.pos, 0.3); w.yaw = dampAng(w.yaw, Math.atan2(tmp.x, tmp.z), 6, dt); f.speed = sp; f.anim = 'walk'; } }
       } else if (st[0] === 'sit') { const s = takeSeat(st[1], w); if (!s) { next(w); return; } w.seat = s; w.pos.set(s.at.x, 0, s.at.z); w.yaw = yawTo(s.at, s.face); w.mode = 'sit'; w.wait = st[2]; f.anim = 'sit'; f.speed = 0; }
       else if (st[0] === 'emote') { f.play(st[1]); w.mode = 'wait'; w.wait = 4.6; f.speed = 0; f.anim = 'idle'; }
       else { w.mode = 'wait'; w.wait = st[1]; f.speed = 0; f.anim = 'idle'; w.work = st[0] === 'work'; }

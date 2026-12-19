@@ -35,5 +35,6 @@ export function makeAudio() {
   A.bowl = () => { if (!A.ready) return; const now = ctx.currentTime; [[136.1, 0.22, 9], [272.6, 0.13, 7.5], [408.9, 0.07, 6], [137.4, 0.12, 9], [545, 0.035, 4.5], [818, 0.02, 3]].forEach(([f, v, d], i) => tone(f, now + i * 0.004, d, v, 'sine', (i % 3 - 1) * 0.4)); };
   A.soft = (f = 660) => { if (!A.ready) return; const now = ctx.currentTime; tone(f, now, 0.7, 0.08); tone(f * 1.5, now + 0.09, 0.9, 0.05); };
   A.shimmer = () => { if (!A.ready) return; const now = ctx.currentTime; [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => tone(f, now + i * 0.09, 1.4, 0.07, 'sine', (i - 2) * 0.3)); };
+  A.drum = (f = 80) => { if (!A.ready) return; const now = ctx.currentTime; tone(f, now, 0.38, 0.32); tone(f * 1.5, now, 0.1, 0.12, 'triangle'); tone(f * 0.5, now, 0.5, 0.18); };
   return A;
 }

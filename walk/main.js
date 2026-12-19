@@ -138,7 +138,29 @@ function raiseFrame(fromPeer) {
   y.raised++; S.frames = y.raised; save(); audio.chime(y.raised % 7);
   if (!fromPeer) { fig.play('seed'); shout('raise'); toast(y.raised >= y.frames.length ? 'The last frame is up. Many hands, one ring.' : `Frame ${y.raised} of ${y.frames.length} is standing. Many hands.`); if (y.raised >= y.frames.length) audio.shimmer(); }
 }
+/* ---------- things to play: bells, drums, the copper forms. Whoever is here with you hears them too ---------- */
+const playS = { bells: [], bellT: 0, beats: [], pods: new Set() };
+function ringBell(i, fromPeer) {
+  const b = world.play.bells[i]; b.swing = 1; b.t = 0; audio.chime([0, 2, 4][i]); if (fromPeer) return; fig.play('wave'); shout('bell' + i);
+  const now = performance.now(); if (now - playS.bellT > 8000) playS.bells = []; playS.bellT = now; playS.bells.push(i);
+  if (playS.bells.slice(-3).join('') === '012') { playS.bells = []; hum(); shout('hum'); toast('Low, middle, high. The Lotus Mahal hums.', 4); }
+  else if (!S.seen.bell) { S.seen.bell = 1; save(); toast('Three bells hang here. Try them from low to high.', 4.5); }
+}
+function hum() { world.play.hum = 1; setTimeout(() => audio.shimmer(), 450); }
+function hitDrum(i, fromPeer) {
+  world.play.drums[i].hit = 1; audio.drum([82, 62, 110][i]); if (fromPeer) return; shout('drum' + i);
+  const now = performance.now(); playS.beats = playS.beats.filter(t => now - t < 4000); playS.beats.push(now);
+  if (playS.beats.length === 5) { people.gesture('dance'); toast('The camp finds your rhythm.', 3.5); }
+}
+function touchPod(i, fromPeer) {
+  world.play.pods[i].lit = 1; audio.chime(i + 1); if (fromPeer) return; fig.play('bow'); shout('pod' + i); playS.pods.add(i);
+  if (playS.pods.size === 6) { playS.pods.clear(); setTimeout(() => soundSeed(), 900); toast('All six forms are sounding. The Seed answers.', 5); }
+  else if (!S.seen.pod) { S.seen.pod = 1; save(); toast('One of six. Each copper form holds a note.', 4.5); }
+}
+const PLAY = { bell: ringBell, drum: hitDrum, pod: touchPod };
 const ACT = {
+  bell0: () => ringBell(0), bell1: () => ringBell(1), bell2: () => ringBell(2), drum0: () => hitDrum(0), drum1: () => hitDrum(1), drum2: () => hitDrum(2),
+  pod0: () => touchPod(0), pod1: () => touchPod(1), pod2: () => touchPod(2), pod3: () => touchPod(3), pod4: () => touchPod(4), pod5: () => touchPod(5),
   book: () => { audio.soft(520); showBook(); },
   fire: () => { if (me.sit && me.sit.place === 'fire') return feedFire(); const s = freeSeat('fire'); if (sitOn(s)) { const piece = CONTENT.fireside[(S.fireN = (S.fireN || 0) + 1) % CONTENT.fireside.length]; say(piece.stanzas.map(st => st.join('\n')), `${piece.title}${piece.when ? ' · ' + piece.when : ''}`); save(); } else toast('Every seat by the fire is taken. Stand a while.'); },
   deck: () => (S.card && !S.seen.redraw ? (S.seen.redraw = 1, showCard(S.card)) : drawCard()),
@@ -217,7 +239,7 @@ $('#soundBtn').setAttribute('aria-pressed', S.sound);
 
 /* ---------- company on the wire ---------- */
 let siteCfg = null;
-const wire = openWire(m => { if (m && m.ev && m.id !== me.id) { if (m.ev === 'bowl') soundSeed(true); else if (m.ev === 'fire') feedFire(true); else if (m.ev === 'raise') raiseFrame(true); return; } people.hear(m); }, { live: Q.get('live') === '1', site: (window.MAHALA_SITE || {}).members });
+const wire = openWire(m => { if (m && m.ev && m.id !== me.id) { if (m.ev === 'bowl') soundSeed(true); else if (m.ev === 'fire') feedFire(true); else if (m.ev === 'raise') raiseFrame(true); else if (m.ev === 'hum') hum(); else { const k = /^(bell|drum|pod)([0-5])$/.exec(String(m.ev)); if (k && world.play[k[1] + 's'][+k[2]]) PLAY[k[1]](+k[2], true); } return; } people.hear(m); }, { live: Q.get('live') === '1', site: (window.MAHALA_SITE || {}).members });
 const shout = ev => wire.send({ id: me.id, ev, x: 0, z: 0 });
 let sendT = 0;
 const tell = () => wire.send({ id: me.id, x: +me.pos.x.toFixed(2), z: +me.pos.z.toFixed(2), y: +fig.root.position.y.toFixed(2), yaw: +me.yaw.toFixed(2), sit: !!me.sit, look: { arch: S.look.arch, robe: S.look.robe, head: S.look.head, name: S.look.name }, e: me.e, et: me.et });

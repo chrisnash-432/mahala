@@ -353,7 +353,24 @@ export function makeWorld(canvas, opt = {}) {
   applyTime(W.clock);
 
   const tmp = V3();
+  /* ---------- things to play: the three bells of the Lotus Mahal, the drums under the shade sail, the copper forms around The Seed ---------- */
+  const play = { bells: [], drums: [], pods: [], hum: 0 };
+  { const c = P.mahal, bellG = new THREE.CylinderGeometry(0.045, 0.13, 0.2, 16, 1, true), bm = std(0xe6bb45, { metalness: 0.3, roughness: 0.4, side: THREE.DoubleSide, emissive: 0x6b4a10, emissiveIntensity: 0.5 });
+    for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2 + 0.5, at = V3(c.x + Math.cos(a) * 1.3, 0, c.z + Math.sin(a) * 1.3), g = new THREE.Group(), sc = 1.3 - i * 0.24; g.position.set(at.x, 4.25, at.z);
+      const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 2.5, 4).translate(0, -1.25, 0), M.pole), bell = new THREE.Mesh(bellG, bm), clap = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6), bm);
+      bell.position.y = -2.58; bell.scale.setScalar(sc); clap.position.y = -2.58 - 0.1 * sc; g.add(cord, bell, clap); scene.add(g);
+      play.bells.push({ g, swing: 0, t: 0 }); spot('bell' + i, at.clone().setY(1.6), 1.15, ['Ring the low bell', 'Ring the middle bell', 'Ring the high bell'][i]); } }
+  { const s = P.sail, sry = Math.atan2(-wayT(ST.sail).z, wayT(ST.sail).x), sb = B.at(s.x, s.z, sry), skin = std(0xf3e6cc, { roughness: 0.7 });
+    [[-0.62, 0.1, 0.24, 0.5], [0, 0.45, 0.29, 0.42], [0.62, 0.1, 0.2, 0.58]].forEach(([x, z, rad, h], i) => { const at = sb.world(x, 0, z), g = new THREE.Group(); g.position.set(at.x, 0, at.z);
+      const shell = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad * 0.78, h, 20).translate(0, h / 2, 0), M.pineDark), top = new THREE.Mesh(new THREE.CylinderGeometry(rad * 1.04, rad * 1.04, 0.035, 20).translate(0, h, 0), skin); shell.castShadow = top.castShadow = true; g.add(shell, top); scene.add(g); solid(at.x, at.z, rad);
+      play.drums.push({ g, hit: 0 }); spot('drum' + i, V3(at.x, h, at.z), 1.25, ['Play the low drum', 'Play the wide drum', 'Play the tall drum'][i]); }); }
+  [[9.802, -5.659], [0, -11.319], [0, 11.319], [-9.802, 5.659], [-9.802, -5.659], [9.802, 5.659]].forEach(([x, z], i) => { const gl = glow(V3(x, 1.1, z), 0xffb070, 3.4, 0); gl.userData.free = true; play.pods.push({ gl, lit: 0 }); spot('pod' + i, V3(x, 0.8, z), 2.7, 'Touch the copper form'); });
+
   function update(dt, t, at) {
+    for (const b of play.bells) { b.swing = Math.max(0, b.swing - dt * 0.3); b.t += dt; b.g.rotation.z = Math.sin(b.t * 3.4) * 0.13 * b.swing; b.g.rotation.x = Math.cos(b.t * 2.9) * 0.04 * b.swing; }
+    for (const d of play.drums) { d.hit = Math.max(0, d.hit - dt * 5); d.g.scale.y = 1 - 0.07 * d.hit; }
+    for (const p of play.pods) { p.lit = Math.max(0, p.lit - dt * 0.3); p.gl.material.opacity = p.lit * 0.8; p.gl.visible = p.lit > 0.01; }
+    play.hum = Math.max(0, play.hum - dt * 0.12); M.lotus.emissiveIntensity = 0.5 * W.night + play.hum * (0.55 + 0.2 * Math.sin(t * 6));
     skyU.uT.value = t;
     // the shadow box and the sky follow the walker
     sun.target.position.set(at.x, 0, at.z); sun.position.copy(sun.target.position).addScaledVector(W.lightDir, 120);
@@ -379,5 +396,5 @@ export function makeWorld(canvas, opt = {}) {
   function resize() { const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 78 : 68; camera.updateProjectionMatrix(); }
   addEventListener('resize', resize); resize();
 
-  return { renderer, scene, camera, W, applyTime, update, resize, spots, seats, gates, fire, seed, yard, mahal, glow, glowTex, std, M, LOW };
+  return { renderer, scene, camera, W, applyTime, update, resize, spots, seats, gates, fire, seed, yard, mahal, play, glow, glowTex, std, M, LOW };
 }
