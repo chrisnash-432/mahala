@@ -248,6 +248,21 @@ h3 { font: 400 19px/1.2 var(--name); letter-spacing: .05em; margin: 0 0 4px; }
 .choice input:focus-visible + label { outline: 2px solid var(--cyan-ink); outline-offset: 2px; }
 .ask textarea { font: inherit; font-size: 15px; border: 1px solid var(--rule-2); border-radius: 10px; padding: 8px 10px; background: #fff; color: var(--ink); width: 100%; }
 .only { font-size: 13px; color: var(--ink-3); }
+/* a yes with a plan, and the hosts' roll call (quests review, slice 2, 19 Dec 2026) */
+.plan { display: grid; gap: 8px; margin: 10px 0 4px; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 12px; background: var(--paper); }
+.plan label { display: grid; gap: 4px; font-size: 13.5px; color: var(--ink-2); }
+.plan input, .plan select { font: inherit; padding: 8px 10px; border: 1px solid var(--rule); border-radius: 8px; background: #fff; min-height: 44px; max-width: 100%; }
+.came { font-size: 14px; color: var(--ok); margin: 8px 0 0; }
+.rolls { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.rolls > li { border: 1px solid var(--rule); border-radius: 12px; background: var(--sheet); padding: 10px 12px; }
+.rolls b { font-weight: 500; }
+.rolls small { display: block; font-size: 13px; color: var(--ink-3); margin: 2px 0 8px; }
+.rollp { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.rollp li { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; justify-content: space-between; padding: 6px 0; border-top: 1px solid var(--rule); }
+.rollp li span { font-size: 14.5px; }
+.rollp li span small { display: block; margin: 0; }
+.rollp .btn[aria-pressed="true"] { background: var(--ok); border-color: var(--ok); color: #fff; }
+.rollp .btn.no[aria-pressed="true"] { background: var(--ink-3); border-color: var(--ink-3); }
 .season-link { margin-top: 12px; }
 
 /* your path: one thread */
@@ -821,7 +836,8 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
       + (e.bring ? '<dt>Bring</dt><dd>' + esc(e.bring) + '</dd>' : '')
       + (e.forWho ? '<dt>Who it is for</dt><dd>' + esc(e.forWho) + '</dd>' : '') + '</dl>'
       + '<div class="row">' + yesBtn + cal + '</div>'
-      + (burn ? '' : '<p class="only">Only the hosts see how many are coming, never your name.</p>')
+      + (burn || st !== 'yes' ? '' : planHtml(e))
+      + (burn ? '' : '<p class="only">' + (GOING.on ? 'When you say yes, the hosts of this gathering see your name on their list, so they can welcome you and know who came. Nobody else does.' : 'Your yes is kept on your own page.') + '</p>')
       + '<p class="said" data-said></p></div></div></div></div>';
   }
 
@@ -858,6 +874,61 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
       return ref.set(next).then(function () { LIVE.builder = next; });
     }).catch(function () { /* tried again on the next tap or visit */ });
   }
+  // ------------------------------------------------------------------ a yes with a plan, and the roll call (slice 2)
+  // "I'll come" was kept only on your own page: no host saw a count and nobody knew who came. With event_going in the
+  // member database (Mahala OS migration 20261219000100) a yes is one row the hosts can count, with how you get there
+  // and how many you bring; after the gathering a host ticks who came. Until the database has it, GOING.on stays
+  // false and everything works as before, kept on your own page.
+  var GOING = { on: false, mine: {}, counts: null, rolls: {}, open: '' };
+  function goingTake(list) { GOING.mine = {}; (list || []).forEach(function (g) { GOING.mine[g.event] = g; }); }
+  function planHtml(e) {
+    var g = GOING.mine[e.id]; if (!GOING.on || !g) return '';
+    if (g.came === true) return '<p class="came">You were there. Thank you for coming.</p>';
+    var opts = ''; for (var i = 0; i < 5; i++) opts += '<option value="' + i + '"' + (Math.min(g.bringing || 0, 4) === i ? ' selected' : '') + '>' + (i === 0 ? 'Just me' : i === 4 ? 'Four or more' : i === 1 ? 'One more' : i === 2 ? 'Two more' : 'Three more') + '</option>';
+    return '<div class="plan"><label for="how-' + e.id + '">How are you getting there? (optional)<input type="text" id="how-' + e.id + '" maxlength="120" value="' + esc(g.how || '') + '" placeholder="Driving from town, lift with a friend\u2026" autocomplete="off"></label>'
+      + '<label for="with-' + e.id + '">Bringing anyone?<select id="with-' + e.id + '">' + opts + '</select></label>'
+      + '<div class="row"><button type="button" class="btn small ghost" data-plan="' + e.id + '">Keep my plan</button></div></div>';
+  }
+  function keepPlan(id, btn) {
+    var how = $('how-' + id), w = $('with-' + id); if (!GOING.on || !M()) return;
+    btn.disabled = true;
+    M().rpc('event_going_set', { p_event: id, p_on: true, p_how: how ? how.value : '', p_bringing: w ? +w.value : 0 }).then(function (r) { goingTake(r && r.mine); say(btn, 'Kept. Having a plan is half of getting there.'); }, function () { say(btn, 'That did not save. Try again in a moment.'); })
+      .then(function () { btn.disabled = false; });
+  }
+  // for the hosts (the core team and camp leads): who said yes, and after the gathering, who came
+  function rollEvents() {
+    var from = new Date(TODAY.getTime() - 21 * 864e5);
+    return EVENTS.events.filter(function (e) { return e.kind !== 'burn' && e.set && d(e.end || e.date) >= from; }).slice(0, 8);
+  }
+  function rollBody() {
+    if (!GOING.on) return '<p class="lede">This list switches on with the next update to the member database.</p>';
+    var evs = rollEvents(); if (!evs.length) return '<p class="lede">No gatherings with a set date just now.</p>';
+    return '<ul class="rolls">' + evs.map(function (e) {
+      var c = (GOING.counts || {})[e.id] || { yes: 0, 'with': 0, came: 0 }, open = GOING.open === e.id, roll = GOING.rolls[e.id];
+      return '<li><b>' + esc(e.title) + '</b><small>' + when(e) + ' · ' + c.yes + ' said yes' + (c['with'] ? ', bringing ' + c['with'] + ' more' : '') + (c.came ? ' · ' + c.came + ' came' : '') + '</small>'
+        + '<button type="button" class="btn small ghost" data-roll="' + e.id + '" aria-expanded="' + (open ? 'true' : 'false') + '">' + (open ? 'Close the roll call' : 'Open the roll call') + '</button>'
+        + (open ? (roll ? (roll.length ? '<ul class="rollp">' + roll.map(function (p) {
+          return '<li><span>' + esc(p.name || 'Someone') + (p.bringing ? ' +' + p.bringing : '') + (p.how ? '<small>' + esc(p.how) + '</small>' : '') + '</span>'
+            + '<span class="row"><button type="button" class="btn small ghost" data-came="1" data-ev="' + e.id + '" data-who="' + esc(p.id) + '" aria-pressed="' + (p.came === true ? 'true' : 'false') + '">Came</button>'
+            + '<button type="button" class="btn small ghost no" data-came="0" data-ev="' + e.id + '" data-who="' + esc(p.id) + '" aria-pressed="' + (p.came === false ? 'true' : 'false') + '">Not there</button></span></li>';
+        }).join('') + '</ul>' : '<p class="only">Nobody has said yes on the site yet.</p>') : '<p class="only">Opening\u2026</p>') : '') + '</li>';
+    }).join('') + '</ul><p class="said" data-said aria-live="polite"></p>';
+  }
+  function rollDraw() { var el = $('rollList'); if (el) el.innerHTML = rollBody(); }
+  function loadRoll() {
+    if (!P || !P.live || !canWrite() || !GOING.on || !M()) return;
+    M().rpc('event_going_counts').then(function (c) { GOING.counts = c || {}; rollDraw(); }, function () { });
+  }
+  function openRoll(id) {
+    GOING.open = GOING.open === id ? '' : id; rollDraw(); if (!GOING.open) return;
+    M().rpc('event_roll', { p_event: id }).then(function (r) { GOING.rolls[id] = (r && r.people) || []; rollDraw(); }, function () { GOING.rolls[id] = []; rollDraw(); });
+  }
+  function markCame(ev, who, came, btn) {
+    var cur = (GOING.rolls[ev] || []).filter(function (p) { return p.id === who; })[0]; if (!cur) return;
+    var next = cur.came === came ? null : came;   // tapping the same answer again clears it
+    M().rpc('event_roll_mark', { p_event: ev, p_person: who, p_came: next }).then(function (r) { GOING.rolls[ev] = (r && r.people) || []; rollDraw(); loadRoll(); }, function () { say(btn, 'That did not save. Try again in a moment.'); });
+  }
+
   function toastSay(t) { var s = document.querySelector('.said'); if (s) s.textContent = t; }
   function cardKey(a) { if (!a) return null; var k = String(a).toLowerCase().replace(/^arch_/, '').replace(/^the\s+/, '').replace(/[^a-z]/g, ''); return DECK.some(function (c) { return c.k === k; }) ? k : null; }
 
@@ -874,19 +945,20 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
     mm.ready.then(function (info) {
       if (!info || !info.signedIn) { LIVE.out = true; LIVE.ended = !!(info && info.ended); signedOut(); return; }
       LIVE.uid = info.uid;
-      return Promise.all([mm.rpc('my_thread'), window.claude && window.claude.use ? window.claude.use('db') : null, mm.quests ? mm.quests().catch(function () { return {}; }) : {}]).then(function (r) {
-        LIVE.thread = r[0]; LIVE.db = r[1]; LIVE.info = info; LIVE.quests = r[2] || {};
+      return Promise.all([mm.rpc('my_thread'), window.claude && window.claude.use ? window.claude.use('db') : null, mm.quests ? mm.quests().catch(function () { return {}; }) : {}, mm.rpc('my_event_going').then(function (l) { return Array.isArray(l) ? l : null; }, function () { return null; })]).then(function (r) {
+        LIVE.thread = r[0]; LIVE.db = r[1]; LIVE.info = info; LIVE.quests = r[2] || {}; GOING.on = !!r[3]; goingTake(r[3]);
         return Promise.all([getDoc('data/users/' + LIVE.uid + '/yourmahala'), getDoc('builders/' + LIVE.uid), getDoc('data/users/' + LIVE.uid + '/me'), getDoc('confirm/' + LIVE.uid),
           LIVE.db ? LIVE.db.collection('signups/' + LIVE.uid + '/tellus').get().then(function (q) { return q.docs.map(function (d) { return d.data(); }); }, function () { return []; }) : []]);
       }).then(function (d) {
-        LIVE.store = d[0] || {}; LIVE.builder = d[1] || {}; LIVE.me = d[2] || {}; LIVE.confirm = d[3] || {}; LIVE.tell = d[4] || [];
+        LIVE.store = d[0] || {}; if (GOING.on) { var st0 = {}, y0 = {}; Object.keys(LIVE.store).forEach(function (k) { st0[k] = LIVE.store[k]; }); Object.keys(st0.yes || {}).forEach(function (k) { y0[k] = st0.yes[k]; }); Object.keys(GOING.mine).forEach(function (k) { y0[k] = 'yes'; }); st0.yes = y0; LIVE.store = st0; } LIVE.builder = d[1] || {}; LIVE.me = d[2] || {}; LIVE.confirm = d[3] || {}; LIVE.tell = d[4] || [];
         LIVE.on = true; LIVE.P = fromLive();
         carryQuests();
         mirrorQuests();
         render();
         picture();
       });
-    }).catch(function () {
+    }).catch(function (e) {
+      if (window.console) console.error(e);
       $('page').innerHTML = '<section class="movement" style="text-align:center"><h2>Your page could not be reached</h2><p class="lede" style="margin:8px auto">The member database did not answer. Try again in a little while.</p><p><a class="btn" href="me.html">Try again</a></p></section>';
     });
   }
@@ -1283,6 +1355,8 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
       if (canWrite()) h += fold('called', 'The people you nominated', nominees(), { open: true, sub: 'For camp leads' });
       // camp leads and the core team: the events calendar, kept here and written to the leads' sheet (Chris, 18 Dec 2026)
       if (canWrite()) h += fold('evdesk', 'The events calendar', '<div id="evDesk"></div>', { sub: 'For camp leads: add and change events' });
+      // who is coming, and after the gathering who came (quests review, slice 2): the hosts' roll call
+      if (canWrite()) h += fold('roll', 'Who is coming', '<p class="lede">Everyone who said yes on the site, with how they are getting there. After the gathering, tick who came: it takes a minute, and it is how their badge finds them.</p><div id="rollList">' + rollBody() + '</div>', { sub: 'For camp leads: the roll call' });
       // nominate a camp member for 2027: one link (F-152); leads and the core team write the invitation themselves
       if (canWrite()) h += '<section class="nominate" id="nominate"><h2>Invite someone to camp 2027</h2><p class="lede">Write them a letter in your own words. Mahala seals it in the same envelope as every invitation, and you choose how it reaches them: from the camp inbox, as your own email, or on WhatsApp.</p>'
         + '<label class="vh" for="nomDear">Their name</label><div class="row nomrow"><input type="text" id="nomDear" maxlength="40" placeholder="The name they go by" autocomplete="off"><button type="button" class="btn" data-write-letter>' + PEN + 'Write their invitation</button></div>'
@@ -1312,7 +1386,7 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
     }
 
     $('page').innerHTML = h;
-    renderChoices(); loadGroup(); if (space) loadNominees();
+    renderChoices(); loadGroup(); if (space) { loadNominees(); loadRoll(); }
     if (space && canWrite() && window.MahalaEventsDesk) window.MahalaEventsDesk.mount($('evDesk'));
     $('tellWhere').innerHTML = ['Your welcome and picture', 'The invitation', 'Your story', 'What you told us here', 'Your quest this season', 'Gatherings ahead', 'Growing The Seed', 'The people you nominated', 'Nominate a camp member', 'The camp members\u2019 WhatsApp group', 'Your choices'].concat(P.door === 'lead' ? ['The people you called in'] : P.door === 'core' ? ['Holding the whole'] : []).concat(['Something else']).map(function (x) { return '<option>' + x + '</option>'; }).join('');
     $('yours').innerHTML = P.live ? (LIVE.tell.length ? LIVE.tell.slice().sort(function (a, b) { return (b.at || 0) - (a.at || 0); }).map(function (x) { return '<li>' + esc(x.text || '') + '<small>' + esc(x.reply || 'Heard. The stewards answer within a week.') + '</small></li>'; }).join('') : '<li>Nothing yet.<small>What you send shows here, with what happened to it.</small></li>')
@@ -1647,6 +1721,9 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
     if (t.id === 'keepDrawn') { P.beads.push(['given', 'A message kept: ' + drawn.t + '.']); var bs = document.querySelector('.beads'); bs.insertAdjacentHTML('beforeend', '<button type="button" class="bead" style="background:var(--magenta)" data-bead="' + (P.beads.length - 1) + '" aria-expanded="false" aria-label="A bead for something kept"></button>'); $('beadsay').textContent = 'Kept. A bead joins your string, and the message lives in your thread.'; t.disabled = true; return; }
     if (t.dataset.t) { var tk = $('t-' + t.dataset.t), o = !tk.classList.contains('open'); tk.classList.toggle('open', o); tk.querySelector('.tbody').inert = !o; t.setAttribute('aria-expanded', String(o)); return; }
     if (t.dataset.yes) { yes(t.dataset.yes, t); return; }
+    if (t.dataset.plan) { keepPlan(t.dataset.plan, t); return; }
+    if (t.dataset.roll) { openRoll(t.dataset.roll); return; }
+    if (t.dataset.came != null && t.dataset.who) { markCame(t.dataset.ev, t.dataset.who, t.dataset.came === '1', t); return; }
     if (t.id === 'notNow') { var alt = upcoming().filter(function (x) { return x.set && x.kind === 'talk'; })[0]; t.closest('.letter').querySelector('p').textContent = 'Of course. Here is a gentler door: ' + alt.title + ', ' + fmt(alt.date) + ', online, an hour, from your couch. We won\u2019t ask about the other one again this month.'; t.remove(); var y = document.querySelector('#letter [data-yes]'); y.dataset.yes = alt.id; y.textContent = 'I\u2019ll listen in'; return; }
     if (t.matches('[data-open-door]')) { var dr = $('door'); dr.open = true; scrollTo2(dr); dr.querySelector('summary').focus({ preventScroll: true }); return; }
     if (t.dataset.step != null) {
@@ -1688,10 +1765,18 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
     var cur = P.yes[id], next = cur ? '' : (e.set ? 'yes' : 'hold');
     if (next) P.yes[id] = next; else delete P.yes[id];
     if (P.live) save({ yes: P.yes });
+    // the hosts' count: a yes to a gathering with a set date is one row in the member database
+    if (P.live && GOING.on && M() && (next === 'yes' || cur === 'yes')) {
+      if (next === 'yes') GOING.mine[id] = GOING.mine[id] || { event: id, how: '', bringing: 0, came: null }; else if (!(GOING.mine[id] && GOING.mine[id].came === true)) delete GOING.mine[id];
+      M().rpc('event_going_set', { p_event: id, p_on: next === 'yes' }).then(function (r) {
+        goingTake(r && r.mine); if (GOING.mine[id] && !P.yes[id]) { P.yes[id] = 'yes'; save({ yes: P.yes }); }
+        var t2 = $('t-' + id); if (t2) { var o2 = t2.classList.contains('open'); t2.outerHTML = ticket(e); t2 = $('t-' + id); if (o2) { t2.classList.add('open'); t2.querySelector('.tbody').inert = false; t2.querySelector('.head').setAttribute('aria-expanded', 'true'); } }
+      }, function () { toastSay('That did not reach the hosts. Try again in a moment.'); });
+    }
     var tk = $('t-' + id), was = tk && tk.classList.contains('open');
     if (tk) { tk.outerHTML = ticket(e); tk = $('t-' + id); if (next || was) { tk.classList.add('open'); tk.querySelector('.tbody').inert = false; tk.querySelector('.head').setAttribute('aria-expanded', 'true'); } }
-    if (btn && btn.hasAttribute('data-from-letter')) { btn.setAttribute('aria-pressed', String(!!next)); btn.textContent = next ? 'See you there, ' + P.playa : 'I\u2019ll come'; say(btn, next ? 'It\u2019s kept on your page. The details are open below.' : ''); if (next && tk) scrollTo2(tk); }
-    else { var b2 = tk && tk.querySelector('[data-yes]'); if (b2) b2.focus(); if (tk) say(tk.querySelector('[data-said]'), next === 'yes' ? 'Going. It is kept on your page, and only you see it.' : next === 'hold' ? 'Held for you. We\u2019ll tell you when the date is set.' : 'Taken back. Nothing else changes.'); }
+    if (btn && btn.hasAttribute('data-from-letter')) { btn.setAttribute('aria-pressed', String(!!next)); btn.textContent = next ? 'See you there, ' + P.playa : 'I\u2019ll come'; say(btn, next ? (GOING.on ? 'You\u2019re on the hosts\u2019 list. The details are open below.' : 'It\u2019s kept on your page. The details are open below.') : ''); if (next && tk) scrollTo2(tk); }
+    else { var b2 = tk && tk.querySelector('[data-yes]'); if (b2) b2.focus(); if (tk) say(tk.querySelector('[data-said]'), next === 'yes' ? (GOING.on ? 'Going. You\u2019re on the hosts\u2019 list. Add your plan below if you like.' : 'Going. It is kept on your page, and only you see it.') : next === 'hold' ? 'Held for you. We\u2019ll tell you when the date is set.' : 'Taken back. Nothing else changes.'); }
   }
 
   // draw a message: once each new moon, and once after each gathering you come to
