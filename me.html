@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,400&family=Jost:wght@300;400;500&family=Marcellus&display=swap">
 <script src="site.js?v=12"></script>
 <script src="assets/shim/claude-shim.js?v=22"></script>
+<script src="shell.js?v=1" defer></script>
 <style>
 /* Your Mahala, prototype 2 (4 Nov 2026). One page about you, the same on the site and in the Mahalaverse.
    The people here are made up; nothing is read from or saved to the member database.
@@ -152,6 +153,41 @@ h1 { font: 400 clamp(38px, 7vw, 56px)/1.02 var(--name); letter-spacing: .04em; m
 
 /* your next step on the 2027 path */
 .nextstep { margin-bottom: 14px; }
+.nextone { margin: 18px 0 6px; }
+/* Now: the one next thing, first on the page (front end audit, move 2) */
+.nowcard { position: relative; overflow: hidden; margin: 0 0 30px; padding: clamp(20px, 3.6vw, 34px); border-radius: 26px; color: var(--warm);
+  background: radial-gradient(120% 140% at 100% 0%, #4a3550 0%, #2f2630 46%, #2A221C 100%); }
+.nowcard::after { content: ""; position: absolute; right: -70px; top: -90px; width: 260px; height: 260px; border-radius: 50%; border: 1px solid rgba(244, 239, 230, .16); box-shadow: 0 0 0 34px rgba(244, 239, 230, .04), 0 0 0 78px rgba(244, 239, 230, .03); pointer-events: none; }
+.nowcard .from { font: italic 400 20px/1 var(--verse); color: rgba(244, 239, 230, .82); }
+.nowcard h2 { font: 400 clamp(25px, 4.6vw, 38px)/1.12 var(--name); letter-spacing: .02em; margin: 10px 0 8px; max-width: 22ch; text-wrap: balance; }
+.nowcard p { margin: 0 0 18px; font-size: 16.5px; max-width: 52ch; color: rgba(244, 239, 230, .88); }
+.nowcard .row { position: relative; z-index: 1; }
+.nowcard .btn { background: var(--warm); color: var(--ink); border-color: var(--warm); min-height: 48px; padding: 11px 24px; }
+.nowcard .btn.ghost { background: transparent; color: var(--warm); border-color: rgba(244, 239, 230, .45); }
+.nowcard.rest { background: var(--sheet); color: var(--ink); border: 1px solid var(--rule); }
+.nowcard.rest .from { color: var(--ink-3); } .nowcard.rest p { color: var(--ink-2); }
+.nowcard.rest::after { border-color: var(--rule); box-shadow: none; }
+.nowcard.rest .btn.ghost { color: var(--ink); border-color: var(--rule); }
+.mebar { display: none; }
+@media (max-width: 640px) {
+  .mebar { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; background: rgba(247, 242, 234, .96); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    border-top: 1px solid var(--rule); padding: 6px max(8px, env(safe-area-inset-left, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-right, 0px)); }
+  .mebar a { display: grid; justify-items: center; gap: 3px; padding: 7px 2px 5px; min-height: 48px; border-radius: 14px; color: var(--ink-3); text-decoration: none; font: 500 11px/1.1 var(--text); letter-spacing: .1em; text-transform: uppercase; }
+  .mebar svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .mebar a[aria-current="page"] { color: var(--ink); }
+  .mebar a[aria-current="page"] span { border-bottom: 2px solid var(--magenta); padding-bottom: 2px; }
+  nav.mesw { display: none; }
+  .wrap { padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px)); }
+  /* a compact row for who you are, so Now sits on the first screen */
+  main .welcome { flex-direction: row; text-align: left; align-items: center; gap: 16px; margin: 0 0 18px; }
+  main .welcome .sigilwrap { width: 76px; }
+  main .welcome .wpic { width: 96px; }
+  main .welcome .portrait, main .welcome .portrait img { width: 84px; height: 84px; }
+  main .welcome .portrait { margin: 0 auto; }
+  main .welcome h1 { font-size: clamp(30px, 9vw, 40px); }
+  main .welcome .hello { font-size: 17px; }
+  main .welcome .sleeps { margin-top: 4px; font-size: 13px; }
+}
 .pathsteps { list-style: none; margin: 10px 0 6px; padding: 0; counter-reset: ps; }
 .pathsteps li { counter-increment: ps; position: relative; padding: 6px 0 6px 30px; opacity: .65; }
 .pathsteps li::before { content: counter(ps); position: absolute; left: 0; top: 6px; width: 20px; height: 20px; border-radius: 50%; border: 1px solid currentColor; font-size: 12px; display: grid; place-items: center; }
@@ -248,6 +284,21 @@ h3 { font: 400 19px/1.2 var(--name); letter-spacing: .05em; margin: 0 0 4px; }
 .choice input:focus-visible + label { outline: 2px solid var(--cyan-ink); outline-offset: 2px; }
 .ask textarea { font: inherit; font-size: 15px; border: 1px solid var(--rule-2); border-radius: 10px; padding: 8px 10px; background: #fff; color: var(--ink); width: 100%; }
 .only { font-size: 13px; color: var(--ink-3); }
+/* a yes with a plan, and the hosts' roll call (quests review, slice 2, 19 Dec 2026) */
+.plan { display: grid; gap: 8px; margin: 10px 0 4px; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 12px; background: var(--paper); }
+.plan label { display: grid; gap: 4px; font-size: 13.5px; color: var(--ink-2); }
+.plan input, .plan select { font: inherit; padding: 8px 10px; border: 1px solid var(--rule); border-radius: 8px; background: #fff; min-height: 44px; max-width: 100%; }
+.came { font-size: 14px; color: var(--ok); margin: 8px 0 0; }
+.rolls { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.rolls > li { border: 1px solid var(--rule); border-radius: 12px; background: var(--sheet); padding: 10px 12px; }
+.rolls b { font-weight: 500; }
+.rolls small { display: block; font-size: 13px; color: var(--ink-3); margin: 2px 0 8px; }
+.rollp { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.rollp li { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; justify-content: space-between; padding: 6px 0; border-top: 1px solid var(--rule); }
+.rollp li span { font-size: 14.5px; }
+.rollp li span small { display: block; margin: 0; }
+.rollp .btn[aria-pressed="true"] { background: var(--ok); border-color: var(--ok); color: #fff; }
+.rollp .btn.no[aria-pressed="true"] { background: var(--ink-3); border-color: var(--ink-3); }
 .season-link { margin-top: 12px; }
 
 /* your path: one thread */
@@ -268,12 +319,34 @@ h3 { font: 400 19px/1.2 var(--name); letter-spacing: .05em; margin: 0 0 4px; }
 .steps button, .steps .step { width: 100%; display: flex; gap: 10px; align-items: flex-start; text-align: left; background: none; border: 0; padding: 6px 4px; border-radius: 8px; cursor: pointer; min-height: 44px; }
 .steps button:hover { background: var(--paper); }
 .steps .step { cursor: default; }
+.steps .stepwait .box { border-style: dashed; opacity: .55; }
 .steps .box { flex: none; width: 24px; height: 24px; border-radius: 7px; border: 1.5px solid var(--ink-2); display: grid; place-items: center; font-size: 12px; margin-top: 1px; }
 .steps [data-s="mine"] .box { background: var(--cyan-ink); border-color: var(--cyan-ink); color: #fff; }
 .steps [data-s="ok"] .box { background: var(--ok); border-color: var(--ok); color: #fff; }
 .steps [data-s="ok"] { cursor: default; }
 .steps svg { width: 14px; height: 14px; stroke: #fff; fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .steps small { display: block; font-size: 13px; color: var(--ink-3); }
+
+/* a quest ends with its badge (Chris, 19 Dec 2026) */
+.bdg { display: block; flex: none; }
+.bdg.won { filter: drop-shadow(0 3px 10px rgba(216, 25, 127, .22)); }
+.qbadge { display: flex; gap: 14px; align-items: center; margin-top: 12px; padding: 12px; border-radius: 14px; background: var(--paper); border: 1px solid var(--rule); }
+.qbadge b { display: block; font: 400 18px/1.25 var(--name); letter-spacing: .04em; }
+.qbadge p { margin: 2px 0 8px; font-size: 14px; color: var(--ink-2); }
+@media (prefers-reduced-motion: no-preference) { .qbadge.new .bdg { animation: bdgin .9s cubic-bezier(.2, .9, .3, 1.2) both; } }
+@keyframes bdgin { from { transform: scale(.4) rotate(-40deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.mybadges { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin: 0 0 12px; padding: 0; list-style: none; }
+.mybadges li { display: flex; gap: 8px; align-items: center; font-size: 13.5px; color: var(--ink-2); }
+.qpick { margin-top: 12px; }
+.qpick .actsh { margin: 16px 0 6px; font: inherit; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
+.qpick > summary { cursor: pointer; font-size: 14.5px; color: var(--cyan-ink); min-height: 44px; display: flex; align-items: center; }
+.qpick ul { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 8px; }
+.qpick li { display: grid; grid-template-columns: 44px 1fr; gap: 10px; align-items: start; padding: 10px; border: 1px solid var(--rule); border-radius: 12px; background: var(--sheet); }
+.qpick li[aria-current="true"] { border-color: var(--ink-2); }
+.qpick li b { font-weight: 500; }
+.qpick li span { display: block; font-size: 13.5px; color: var(--ink-2); }
+.qpick li small { display: block; font-size: 12.5px; color: var(--ink-3); margin: 2px 0 6px; }
+.qpick li .qnow { display: inline-block; font-size: 12.5px; border-radius: 999px; padding: 3px 10px; border: 1px solid var(--rule); color: var(--ink-2); }
 
 /* what you carry */
 .gifts { margin: 0; display: grid; gap: 12px; }
@@ -316,6 +389,16 @@ h3 { font: 400 19px/1.2 var(--name); letter-spacing: .05em; margin: 0 0 4px; }
 .noms .ndots i { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid var(--rule-2); }
 .noms .ndots i.on { background: conic-gradient(var(--yellow) 0 33%, var(--cyan) 0 66%, var(--magenta) 0); border-color: transparent; }
 .noms .nom.off { opacity: .6; }
+/* Your circle (19 Dec 2026): each person a card; the ones a word would help stand first */
+.noms { gap: 8px; }
+.noms .nom { border: 1px solid var(--rule); border-radius: 16px; padding: 14px 16px; background: var(--sheet); }
+.noms .nom.word { border-color: var(--rule-2); box-shadow: inset 3px 0 0 var(--yellow); }
+.noms .nom.off { background: transparent; }
+.noms .nhelp { grid-column: 1 / -1; font: italic 400 16.5px/1.4 var(--verse); color: var(--ink); }
+.noms .nact { grid-column: 1 / -1; margin-top: 4px; }
+.noms .ngroup { margin: 12px 2px 2px; font-size: 12.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); }
+.noms .ngroup:first-child { margin-top: 2px; }
+.noms .ngroup span { letter-spacing: 0; margin-left: 4px; }
 .nfacts { margin: 0 0 2px; font-size: 15px; } .nkey { margin: 0; font-size: 13px; color: var(--ink-3); }
 .nomrow { align-items: center; justify-content: center; }
 .nomrow input { font: inherit; font-size: 16px; border: 1px solid var(--rule-2); border-radius: 999px; padding: 10px 16px; background: var(--sheet); color: var(--ink); min-height: 44px; min-width: 0; flex: 1 1 200px; max-width: 280px; }
@@ -820,7 +903,8 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
       + (e.bring ? '<dt>Bring</dt><dd>' + esc(e.bring) + '</dd>' : '')
       + (e.forWho ? '<dt>Who it is for</dt><dd>' + esc(e.forWho) + '</dd>' : '') + '</dl>'
       + '<div class="row">' + yesBtn + cal + '</div>'
-      + (burn ? '' : '<p class="only">Only the hosts see how many are coming, never your name.</p>')
+      + (burn || st !== 'yes' ? '' : planHtml(e))
+      + (burn ? '' : '<p class="only">' + (GOING.on ? 'When you say yes, the hosts of this gathering see your name on their list, so they can welcome you and know who came. Nobody else does.' : 'Your yes is kept on your own page.') + '</p>')
       + '<p class="said" data-said></p></div></div></div></div>';
   }
 
@@ -842,6 +926,76 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
     Object.keys(patch).forEach(function (k) { LIVE.store[k] = patch[k]; });
     return LIVE.db.doc('data/users/' + LIVE.uid + '/yourmahala').set(JSON.parse(JSON.stringify(LIVE.store))).catch(function () { toastSay('That did not save. Try again in a moment.'); });
   }
+  // The stewards' list of steps to witness (the Mahalaverse's stewards' tools) reads builders/<id>.quests, a document that
+  // only the Mahalaverse wrote. A step tapped here never reached it unless the member also opened the Mahalaverse signed in
+  // (quests review, 18 Dec 2026). So this page now keeps that document's quests in step with the one record too.
+  function mirrorQuests() {
+    if (!LIVE.on || !LIVE.db || !LIVE.uid) return Promise.resolve();
+    var rec = LIVE.quests || {}, q = {}, cur = (LIVE.builder && LIVE.builder.quests) || {};
+    if (!Object.keys(rec).length) return Promise.resolve();   // nothing in the one record yet: leave what the game wrote
+    Object.keys(rec).forEach(function (k) { if (QUESTS.some(function (x) { return x.id === k; })) q[k] = ((rec[k] && rec[k].steps) || []).map(Boolean); });
+    if (JSON.stringify(q) === JSON.stringify(cur)) return Promise.resolve();
+    var ref = LIVE.db.doc('builders/' + LIVE.uid);
+    return ref.get().then(function (d) {
+      var next = Object.assign({}, d.exists ? d.data() : {}, { quests: q, at: Date.now() });
+      return ref.set(next).then(function () { LIVE.builder = next; });
+    }).catch(function () { /* tried again on the next tap or visit */ });
+  }
+  // ------------------------------------------------------------------ a yes with a plan, and the roll call (slice 2)
+  // "I'll come" was kept only on your own page: no host saw a count and nobody knew who came. With event_going in the
+  // member database (Mahala OS migration 20261219000100) a yes is one row the hosts can count, with how you get there
+  // and how many you bring; after the gathering a host ticks who came. Until the database has it, GOING.on stays
+  // false and everything works as before, kept on your own page.
+  var GOING = { on: false, mine: {}, counts: null, rolls: {}, open: '' };
+  function goingTake(list) { GOING.mine = {}; (list || []).forEach(function (g) { GOING.mine[g.event] = g; }); }
+  function planHtml(e) {
+    var g = GOING.mine[e.id]; if (!GOING.on || !g) return '';
+    if (g.came === true) return '<p class="came">You were there. Thank you for coming.</p>';
+    var opts = ''; for (var i = 0; i < 5; i++) opts += '<option value="' + i + '"' + (Math.min(g.bringing || 0, 4) === i ? ' selected' : '') + '>' + (i === 0 ? 'Just me' : i === 4 ? 'Four or more' : i === 1 ? 'One more' : i === 2 ? 'Two more' : 'Three more') + '</option>';
+    return '<div class="plan"><label for="how-' + e.id + '">How are you getting there? (optional)<input type="text" id="how-' + e.id + '" maxlength="120" value="' + esc(g.how || '') + '" placeholder="Driving from town, lift with a friend\u2026" autocomplete="off"></label>'
+      + '<label for="with-' + e.id + '">Bringing anyone?<select id="with-' + e.id + '">' + opts + '</select></label>'
+      + '<div class="row"><button type="button" class="btn small ghost" data-plan="' + e.id + '">Keep my plan</button></div></div>';
+  }
+  function keepPlan(id, btn) {
+    var how = $('how-' + id), w = $('with-' + id); if (!GOING.on || !M()) return;
+    btn.disabled = true;
+    M().rpc('event_going_set', { p_event: id, p_on: true, p_how: how ? how.value : '', p_bringing: w ? +w.value : 0 }).then(function (r) { goingTake(r && r.mine); say(btn, 'Kept. Having a plan is half of getting there.'); }, function () { say(btn, 'That did not save. Try again in a moment.'); })
+      .then(function () { btn.disabled = false; });
+  }
+  // for the hosts (the core team and camp leads): who said yes, and after the gathering, who came
+  function rollEvents() {
+    var from = new Date(TODAY.getTime() - 21 * 864e5);
+    return EVENTS.events.filter(function (e) { return e.kind !== 'burn' && e.set && d(e.end || e.date) >= from; }).slice(0, 8);
+  }
+  function rollBody() {
+    if (!GOING.on) return '<p class="lede">This list switches on with the next update to the member database.</p>';
+    var evs = rollEvents(); if (!evs.length) return '<p class="lede">No gatherings with a set date just now.</p>';
+    return '<ul class="rolls">' + evs.map(function (e) {
+      var c = (GOING.counts || {})[e.id] || { yes: 0, 'with': 0, came: 0 }, open = GOING.open === e.id, roll = GOING.rolls[e.id];
+      return '<li><b>' + esc(e.title) + '</b><small>' + when(e) + ' · ' + c.yes + ' said yes' + (c['with'] ? ', bringing ' + c['with'] + ' more' : '') + (c.came ? ' · ' + c.came + ' came' : '') + '</small>'
+        + '<button type="button" class="btn small ghost" data-roll="' + e.id + '" aria-expanded="' + (open ? 'true' : 'false') + '">' + (open ? 'Close the roll call' : 'Open the roll call') + '</button>'
+        + (open ? (roll ? (roll.length ? '<ul class="rollp">' + roll.map(function (p) {
+          return '<li><span>' + esc(p.name || 'Someone') + (p.bringing ? ' +' + p.bringing : '') + (p.how ? '<small>' + esc(p.how) + '</small>' : '') + '</span>'
+            + '<span class="row"><button type="button" class="btn small ghost" data-came="1" data-ev="' + e.id + '" data-who="' + esc(p.id) + '" aria-pressed="' + (p.came === true ? 'true' : 'false') + '">Came</button>'
+            + '<button type="button" class="btn small ghost no" data-came="0" data-ev="' + e.id + '" data-who="' + esc(p.id) + '" aria-pressed="' + (p.came === false ? 'true' : 'false') + '">Not there</button></span></li>';
+        }).join('') + '</ul>' : '<p class="only">Nobody has said yes on the site yet.</p>') : '<p class="only">Opening\u2026</p>') : '') + '</li>';
+    }).join('') + '</ul><p class="said" data-said aria-live="polite"></p>';
+  }
+  function rollDraw() { var el = $('rollList'); if (el) el.innerHTML = rollBody(); }
+  function loadRoll() {
+    if (!P || !P.live || !canWrite() || !GOING.on || !M()) return;
+    M().rpc('event_going_counts').then(function (c) { GOING.counts = c || {}; rollDraw(); }, function () { });
+  }
+  function openRoll(id) {
+    GOING.open = GOING.open === id ? '' : id; rollDraw(); if (!GOING.open) return;
+    M().rpc('event_roll', { p_event: id }).then(function (r) { GOING.rolls[id] = (r && r.people) || []; rollDraw(); }, function () { GOING.rolls[id] = []; rollDraw(); });
+  }
+  function markCame(ev, who, came, btn) {
+    var cur = (GOING.rolls[ev] || []).filter(function (p) { return p.id === who; })[0]; if (!cur) return;
+    var next = cur.came === came ? null : came;   // tapping the same answer again clears it
+    M().rpc('event_roll_mark', { p_event: ev, p_person: who, p_came: next }).then(function (r) { GOING.rolls[ev] = (r && r.people) || []; rollDraw(); loadRoll(); }, function () { say(btn, 'That did not save. Try again in a moment.'); });
+  }
+
   function toastSay(t) { var s = document.querySelector('.said'); if (s) s.textContent = t; }
   function cardKey(a) { if (!a) return null; var k = String(a).toLowerCase().replace(/^arch_/, '').replace(/^the\s+/, '').replace(/[^a-z]/g, ''); return DECK.some(function (c) { return c.k === k; }) ? k : null; }
 
@@ -858,18 +1012,20 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
     mm.ready.then(function (info) {
       if (!info || !info.signedIn) { LIVE.out = true; LIVE.ended = !!(info && info.ended); signedOut(); return; }
       LIVE.uid = info.uid;
-      return Promise.all([mm.rpc('my_thread'), window.claude && window.claude.use ? window.claude.use('db') : null, mm.quests ? mm.quests().catch(function () { return {}; }) : {}]).then(function (r) {
-        LIVE.thread = r[0]; LIVE.db = r[1]; LIVE.info = info; LIVE.quests = r[2] || {};
+      return Promise.all([mm.rpc('my_thread'), window.claude && window.claude.use ? window.claude.use('db') : null, mm.quests ? mm.quests().catch(function () { return {}; }) : {}, mm.rpc('my_event_going').then(function (l) { return Array.isArray(l) ? l : null; }, function () { return null; })]).then(function (r) {
+        LIVE.thread = r[0]; LIVE.db = r[1]; LIVE.info = info; LIVE.quests = r[2] || {}; GOING.on = !!r[3]; goingTake(r[3]);
         return Promise.all([getDoc('data/users/' + LIVE.uid + '/yourmahala'), getDoc('builders/' + LIVE.uid), getDoc('data/users/' + LIVE.uid + '/me'), getDoc('confirm/' + LIVE.uid),
           LIVE.db ? LIVE.db.collection('signups/' + LIVE.uid + '/tellus').get().then(function (q) { return q.docs.map(function (d) { return d.data(); }); }, function () { return []; }) : []]);
       }).then(function (d) {
-        LIVE.store = d[0] || {}; LIVE.builder = d[1] || {}; LIVE.me = d[2] || {}; LIVE.confirm = d[3] || {}; LIVE.tell = d[4] || [];
+        LIVE.store = d[0] || {}; if (GOING.on) { var st0 = {}, y0 = {}; Object.keys(LIVE.store).forEach(function (k) { st0[k] = LIVE.store[k]; }); Object.keys(st0.yes || {}).forEach(function (k) { y0[k] = st0.yes[k]; }); Object.keys(GOING.mine).forEach(function (k) { y0[k] = 'yes'; }); st0.yes = y0; LIVE.store = st0; } LIVE.builder = d[1] || {}; LIVE.me = d[2] || {}; LIVE.confirm = d[3] || {}; LIVE.tell = d[4] || [];
         LIVE.on = true; LIVE.P = fromLive();
         carryQuests();
+        mirrorQuests();
         render();
         picture();
       });
-    }).catch(function () {
+    }).catch(function (e) {
+      if (window.console) console.error(e);
       $('page').innerHTML = '<section class="movement" style="text-align:center"><h2>Your page could not be reached</h2><p class="lede" style="margin:8px auto">The member database did not answer. Try again in a little while.</p><p><a class="btn" href="me.html">Try again</a></p></section>';
     });
   }
@@ -882,7 +1038,7 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
       + '<div class="emb" aria-hidden="true"><img src="' + emb + '" alt=""></div>'
       + (LIVE.ended ? '<p class="hello">Your account is deleted. The door stays open.</p>' : '<p class="hello">A page that is only yours</p>')
       + '<h1 id="youH">Your Mahala</h1>'
-      + '<p class="lede" style="margin:14px auto 22px;max-width:46ch">Your thread with Mahala over the years, the gatherings ahead, your card from the deck, and, if you are invited, your way into the camp. It opens when you sign in, and it is only ever yours.</p>'
+      + '<p class="lede" style="margin:14px auto 22px;max-width:46ch">Your thread with Mahala over the years, the gatherings ahead, and, if you are invited, your way into the camp. It opens when you sign in, and it is only ever yours.</p>'
       + '<div class="row" style="justify-content:center"><button type="button" class="btn" id="signInBtn">Sign in</button><a class="btn ghost" href="tribe.html#profile">New here? Make your tribe profile</a></div>'
       + '<p class="sub" style="margin-top:16px">With Google, a password or an email link. Joining takes a few minutes, and nobody asks you anything twice.</p></section>';
     document.title = 'Your Mahala';
@@ -899,9 +1055,9 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
     // one the game has you on; else Send the film
     var rec = LIVE.quests || {}, rk = Object.keys(rec).filter(function (k) { return QUESTS.some(function (x) { return x.id === k; }); })
       .sort(function (a, z) { return String((rec[z] || {}).updatedAt || '').localeCompare(String((rec[a] || {}).updatedAt || '')); });
-    var myQ = me.quests || {}, qid = rk[0] || Object.keys(myQ)[0] || (b.quests && Object.keys(b.quests)[0]) || 'Q-07';
+    var myQ = me.quests || {}, qid = (st.quest && questById(st.quest) ? st.quest : '') || rk[0] || Object.keys(myQ)[0] || (b.quests && Object.keys(b.quests)[0]) || 'Q-07';
     var q = QUESTS.filter(function (x) { return x.id === qid; })[0] || QUESTS[0];
-    var mine = rk.length ? ((rec[q.id] && rec[q.id].steps) || []) : (myQ[q.id] && myQ[q.id].steps) || (b.quests && b.quests[q.id]) || [], seen = cf[q.id] || [];
+    var mine = rk.length || rec[q.id] ? ((rec[q.id] && rec[q.id].steps) || []) : (myQ[q.id] && myQ[q.id].steps) || (b.quests && b.quests[q.id]) || [], seen = cf[q.id] || [];
     var witnessed = Object.keys(cf).some(function (k) { return /^Q-/.test(k) && Array.isArray(cf[k]) && cf[k].some(Boolean); });
     var crewOk = !!(cf.crew && cf.crew === (b.crew || me.crew));
     var apps = t.applications || [], stage = apps.length ? apps[apps.length - 1].stage : null;
@@ -968,7 +1124,7 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
       if (!ticked.length) jobs.push(function () { return mm.takeQuest(k); });
       ticked.forEach(function (i) { jobs.push(function () { return mm.markStep(k, i, true); }); });
     });
-    jobs.reduce(function (p, j) { return p.then(j).then(function (all) { LIVE.quests = all; }); }, Promise.resolve()).catch(function () { /* tried again next visit */ });
+    jobs.reduce(function (p, j) { return p.then(j).then(function (all) { LIVE.quests = all; }); }, Promise.resolve()).then(mirrorQuests).catch(function () { /* tried again next visit */ });
   }
 
   // a calendar file for one gathering (the same id each time, so adding it again updates the entry)
@@ -1082,7 +1238,7 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
   // what it helps, what you need and its stage, all from the quest's own words in the Mahalaverse (mahalaverse.js).
   function questKnot() {
     var q = QUESTS.filter(function (x) { return x.id === P.quest.id; })[0] || {}, film = /film/i.test((q.steps || []).join(' ') + ' ' + (q.goal || ''));
-    return '<li class="knot glow" id="questKnot"><b>Your quest: ' + esc(P.quest.name) + '</b><div class="quest"><span class="crew">' + esc(P.quest.crew) + ' · tap a step when it is done; a steward witnesses it</span>'
+    return '<li class="knot glow" id="questKnot"><b>Your quest: ' + esc(P.quest.name) + '</b><div class="quest"><span class="crew">' + esc(P.quest.crew) + ' · tap a step when it is done; the last one brings your badge</span>'
       + (film ? '<div class="qfilm"><button type="button" class="qthumb" id="qFilm" aria-label="Play the film of The Seed here"><img src="seed/img/film_wide.jpg" alt=""><span class="qplay" aria-hidden="true"></span></button>'
         + '<div class="qfilmtext"><b>The Seed, in 60 seconds</b><small>Concept visualisation, rendered from the 3D model.</small><button type="button" class="btn small" id="shareFilm">' + SHARE_ICON + 'Send it to three people</button><p class="said" data-said aria-live="polite"></p></div></div>' : '')
       + '<ul class="steps" id="steps">' + stepsHtml() + '</ul>'
@@ -1091,13 +1247,16 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
         + '<div><dt>What you need</dt><dd>' + (/^none/i.test(q.skills || '') ? 'Nothing special: anyone can do this one.' : 'Some ' + esc(String(q.skills || '').toLowerCase()) + ', or the wish to learn.') + (film ? ' The film is also on <a class="link" href="seed.html">The Seed page</a>.' : '') + '</dd></div>'
         + (WHEN[q.stage] ? '<div><dt>When</dt><dd>' + WHEN[q.stage] + '</dd></div>' : '')
         + '</dl></details>' : '')
-      + (P.live ? '<p class="qsaid said" id="questSaid" aria-live="polite">Each step you tap is kept with your quest.</p>' : '') + '</div></li>';
+      + (P.live ? '<p class="qsaid said" id="questSaid" aria-live="polite">Each step you tap is kept with your quest.</p>' : '')
+      + '<div id="qbadge" aria-live="polite">' + badgeBlock(false) + '</div>' + questPick() + '</div></li>';
   }
 
   // ------------------------------------------------------------------ Mik's review, 26 Nov 2026
   // Who the member space is for: invited to camp 2027 (an invitee needs no application), a place in the camp, or a
   // designation (core team, camp lead, crew lead, steward). Applicants see their three steps on their profile until a
   // camp lead has welcomed them. In the examples (accounts off) everyone sees it.
+  // signed in, known to the tribe, not (yet) in the camp: the first quests and the open gatherings are theirs too
+  function tribeQuests() { return !!(P.live && !canSpace()); }
   function canSpace() {
     if (!P.live) return true;
     return P.tier === 'invited' || P.tier === 'camp' || !!(P.journey && P.journey.roles && P.journey.roles.length) || P.door === 'lead' || P.door === 'core';
@@ -1117,8 +1276,9 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
   function soulRow() {
     var mine = canWrite(), to = mine ? 'called' : 'nominate';
     if (!mine && !NOMINATE_URL) return '';
-    var n = mine && NOMS.list ? NOMS.list.length : 0, s2 = n ? 'done' : 'ahead';
-    var go = mine ? (n ? n + ' called in, invite more' : 'Write an invitation') : 'Nominate someone';
+    // everyone else: how many people they named on the nomination form, a number only (my_nominee_count, Mahala OS)
+    var n = mine ? (NOMS.list ? NOMS.list.length : 0) : (NOMS.count || 0), s2 = n ? 'done' : 'ahead';
+    var go = mine ? (n ? n + ' called in, invite more' : 'Write an invitation') : (n ? n + ' called in, nominate another' : 'Nominate someone');
     return '<li class="qs ' + s2 + '" id="qsSoul"><a href="#' + to + '" data-goto="' + to + '" data-count="Quest step: soul family" data-count-where="Member space">'
       + '<span class="box">' + (n ? TICK : '') + '</span><span class="qsl">Invite your soul family</span><span class="qgo">' + esc(go) + '</span></a></li>';
   }
@@ -1145,7 +1305,7 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
   // community_dashboard() as the top of the Community Map (Mahala OS T-343, T-355; decision C2: a lead always sees the
   // step of their own nominees, by first name). Never a contact detail, an amount or the words of a reply.
   var NSTEPS = [['invited', 'Invited'], ['signed', 'Signed up'], ['profile', 'Profile'], ['applied', 'Applied'], ['accepted', 'Accepted'], ['paying', 'Contributing']];
-  var NOMS = { list: null, err: '', loading: false };
+  var NOMS = { list: null, err: '', loading: false, count: 0 };
   function canWrite() { return P.door === 'lead' || P.door === 'core'; }
   function nStep(p) { return p.stage === 'tribe' ? (p.sub === 'no_profile' ? 'signed' : 'profile') : p.stage; }
   function nLabel(p) {
@@ -1155,24 +1315,50 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
     return l || cap(k);
   }
   function nDays(p) { if (!p.since) return ''; var n = Math.floor((Date.now() - new Date(p.since)) / 864e5); return n <= 0 ? 'since today' : n === 1 ? 'for a day' : 'for ' + n + ' days'; }
+  // Your circle (19 Dec 2026): a card for each person, with the one thing that would help them next, and the people a
+  // word from you would help standing first. Still first names and steps only: no contact detail ever reaches this page.
+  function nDaysN(p) { return p.since ? Math.floor((Date.now() - new Date(p.since)) / 864e5) : 0; }
+  function nHelp(p) {
+    var k = nStep(p), n = nDaysN(p), slow = n >= 7, nm = p.c || p.n || 'them';
+    if (k === 'nominated') return { word: 1, say: 'Their letter has not gone out yet.', write: 'Write ' + nm + ' a letter' };
+    if (k === 'invited' && p.reply && /^Bounced/.test(p.reply)) return { word: 1, say: 'The letter came back. Ask for an address that works, then write again.', write: 'Write ' + nm + ' again' };
+    if (k === 'invited' && p.sub === 'unopened') return n >= 5 ? { word: 1, say: 'The letter is still sealed. A word from you, in your own voice, often opens it.' } : { say: 'The letter is on its way to being read. Give it a few days.' };
+    if (k === 'invited') return slow ? { word: 1, say: 'Invited, and not yet stepped in. Ask what they are wondering about.' } : { say: 'Your letter is with them. Let it settle.' };
+    if (k === 'signed') return slow ? { word: 1, say: 'In the tribe, with no profile yet. A nudge from you would help.' } : { say: 'In the tribe. Making a profile is next.' };
+    if (k === 'profile') return slow ? { word: 1, say: 'Profile made, and no camp application yet. Ask if they are coming.' } : { say: 'Profile made. The camp application is next.' };
+    if (k === 'applied') return { say: p.sub === 'call' ? 'The welcome call is booked. The stewards take it from here.' : 'Applied. The stewards will set up a welcome call.' };
+    if (k === 'accepted') return { say: 'Accepted. Their share in the common costs is next.' };
+    if (k === 'paying') return { say: 'All the way in. Welcome them home.' };
+    if (k === 'waitlist') return { off: 1, say: 'The stewards will write when a place opens.' };
+    if (k === 'not') return { off: 1, say: 'Let it rest.' };
+    return { say: '' };
+  }
   function nomineeRows(list) {
-    var order = function (p) { var i = NSTEPS.map(function (x) { return x[0]; }).indexOf(nStep(p)); return p.stage === 'not' ? 99 : p.stage === 'waitlist' ? 98 : p.stage === 'nominated' ? 97 : 10 - i; };
-    return list.slice().sort(function (a, b) { return order(a) - order(b) || String(a.c).localeCompare(String(b.c)); }).map(function (p) {
-      var at = NSTEPS.map(function (x) { return x[0]; }).indexOf(nStep(p)), off = p.stage === 'not' || p.stage === 'waitlist';
+    var steps = NSTEPS.map(function (x) { return x[0]; });
+    var card = function (p) {
+      var at = steps.indexOf(nStep(p)), hp = nHelp(p), off = !!hp.off;
       var dots = NSTEPS.map(function (x, i) { return '<i class="' + (i <= at ? 'on' : '') + '" title="' + x[1] + '"></i>'; }).join('');
       var wait = !off && p.stage !== 'paying' ? nDays(p) : '';
-      return '<li class="nom' + (off ? ' off' : '') + '"><b>' + esc(p.c || p.n || '') + (p.p && p.p !== p.c ? ' <i>' + esc(p.p) + '</i>' : '') + '</b>'
+      return '<li class="nom' + (off ? ' off' : '') + (hp.word ? ' word' : '') + '"><b>' + esc(p.c || p.n || '') + (p.p && p.p !== p.c ? ' <i>' + esc(p.p) + '</i>' : '') + '</b>'
         + '<span class="ndots" role="img" aria-label="' + esc(nLabel(p)) + '">' + dots + '</span>'
-        + '<span class="nwhere">' + esc(nLabel(p)) + (wait ? ', ' + wait : '') + (p.reply && /^Replied/.test(p.reply) ? '. ' + esc(p.reply) : '') + '</span></li>';
-    }).join('');
+        + '<span class="nwhere">' + esc(nLabel(p)) + (wait ? ', ' + wait : '') + (p.reply && /^Replied/.test(p.reply) ? '. ' + esc(p.reply) : '') + '</span>'
+        + (hp.say ? '<span class="nhelp">' + esc(hp.say) + '</span>' : '')
+        + (hp.write ? '<span class="nact"><button type="button" class="btn small" data-write-letter data-dear="' + esc(p.c || p.n || '') + '">' + PEN + esc(hp.write) + '</button></span>' : '') + '</li>';
+    };
+    var far = function (p) { return -steps.indexOf(nStep(p)); }, byName = function (a, b) { return String(a.c).localeCompare(String(b.c)); };
+    var word = list.filter(function (p) { return nHelp(p).word; }).sort(function (a, b) { return nDaysN(b) - nDaysN(a) || byName(a, b); });
+    var rest = list.filter(function (p) { return nHelp(p).off; }).sort(byName);
+    var way = list.filter(function (p) { return word.indexOf(p) < 0 && rest.indexOf(p) < 0; }).sort(function (a, b) { return far(a) - far(b) || byName(a, b); });
+    var group = function (title, ps) { return ps.length ? '<li class="ngroup">' + title + ' <span>' + ps.length + '</span></li>' + ps.map(card).join('') : ''; };
+    return group('A word from you would help', word) + group('On their way', way) + group('Resting', rest);
   }
   function nomineesBody() {
-    if (!P.live) return '<ul class="noms">' + nomineeRows([{ c: 'Sipho', stage: 'applied', since: new Date(Date.now() - 3 * 864e5).toISOString() }, { c: 'Lindi', stage: 'tribe', sub: 'no_profile', since: new Date(Date.now() - 9 * 864e5).toISOString() }, { c: 'Ana', stage: 'invited', since: new Date(Date.now() - 2 * 864e5).toISOString() }]) + '</ul>';
+    if (!P.live) return '<ul class="noms">' + nomineeRows([{ c: 'Sipho', stage: 'applied', since: new Date(Date.now() - 3 * 864e5).toISOString() }, { c: 'Lindi', stage: 'tribe', sub: 'no_profile', since: new Date(Date.now() - 9 * 864e5).toISOString() }, { c: 'Ana', stage: 'invited', since: new Date(Date.now() - 2 * 864e5).toISOString() }, { c: 'Thando', stage: 'nominated' }, { c: 'Bea', stage: 'not' }]) + '</ul>';
     if (NOMS.list === null) return NOMS.err ? '<p class="lede">' + esc(NOMS.err) + ' <button type="button" class="link" id="nomAgain">Try again</button></p>' : '<p class="lede">Finding the people you nominated…</p>';
     if (!NOMS.list.length) return '<p class="lede">When you nominate someone for 2027, or write them a letter here, they appear with their step.</p>';
     var n = function (f) { return NOMS.list.filter(f).length; };
     return '<p class="nfacts"><b>' + NOMS.list.length + '</b> nominated · <b>' + n(function (p) { return ['applied', 'accepted', 'paying'].indexOf(p.stage) >= 0; }) + '</b> applied · <b>' + n(function (p) { return p.stage === 'paying'; }) + '</b> contributing</p>'
-      + '<p class="nkey">Each row of dots runs: ' + NSTEPS.map(function (x) { return x[1].toLowerCase(); }).join(', ') + '.</p><ul class="noms">' + nomineeRows(NOMS.list) + '</ul>';
+      + '<p class="nkey">The dots run: ' + NSTEPS.map(function (x) { return x[1].toLowerCase(); }).join(', ') + '.</p><ul class="noms">' + nomineeRows(NOMS.list) + '</ul>';
   }
   function nominees() {
     return '<p class="lede">Everyone you called in for 2027 and where they are on the way to camp. A warm word from you lands softer than any reminder. Sign-ups on the sheet arrive each hour.</p>'
@@ -1180,11 +1366,19 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
       + '<div class="row"><button type="button" class="btn" data-write-letter>' + PEN + 'Write someone an invitation</button>' + (NOMINATE_URL ? '<a class="btn ghost" href="' + esc(NOMINATE_URL) + '" target="_blank" rel="noopener" data-count="Nominate" data-count-where="Member space nominees">The full nomination form</a>' : '') + '</div>';
   }
   function loadNominees() {
+    if (P && P.live && !canWrite() && M() && !NOMS.loading) {
+      // not a lead: only the count of people you named, so your own step can tick. Until the member database has
+      // my_nominee_count() the call fails quietly and the step stays as it was.
+      NOMS.loading = true;
+      M().rpc('my_nominee_count').then(function (c) { NOMS.count = Math.max(0, parseInt(c, 10) || 0); }, function () { })
+        .then(function () { NOMS.loading = false; var sr = $('qsSoul'); if (sr) sr.outerHTML = soulRow(); badgesRedraw(); });
+      return;
+    }
     if (!P || !P.live || !canWrite() || !M() || NOMS.loading) return;
     NOMS.loading = true;
     M().rpc('community_dashboard').then(function (d) { NOMS.list = (d && d.mine) || []; NOMS.err = ''; }, function (e) {
       NOMS.err = /community_dashboard|Could not find the function/.test(String((e && e.message) || '')) ? 'This list is not switched on yet.' : 'The list could not be reached just now.';
-    }).then(function () { NOMS.loading = false; var el = $('nomList'); if (el) el.innerHTML = nomineesBody(); var sr = $('qsSoul'); if (sr) sr.outerHTML = soulRow(); });
+    }).then(function () { NOMS.loading = false; var el = $('nomList'); if (el) el.innerHTML = nomineesBody(); var sr = $('qsSoul'); if (sr) sr.outerHTML = soulRow(); badgesRedraw(); });
   }
   var PEN = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20zM14 7l3 3"/></svg>';
 
@@ -1227,16 +1421,29 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
       + (canSpace() ? '<a href="#space"' + (space ? ' aria-current="page"' : '') + '>Member space</a>' : '')
       + (P.live && P.journey && P.journey.basecamp ? '<a href="' + esc(P.journey.basecamp) + '">Basecamp</a>' : '') + '</nav>';
     if (!space) {
-      h += hero() + '<div class="journey">' + (P.live && P.tier && P.tier !== 'tribe' ? '' : nextStep()) + applyCard() + '</div>';
+      var inv = hero();
+      h += (inv || nextOne()) + '<div class="journey">' + applyCard() + '</div>';
       h += fold('story', 'Your story', (P.live ? soul() + known() : '') + mala(), { open: true, sub: P.live ? 'Only you see it' : '' });
+      // Your card from the deck is back on your own page (Chris, 19 Dec 2026): the sign-in door and the Mahalaverse both promise it
+      h += fold('card', 'Your card from the deck', cardMini(), { open: true, sub: P.live ? 'Only you see it' : '' });
       h += fold('carry', 'What you told us here', '<p class="lede">Kept safe, so no door asks twice.</p><dl class="gifts">' + P.gifts.map(function (g) { return '<div><dt>' + esc(g[0]) + '</dt><dd>' + esc(g[1]) + ' <small>· from ' + esc(g[2]) + '</small></dd></div>'; }).join('') + '</dl>'
         + '<p><button type="button" class="link" data-choices>Change these, or who sees each one</button></p>', { open: true });
+      // the tribe's first quests and the open gatherings, on their own profile (Chris, 18 Dec 2026: quests open to the
+      // tribe for first steps and open gatherings). Build days and the crews' quests stay with the camp.
+      if (tribeQuests()) {
+        h += fold('path', 'Your first quest', (myBadges() || '<ul class="mybadges" id="myBadges" hidden></ul>')
+          + '<p class="lede">You do not need to be in the camp to help The Seed rise. Start here; each quest ends with its badge.</p><ol class="thread">' + questKnot() + '</ol>', { open: true, sub: 'Open to everyone in the tribe' });
+        var open3 = upcoming().filter(function (e) { return e.kind !== 'burn' && e.kind !== 'build'; }).slice(0, 3);
+        if (open3.length) h += fold('now', 'Gatherings ahead', '<p class="lede">Talks and evenings together, open to the whole tribe. Say yes and the rest comes closer to the day.</p><div class="tickets">' + open3.map(ticket).join('') + '</div>'
+          + '<p class="season-link"><a class="link" href="tribe.html#events">The whole season, to the burn</a></p>', { open: true });
+      }
       if (canSpace()) h += '<div class="portal"><p><b>The member space</b>Your quest, the gatherings, The Seed and the camp members’ group, the same for every member.</p><a class="btn" href="#space">Access the member space</a></div>';
       h += '<p style="margin-top:28px"><button type="button" class="link" data-choices>Your choices: who sees what, what we keep, and leaving</button></p>';
     } else {
       var hats = P.journey && P.journey.roles ? P.journey.roles.map(function (r) { return esc(r.label); }).join(', ') : '';
       if (hats) h += '<p class="designation"><span>Your designation</span>' + hats + '</p>';
       if (!stepsDone()) h += hero();
+      h += nextOne();
 
       // your quest this season, the standard steps every member goes through (F-153)
       var path = '<p class="lede">Where your thread runs this season, newest first. Something missing? <button type="button" class="link" data-tell="Your quest this season">Tell the stewards</button>.</p><ol class="thread">';
@@ -1251,12 +1458,14 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
           path += questKnot();
         }
       });
-      h += fold('path', 'Your quest this season', questSteps() + path + '</ol>', { open: true, sub: 'Your quest: ' + esc(P.quest.name) });
+      h += fold('path', 'Your quest this season', (myBadges() || '<ul class="mybadges" id="myBadges" hidden></ul>') + questSteps() + path + '</ol>', { open: true, sub: 'Your quest: ' + esc(P.quest.name) });
 
       // camp leads and the core team: right after the quest, so it is the first thing they find (Chris, 18 Dec)
-      if (canWrite()) h += fold('called', 'The people you nominated', nominees(), { open: true, sub: 'For camp leads' });
+      if (canWrite()) h += fold('called', 'Your circle', nominees(), { open: true, sub: 'The people you nominated' });
       // camp leads and the core team: the events calendar, kept here and written to the leads' sheet (Chris, 18 Dec 2026)
       if (canWrite()) h += fold('evdesk', 'The events calendar', '<div id="evDesk"></div>', { sub: 'For camp leads: add and change events' });
+      // who is coming, and after the gathering who came (quests review, slice 2): the hosts' roll call
+      if (canWrite()) h += fold('roll', 'Who is coming', '<p class="lede">Everyone who said yes on the site, with how they are getting there. After the gathering, tick who came: it takes a minute, and it is how their badge finds them.</p><div id="rollList">' + rollBody() + '</div>', { sub: 'For camp leads: the roll call' });
       // nominate a camp member for 2027: one link (F-152); leads and the core team write the invitation themselves
       if (canWrite()) h += '<section class="nominate" id="nominate"><h2>Invite someone to camp 2027</h2><p class="lede">Write them a letter in your own words. Mahala seals it in the same envelope as every invitation, and you choose how it reaches them: from the camp inbox, as your own email, or on WhatsApp.</p>'
         + '<label class="vh" for="nomDear">Their name</label><div class="row nomrow"><input type="text" id="nomDear" maxlength="40" placeholder="The name they go by" autocomplete="off"><button type="button" class="btn" data-write-letter>' + PEN + 'Write their invitation</button></div>'
@@ -1282,11 +1491,11 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
 
       // Basecamp, a layer deeper, for designated people only (F-147, F-156)
       h += '<div class="journey">' + roleDoor() + '</div>';
-      h += '<div class="portal"><p><b>Explore the Mahalaverse</b>The same you waits there: your card, your beads, your quest.</p><a class="btn ghost" href="./#mahalaverse">Into the Mahalaverse</a></div>';
+      h += '<div class="portal"><p><b>Explore the Mahalaverse</b>The same you waits there, with your card to draw and your quest.</p><a class="btn ghost" href="./#mahalaverse">Into the Mahalaverse</a></div>';
     }
 
-    $('page').innerHTML = h;
-    renderChoices(); loadGroup(); if (space) loadNominees();
+    $('page').innerHTML = h + meBar(space);
+    renderChoices(); loadGroup(); if (space) { loadNominees(); loadRoll(); }
     if (space && canWrite() && window.MahalaEventsDesk) window.MahalaEventsDesk.mount($('evDesk'));
     $('tellWhere').innerHTML = ['Your welcome and picture', 'The invitation', 'Your story', 'What you told us here', 'Your quest this season', 'Gatherings ahead', 'Growing The Seed', 'The people you nominated', 'Nominate a camp member', 'The camp members\u2019 WhatsApp group', 'Your choices'].concat(P.door === 'lead' ? ['The people you called in'] : P.door === 'core' ? ['Holding the whole'] : []).concat(['Something else']).map(function (x) { return '<option>' + x + '</option>'; }).join('');
     $('yours').innerHTML = P.live ? (LIVE.tell.length ? LIVE.tell.slice().sort(function (a, b) { return (b.at || 0) - (a.at || 0); }).map(function (x) { return '<li>' + esc(x.text || '') + '<small>' + esc(x.reply || 'Heard. The stewards answer within a week.') + '</small></li>'; }).join('') : '<li>Nothing yet.<small>What you send shows here, with what happened to it.</small></li>')
@@ -1473,6 +1682,38 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
       + '</div></div>';
   }
 
+  // Now (front end audit, move 2, Chris 19 Dec 2026; it grew from the quests review's "Next for you", slice 4): the
+  // first thing on the page for every person is one sentence and one button, chosen from their own record in this
+  // order: the camp's own steps, a letter one of your nominees has not opened, a gathering that has its date, the plan
+  // for a yes, the next step of your quest, your next quest, your soul family, the next step the member database
+  // names. Nothing is counted. When nothing is waiting the card says so, and points at the Mahalaverse.
+  function nextOne() {
+    var st = {}; ((P.J && P.J.steps) || []).forEach(function (x) { st[x.key] = x.state; });
+    var has = P.live && P.J && P.J.steps && P.J.steps.length, c = null, btn = function (to, label) { return '<a class="btn" href="#' + to + '" data-goto="' + to + '">' + esc(label) + '</a>'; };
+    var up = upcoming().filter(function (e) { return e.kind !== 'burn' && e.set; });
+    var ask = up.filter(function (e) { return !P.yes[e.id]; })[0];
+    var plan = up.filter(function (e) { var g = GOING.on && GOING.mine[e.id]; return g && !g.how && g.came == null; })[0];
+    var qi = -1; P.quest.steps.forEach(function (x, i) { if (qi < 0 && !steps[i] && !stepWaits(i)) qi = i; });
+    var won = allDone(steps, questById(P.quest.id)), called = (NOMS.list && NOMS.list.length) || NOMS.count || 0;
+    // a camp lead's own nominee whose letter has lain unopened for five days or more: the longest wait first
+    var cold = canWrite() && NOMS.list ? NOMS.list.filter(function (p) { return nStep(p) === 'invited' && p.sub === 'unopened' && p.since && (Date.now() - new Date(p.since)) / 864e5 >= 5; })
+      .sort(function (a, b) { return new Date(a.since) - new Date(b.since); })[0] : null;
+    var W = P.live && (!P.tier || P.tier === 'tribe') && P.journey && P.journey.next;
+    if (has && st.apply !== 'done') c = [P.tier === 'invited' ? 'Accept your invitation' : 'Send your camp application', 'It opens the way to everything else here.', '<a class="btn" href="camp.html?inv=account#join">' + (P.tier === 'invited' ? 'Open your invitation' : 'Open your application') + '</a>'];
+    else if (has && st.call !== 'done') c = ['Book your welcome call', 'A short hello with a camp lead, so we know each other before the desert.', '<a class="btn" href="' + esc(CALL_URL) + '" target="_blank" rel="noopener">Book a time</a>'];
+    else if (has && st.contribution !== 'done') c = ['Your share in the common costs', 'The last of the camp\u2019s own steps.', '<a class="btn" href="camp.html#pay">See how it works</a>'];
+    else if (cold) c = [(cold.c || cold.n || 'Someone you called in') + ' has not opened their letter ' + nDays(cold), 'A warm word from you, in your own voice, often does what a letter cannot.', btn('called', 'The people you nominated')];
+    else if (ask) c = ['Say yes to ' + ask.title, fmt(ask.date) + (ask.where ? ', ' + ask.where : '') + '.', btn('t-' + ask.id, 'Open it')];
+    else if (plan) c = ['Add your plan for ' + plan.title, 'How you are getting there, and who you bring. It helps the hosts.', btn('t-' + plan.id, 'Add your plan')];
+    else if (qi >= 0) c = ['Your quest: ' + P.quest.steps[qi][0], P.quest.name + ', with the ' + P.quest.crew + '.', btn('questKnot', 'Go to your quest')];
+    else if (won) c = ['Choose your next quest', 'You earned the ' + ((BADGE[P.quest.id] || [''])[0]) + ' badge. Another quest is waiting.', btn('qpick', 'See the quests')];
+    else if (!called && (canWrite() || NOMINATE_URL)) c = ['Invite one of your soul family', 'Someone you would love to build with.', btn(canWrite() ? 'called' : 'nominate', canWrite() ? 'Write an invitation' : 'Nominate someone')];
+    else if (W && W.href) c = [W.title, W.text, '<a class="btn" href="' + esc(W.href) + '">' + esc(W.cta || 'Open it') + '</a>'];
+    var rest = !c;
+    if (rest) c = ['Nothing is waiting on you', 'Your thread is tied as far as today reaches. The Seed keeps growing, and we will call when the next knot is ready.', '<a class="btn ghost" href="./#mahalaverse">Wander the Mahalaverse</a>'];
+    return '<section class="nextone nowcard' + (rest ? ' rest' : '') + '" id="nextOne" aria-labelledby="nowH"><span class="from">Now</span><h2 id="nowH">' + esc(String(c[0]).replace(/[.]+$/, '')) + '.</h2><p>' + esc(c[1]) + '</p><div class="row">' + c[2] + '</div></section>';
+  }
+
   function letter() {
     if (P.next === 'event') {
       var e = upcoming().filter(function (x) { return x.set && x.kind !== 'burn' && !P.yes[x.id]; })[0];
@@ -1507,9 +1748,130 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
     return '';
   }
 
+  // ------------------------------------------------------------------ a quest ends with its badge (Chris, 19 Dec 2026)
+  // One badge for each quest, drawn here from the Seed of Life (a ring of circles round a centre) in the three colours,
+  // so no picture has to load. Earned when every step of the quest is done; nothing is counted, ranked or taken away,
+  // and a badge is for what you did, never for how much you gave. The same names go to the Mahalaverse's gifts later.
+  var BADGE = {
+    'Q-07': ['Seed sower', 'For sending the film of The Seed out into the world.', 6, 0],
+    'Q-01': ['Ring of glass', 'For helping a ring of The Seed find its colour.', 12, 1],
+    'Q-02': ['Crown star', 'For cutting and fitting the star of sky at the crown.', 5, 2],
+    'Q-03': ['Golden Seed', 'For setting out the Golden Seed of Life on the desert floor.', 7, 0],
+    'Q-04': ['Lantern keeper', 'For making The Seed glow in the night.', 8, 1],
+    'Q-05': ['Hearth keeper', 'For keeping the build crew fed and watered.', 9, 2],
+    'Q-06': ['First light', 'For the first light box, where the light research begins.', 4, 0],
+    // badges for real acts: nothing here is tapped by the person; each rests on something the member database holds
+    'A-came': ['First circle', 'For coming to a gathering.', 3, 2, 'Say yes to a gathering and come. The host ticks you in.'],
+    'A-soul': ['Soul caller', 'For inviting one of your soul family.', 10, 0, 'Invite someone you would love to build with.'],
+    'A-hands': ['Hands on The Seed', 'For giving a day to the build.', 11, 1, 'Come to a build day.']
+  };
+  var ACT_IDS = ['A-came', 'A-soul', 'A-hands'];
+  function acts() {
+    if (!P || !P.live) return [];
+    var came = Object.keys(GOING.mine).filter(function (k) { return GOING.mine[k] && GOING.mine[k].came === true; });
+    var built = came.some(function (k) { var e = EVENTS.events.filter(function (x) { return x.id === k; })[0]; return e && (e.kind === 'build' || e.id === 'ev-buildweek'); });
+    var got = { 'A-came': came.length > 0, 'A-soul': ((NOMS.list && NOMS.list.length) || NOMS.count || 0) > 0, 'A-hands': built };
+    return ACT_IDS.filter(function (k) { return got[k]; });
+  }
+  function badgeSvg(id, won, size) {
+    var b = BADGE[id] || ['', '', 6, 0], n = b[2], hue = HUES[b[3] % 3], z = size || 64, uid = 'bg' + id.replace(/\W/g, '') + (won ? 'w' : 'o') + z, ring = '', i, a;
+    for (i = 0; i < n; i++) { a = (Math.PI * 2 * i) / n - Math.PI / 2; ring += '<circle cx="' + (32 + 11 * Math.cos(a)).toFixed(2) + '" cy="' + (32 + 11 * Math.sin(a)).toFixed(2) + '" r="11"/>'; }
+    return '<svg class="bdg' + (won ? ' won' : '') + '" width="' + z + '" height="' + z + '" viewBox="0 0 64 64" role="img" aria-label="' + esc(b[0]) + (won ? ' badge' : ' badge, not yet earned') + '">'
+      + (won ? '<defs><linearGradient id="' + uid + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + hue[0] + '"/><stop offset="1" stop-color="' + hue[1] + '"/></linearGradient></defs>'
+        + '<circle cx="32" cy="32" r="30" fill="url(#' + uid + ')"/><circle cx="32" cy="32" r="26.5" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width=".8"/>'
+        + '<g fill="none" stroke="#fff" stroke-width="1.5" stroke-opacity=".95">' + ring + '<circle cx="32" cy="32" r="11"/></g><circle cx="32" cy="32" r="2.6" fill="#fff"/>'
+        : '<circle cx="32" cy="32" r="30" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="1.2" stroke-dasharray="3 4"/>'
+        + '<g fill="none" stroke="currentColor" stroke-opacity=".3" stroke-width="1">' + ring + '<circle cx="32" cy="32" r="11"/></g>')
+      + '</svg>';
+  }
+  function allDone(arr, q) { var n = ((q && q.steps) || []).length; if (!n) return false; for (var i = 0; i < n; i++) if (!arr[i]) return false; return true; }
+  function questById(id) { return QUESTS.filter(function (x) { return x.id === id; })[0]; }
+  // the quests whose every step is done: from the one record when signed in, and always the quest on the page
+  function earned() {
+    var got = {}, rec = (P && P.live && LIVE.quests) || {};
+    Object.keys(rec).forEach(function (k) { var q = questById(k); if (q && allDone((rec[k] && rec[k].steps) || [], q)) got[k] = true; });
+    if (P && P.quest && P.quest.id) { if (allDone(steps, questById(P.quest.id))) got[P.quest.id] = true; else delete got[P.quest.id]; }
+    return QUESTS.map(function (q) { return q.id; }).filter(function (k) { return got[k]; });
+  }
+  function badgeBlock(fresh) {
+    var id = P.quest.id, b = BADGE[id];
+    if (!b || !allDone(steps, questById(id))) return '';
+    return '<div class="qbadge' + (fresh ? ' new' : '') + '">' + badgeSvg(id, true, 72) + '<div><b>' + esc(b[0]) + '</b><p>Your badge for this quest. ' + esc(b[1]) + '</p>'
+      + '<button type="button" class="btn small" id="qNext">Choose your next quest</button></div></div>';
+  }
+  // Now, Gatherings, Quest, You: the four places of this page within thumb reach on a phone (front end audit, move 2).
+  // It takes the place of the Your profile and Member space switch there; wider screens keep the switch.
+  var BAR_ICONS = { now: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/>',
+    gather: '<path d="M19 14.5A7.5 7.5 0 1 1 9.5 5a6 6 0 0 0 9.5 9.5z"/>', quest: '<path d="M12 21v-9M12 12c0-4 2.5-6.5 7-7 0 4.5-2.5 7-7 7zM12 15c0-3-2-5-6-5.5 0 3.5 2 5.5 6 5.5z"/>',
+    you: '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.600 3.5-5.5 7-5.5s6.200 1.900 7 5.5"/>' };
+  function meBar(space) {
+    var home = canSpace() ? 'space' : 'profile', here = space ? 'space' : 'profile';
+    var it = function (k, label, tab, to, cur) { return '<a href="#' + tab + '" data-bar="' + to + '" data-bar-tab="' + tab + '"' + (cur ? ' aria-current="page"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true">' + BAR_ICONS[k] + '</svg><span>' + label + '</span></a>'; };
+    var quests = canSpace() || tribeQuests();
+    return '<nav class="mebar" id="meBar" aria-label="Your Mahala, by place">'
+      + it('now', 'Now', home, 'top', here === home)
+      + (quests ? it('gather', 'Gatherings', home, 'now', false) : '<a href="tribe.html#events"><svg viewBox="0 0 24 24" aria-hidden="true">' + BAR_ICONS.gather + '</svg><span>Gatherings</span></a>')
+      + (quests ? it('quest', 'Quest', home, 'path', false) : '')
+      + it('you', 'You', 'profile', home === 'profile' ? 'story' : 'top', home !== 'profile' && here === 'profile')
+      + '</nav>';
+  }
+  var BARTO = null;
+  function barGo(to) {
+    if (to === 'top') { scrollTo(0, 0); return; }
+    var el = $(to); if (!el) return;
+    if (el.tagName === 'DETAILS') el.open = true;
+    el.scrollIntoView({ behavior: REDUCE ? 'auto' : 'smooth', block: 'start' });
+  }
+  function nextRedraw() { var n1 = $('nextOne'); if (n1) { var t1 = document.createElement('div'); t1.innerHTML = nextOne(); if (t1.firstChild) n1.replaceWith(t1.firstChild); else n1.remove(); } }
+  function badgesRedraw() {
+    nextRedraw();
+    var mb = $('myBadges'), pk = $('qpick');
+    if (mb) mb.outerHTML = myBadges() || '<ul class="mybadges" id="myBadges" hidden></ul>';
+    if (pk) { var op = pk.open; pk.outerHTML = questPick(); $('qpick').open = op; }
+  }
+  function myBadges() {
+    var e = earned().concat(acts()); if (!e.length) return '';
+    return '<ul class="mybadges" id="myBadges" aria-label="Your badges">' + e.map(function (k) { return '<li title="' + esc(BADGE[k][1]) + '">' + badgeSvg(k, true, 34) + esc(BADGE[k][0]) + '</li>'; }).join('') + '</ul>';
+  }
+  // every quest of the season, to take up or come back to: until now this page showed one and offered no choice
+  function questPick() {
+    var e = earned();
+    var tq = tribeQuests(), list = tq ? QUESTS.filter(function (q) { return /^none/i.test(q.skills || '') || q.id === P.quest.id; }) : QUESTS;
+    return '<details class="qpick" id="qpick"><summary>' + (tq ? 'The quests open to you now' : 'All quests this season') + '</summary><ul>' + list.map(function (q) {
+      var cur = q.id === P.quest.id, won = e.indexOf(q.id) >= 0;
+      return '<li' + (cur ? ' aria-current="true"' : '') + '>' + badgeSvg(q.id, won, 44) + '<div><b>' + esc(q.name) + '</b><span>' + esc(q.goal) + '</span>'
+        + '<small>' + esc(q.crew) + (WHEN[q.stage] ? ' · ' + WHEN[q.stage] : '') + (/^none/i.test(q.skills || '') ? ' Anyone can do this one.' : '') + '</small>'
+        + (cur ? '<span class="qnow">' + (won ? 'Badge earned' : 'Your quest now') + '</span>' : '<button type="button" class="btn small ghost" data-take="' + q.id + '">' + (won ? 'Badge earned · open it again' : 'Take this quest') + '</button>')
+        + '</div></li>';
+    }).join('') + '</ul><p class="said" data-said aria-live="polite"></p>'
+      + (tq ? '<p class="fine">The crews\u2019 quests (glass, frame, light, kitchen) open when you join the camp.</p>' : '')
+      + '<h4 class="actsh">Badges for showing up</h4><ul id="actBadges">' + (function () { var a = acts(); return ACT_IDS.map(function (k) {
+        var won = a.indexOf(k) >= 0, b = BADGE[k];
+        return '<li>' + badgeSvg(k, won, 44) + '<div><b>' + esc(b[0]) + '</b><span>' + esc(won ? b[1] : b[4]) + '</span>' + (won ? '<span class="qnow">Badge earned</span>' : '') + '</div></li>';
+      }).join(''); })() + '</ul></details>';
+  }
+  function takeQuest(id, btn) {
+    if (!questById(id)) return;
+    if (!P.live) { if (btn) { var sd = btn.closest('.qpick').querySelector('[data-said]'); if (sd) sd.textContent = 'On the site this becomes your quest. (Nothing is kept in this example.)'; } return; }
+    if (btn) { btn.disabled = true; btn.textContent = 'Taking it up\u2026'; }
+    var mm = M(), done = function (all) { if (all) LIVE.quests = all; mirrorQuests(); save({ quest: id }); LIVE.P = fromLive(); render(); var k = $('questKnot'); if (k) { scrollTo2(k); } };
+    // a quest already in the record is only chosen again; a new one is taken in the one record first
+    if ((LIVE.quests || {})[id] || !mm || !mm.takeQuest) { done(null); return; }
+    mm.takeQuest(id).then(done, function () { if (btn) { btn.disabled = false; btn.textContent = 'Take this quest'; var sd = btn.closest('.qpick').querySelector('[data-said]'); if (sd) sd.textContent = 'That did not save. Try again in a moment.'; } });
+  }
+
+  // A step that happens at build week or on the night cannot be done before then, so it waits, untappable, until its day
+  // (quests review, 18 Dec 2026). The days come from the events above, so they follow the calendar.
+  var STEP_FROM = { 'Q-01': [null, null, 'ev-burn'], 'Q-03': ['ev-buildweek', 'ev-buildweek', null], 'Q-04': [null, null, 'ev-buildweek'], 'Q-05': [null, null, 'ev-buildweek'] };
+  function stepWaits(i) {
+    var id = (STEP_FROM[P.quest.id] || [])[i], e = id && EVENTS.events.filter(function (x) { return x.id === id; })[0];
+    return e && new Date(e.date + 'T00:00:00') > TODAY ? e : null;
+  }
   function stepsHtml() {
     return P.quest.steps.map(function (s, i) {
-      var st = steps[i], note = st === 'ok' ? 'Witnessed by a steward' : st === 'mine' ? 'You did it · a steward will witness it' : 'Tap when it is done';
+      var w = !steps[i] && stepWaits(i);
+      if (w) return '<li><div class="step stepwait"><span class="box"></span><span>' + esc(s[0]) + '<small>Opens with ' + esc(w.id === 'ev-burn' ? 'the burn' : 'build week') + ', ' + fmt(w.date) + '</small></span></div></li>';
+      var st = steps[i], note = st === 'ok' ? 'Done, and seen by the crew' : st === 'mine' ? 'Done' : 'Tap when it is done';
       return '<li><button type="button" data-step="' + i + '" data-s="' + st + '" aria-pressed="' + (st ? 'true' : 'false') + '"' + (st === 'ok' ? ' aria-disabled="true"' : '') + '><span class="box">' + (st ? TICK : '') + '</span><span>' + esc(s[0]) + '<small>' + note + '</small></span></button></li>';
     }).join('');
   }
@@ -1595,8 +1957,15 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
     if (t.matches('[data-write-letter]')) {
       if (!window.MahalaLetters) { say(t, 'One moment, the letter is still loading. Try again.'); return; }
       var nd = $('nomDear');
-      window.MahalaLetters.open({ by: P.first, dear: nd ? nd.value : '', onDone: function () { NOMS.list = null; NOMS.loading = false; setTimeout(loadNominees, 1500); } });
+      window.MahalaLetters.open({ by: P.first, dear: t.getAttribute('data-dear') || (nd ? nd.value : ''), onDone: function () { NOMS.list = null; NOMS.loading = false; setTimeout(loadNominees, 1500); } });
       if (nd) nd.value = '';
+      return;
+    }
+    var bar = t.closest('[data-bar]');
+    if (bar) {
+      ev.preventDefault();
+      var tab = bar.getAttribute('data-bar-tab'), to = bar.getAttribute('data-bar'), on = (canSpace() && /^#space$/i.test(location.hash)) ? 'space' : 'profile';
+      if (tab === on) barGo(to); else { BARTO = to; location.hash = '#' + tab; }
       return;
     }
     if (t.dataset.goto) { ev.preventDefault(); var gt = $(t.dataset.goto); if (gt) { if (gt.tagName === 'DETAILS') gt.open = true; gt.scrollIntoView({ behavior: 'smooth', block: 'start' }); } else location.hash = '#space'; return; }
@@ -1612,14 +1981,23 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
     if (t.id === 'keepDrawn') { P.beads.push(['given', 'A message kept: ' + drawn.t + '.']); var bs = document.querySelector('.beads'); bs.insertAdjacentHTML('beforeend', '<button type="button" class="bead" style="background:var(--magenta)" data-bead="' + (P.beads.length - 1) + '" aria-expanded="false" aria-label="A bead for something kept"></button>'); $('beadsay').textContent = 'Kept. A bead joins your string, and the message lives in your thread.'; t.disabled = true; return; }
     if (t.dataset.t) { var tk = $('t-' + t.dataset.t), o = !tk.classList.contains('open'); tk.classList.toggle('open', o); tk.querySelector('.tbody').inert = !o; t.setAttribute('aria-expanded', String(o)); return; }
     if (t.dataset.yes) { yes(t.dataset.yes, t); return; }
+    if (t.dataset.plan) { keepPlan(t.dataset.plan, t); return; }
+    if (t.dataset.roll) { openRoll(t.dataset.roll); return; }
+    if (t.dataset.came != null && t.dataset.who) { markCame(t.dataset.ev, t.dataset.who, t.dataset.came === '1', t); return; }
     if (t.id === 'notNow') { var alt = upcoming().filter(function (x) { return x.set && x.kind === 'talk'; })[0]; t.closest('.letter').querySelector('p').textContent = 'Of course. Here is a gentler door: ' + alt.title + ', ' + fmt(alt.date) + ', online, an hour, from your couch. We won\u2019t ask about the other one again this month.'; t.remove(); var y = document.querySelector('#letter [data-yes]'); y.dataset.yes = alt.id; y.textContent = 'I\u2019ll listen in'; return; }
     if (t.matches('[data-open-door]')) { var dr = $('door'); dr.open = true; scrollTo2(dr); dr.querySelector('summary').focus({ preventScroll: true }); return; }
+    if (t.dataset.take) { takeQuest(t.dataset.take, t); return; }
+    if (t.id === 'qNext') { var qp = $('qpick'); if (qp) { qp.open = true; scrollTo2(qp); qp.querySelector('summary').focus({ preventScroll: true }); } return; }
     if (t.dataset.step != null) {
       var k = +t.dataset.step; if (steps[k] === 'ok') return;
-      var was = steps[k]; steps[k] = was === 'mine' ? '' : 'mine'; $('steps').innerHTML = stepsHtml(); var nb = document.querySelector('[data-step="' + k + '"]'); if (nb) nb.focus();
+      var wasDone = allDone(steps, questById(P.quest.id));
+      var was = steps[k]; steps[k] = was === 'mine' ? '' : 'mine'; $('steps').innerHTML = stepsHtml(); var nb = document.querySelector('[data-step="' + k + '"]'); if (nb) nb.focus(); nextRedraw();
+      var redraw = function (fresh) { var qb = $('qbadge'), mb = $('myBadges'), pk = $('qpick'); if (qb) qb.innerHTML = badgeBlock(fresh); if (mb) mb.outerHTML = myBadges() || '<ul class="mybadges" id="myBadges" hidden></ul>'; if (pk) { var op = pk.open; pk.outerHTML = questPick(); $('qpick').open = op; } };
+      if (allDone(steps, questById(P.quest.id)) !== wasDone) redraw(!wasDone);
       // one record for Your Mahala, the Mahalaverse and Basecamp (F-065)
-      if (P.live && M() && M().markStep) M().markStep(P.quest.id, k, steps[k] === 'mine').then(function (all) { LIVE.quests = all; }, function () {
+      if (P.live && M() && M().markStep) M().markStep(P.quest.id, k, steps[k] === 'mine').then(function (all) { LIVE.quests = all; mirrorQuests(); }, function () {
         steps[k] = was; $('steps').innerHTML = stepsHtml(); var qs = $('questSaid'); if (qs) qs.textContent = 'That did not save. Try again in a moment.';
+        redraw(false);
       });
       return;
     }
@@ -1653,14 +2031,24 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
     var cur = P.yes[id], next = cur ? '' : (e.set ? 'yes' : 'hold');
     if (next) P.yes[id] = next; else delete P.yes[id];
     if (P.live) save({ yes: P.yes });
+    // the hosts' count: a yes to a gathering with a set date is one row in the member database
+    if (P.live && GOING.on && M() && (next === 'yes' || cur === 'yes')) {
+      if (next === 'yes') GOING.mine[id] = GOING.mine[id] || { event: id, how: '', bringing: 0, came: null }; else if (!(GOING.mine[id] && GOING.mine[id].came === true)) delete GOING.mine[id];
+      M().rpc('event_going_set', { p_event: id, p_on: next === 'yes' }).then(function (r) {
+        goingTake(r && r.mine); if (GOING.mine[id] && !P.yes[id]) { P.yes[id] = 'yes'; save({ yes: P.yes }); }
+        var t2 = $('t-' + id); if (t2) { var o2 = t2.classList.contains('open'); t2.outerHTML = ticket(e); t2 = $('t-' + id); if (o2) { t2.classList.add('open'); t2.querySelector('.tbody').inert = false; t2.querySelector('.head').setAttribute('aria-expanded', 'true'); } }
+      }, function () { toastSay('That did not reach the hosts. Try again in a moment.'); });
+    }
+    nextRedraw();
     var tk = $('t-' + id), was = tk && tk.classList.contains('open');
     if (tk) { tk.outerHTML = ticket(e); tk = $('t-' + id); if (next || was) { tk.classList.add('open'); tk.querySelector('.tbody').inert = false; tk.querySelector('.head').setAttribute('aria-expanded', 'true'); } }
-    if (btn && btn.hasAttribute('data-from-letter')) { btn.setAttribute('aria-pressed', String(!!next)); btn.textContent = next ? 'See you there, ' + P.playa : 'I\u2019ll come'; say(btn, next ? 'It\u2019s on your page, in the Mahalaverse, and in the hosts\u2019 count. The details are open below.' : ''); if (next && tk) scrollTo2(tk); }
-    else { var b2 = tk && tk.querySelector('[data-yes]'); if (b2) b2.focus(); if (tk) say(tk.querySelector('[data-said]'), next === 'yes' ? 'Going. It shows on your page and in the Mahalaverse; the hosts see one more in their count.' : next === 'hold' ? 'Held for you. We\u2019ll tell you when the date is set.' : 'Taken back. Nothing else changes.'); }
+    if (btn && btn.hasAttribute('data-from-letter')) { btn.setAttribute('aria-pressed', String(!!next)); btn.textContent = next ? 'See you there, ' + P.playa : 'I\u2019ll come'; say(btn, next ? (GOING.on ? 'You\u2019re on the hosts\u2019 list. The details are open below.' : 'It\u2019s kept on your page. The details are open below.') : ''); if (next && tk) scrollTo2(tk); }
+    else { var b2 = tk && tk.querySelector('[data-yes]'); if (b2) b2.focus(); if (tk) say(tk.querySelector('[data-said]'), next === 'yes' ? (GOING.on ? 'Going. You\u2019re on the hosts\u2019 list. Add your plan below if you like.' : 'Going. It is kept on your page, and only you see it.') : next === 'hold' ? 'Held for you. We\u2019ll tell you when the date is set.' : 'Taken back. Nothing else changes.'); }
   }
 
   // draw a message: once each new moon, and once after each gathering you come to
   function draw(again, keep) {
+    if (!$('drawn') || !$('drawBtn')) return;   // the card sits on Your profile only: on the Member space tab there is nothing to draw into
     if (!drawsLeft && !again && !keep) return;
     drawsLeft = 0;
     var pool = DECK.filter(function (c) { return !drawn || c.k !== drawn.k; });
@@ -1678,7 +2066,7 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
     var c = $('dcard'); if (keep) c.classList.add('turned'); else setTimeout(function () { c.classList.add('turned'); }, REDUCE ? 0 : 450);
   }
 
-  addEventListener('hashchange', function () { if (ACCOUNTS && !LIVE.on) return; render(); if (LIVE.on) picture(); scrollTo(0, 0); });
+  addEventListener('hashchange', function () { if (ACCOUNTS && !LIVE.on) return; render(); if (LIVE.on) picture(); scrollTo(0, 0); if (BARTO) { var to = BARTO; BARTO = null; if (to !== 'top') setTimeout(function () { barGo(to); }, 60); } });
   // the welcome (or anything else in the account sheets) changed the record: draw the page again from it
   addEventListener('mahala:changed', function () { if (!ACCOUNTS || !LIVE.on) return; LIVE.on = false; boot(); });
   boot();

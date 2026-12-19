@@ -29,6 +29,7 @@ Static files, no build step. Preview with `python3 -m http.server` and check at 
 | `walk.html`, `walk/` | A prototype of the Mahalaverse in first person (Dec 2026): you walk the way as an avatar. Not linked from any page until the stewards say so. Its words come from `mahalaverse.js` through `walk/content.js` |
 | `join.js` | The application form logic |
 | `site.js` | Settings every page shares: `donateUrl`, `target`, `buildWeek`, `sheet`, `fx`, `raised`, `members` |
+| `shell.js` | The shared shell: signed in, the account chip on every page opens one menu of the places that person can go; the public pages get a foot row of doors. Loaded on every page after the accounts script |
 | `assets/shim/claude-shim.js` | Accounts: sign-in, "claim your thread", and the game's data on the member database. Built from Mahala OS `platform/shim/`; never edit this copy. It does nothing until `site.js` `members` has the project's address |
 | `apps-script-standalone.gs` | A copy of the applications backend that runs in Google Apps Script. Change the live script first, then this copy, so they always match |
 | `assets/`, `camp-media/`, `seed-media/`, `seed/` | Images, audio, films and the 3D model. `seed/model/` holds vendor code |
