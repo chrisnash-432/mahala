@@ -1255,6 +1255,8 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
     if (!space) {
       h += hero() + '<div class="journey">' + (P.live && P.tier && P.tier !== 'tribe' ? '' : nextStep()) + applyCard() + '</div>';
       h += fold('story', 'Your story', (P.live ? soul() + known() : '') + mala(), { open: true, sub: P.live ? 'Only you see it' : '' });
+      // Your card from the deck is back on your own page (Chris, 19 Dec 2026): the sign-in door and the Mahalaverse both promise it
+      h += fold('card', 'Your card from the deck', cardMini(), { open: true, sub: P.live ? 'Only you see it' : '' });
       h += fold('carry', 'What you told us here', '<p class="lede">Kept safe, so no door asks twice.</p><dl class="gifts">' + P.gifts.map(function (g) { return '<div><dt>' + esc(g[0]) + '</dt><dd>' + esc(g[1]) + ' <small>· from ' + esc(g[2]) + '</small></dd></div>'; }).join('') + '</dl>'
         + '<p><button type="button" class="link" data-choices>Change these, or who sees each one</button></p>', { open: true });
       if (canSpace()) h += '<div class="portal"><p><b>The member space</b>Your quest, the gatherings, The Seed and the camp members’ group, the same for every member.</p><a class="btn" href="#space">Access the member space</a></div>';
@@ -1696,7 +1698,7 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
 
   // draw a message: once each new moon, and once after each gathering you come to
   function draw(again, keep) {
-    if (!$('drawn') || !$('drawBtn')) return;   // the card left this page on 26 Nov (F-154): without its box there is nothing to draw into
+    if (!$('drawn') || !$('drawBtn')) return;   // the card sits on Your profile only: on the Member space tab there is nothing to draw into
     if (!drawsLeft && !again && !keep) return;
     drawsLeft = 0;
     var pool = DECK.filter(function (c) { return !drawn || c.k !== drawn.k; });
