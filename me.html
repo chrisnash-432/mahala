@@ -268,6 +268,7 @@ h3 { font: 400 19px/1.2 var(--name); letter-spacing: .05em; margin: 0 0 4px; }
 .steps button, .steps .step { width: 100%; display: flex; gap: 10px; align-items: flex-start; text-align: left; background: none; border: 0; padding: 6px 4px; border-radius: 8px; cursor: pointer; min-height: 44px; }
 .steps button:hover { background: var(--paper); }
 .steps .step { cursor: default; }
+.steps .stepwait .box { border-style: dashed; opacity: .55; }
 .steps .box { flex: none; width: 24px; height: 24px; border-radius: 7px; border: 1.5px solid var(--ink-2); display: grid; place-items: center; font-size: 12px; margin-top: 1px; }
 .steps [data-s="mine"] .box { background: var(--cyan-ink); border-color: var(--cyan-ink); color: #fff; }
 .steps [data-s="ok"] .box { background: var(--ok); border-color: var(--ok); color: #fff; }
@@ -842,6 +843,21 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
     Object.keys(patch).forEach(function (k) { LIVE.store[k] = patch[k]; });
     return LIVE.db.doc('data/users/' + LIVE.uid + '/yourmahala').set(JSON.parse(JSON.stringify(LIVE.store))).catch(function () { toastSay('That did not save. Try again in a moment.'); });
   }
+  // The stewards' list of steps to witness (the Mahalaverse's stewards' tools) reads builders/<id>.quests, a document that
+  // only the Mahalaverse wrote. A step tapped here never reached it unless the member also opened the Mahalaverse signed in
+  // (quests review, 18 Dec 2026). So this page now keeps that document's quests in step with the one record too.
+  function mirrorQuests() {
+    if (!LIVE.on || !LIVE.db || !LIVE.uid) return Promise.resolve();
+    var rec = LIVE.quests || {}, q = {}, cur = (LIVE.builder && LIVE.builder.quests) || {};
+    if (!Object.keys(rec).length) return Promise.resolve();   // nothing in the one record yet: leave what the game wrote
+    Object.keys(rec).forEach(function (k) { if (QUESTS.some(function (x) { return x.id === k; })) q[k] = ((rec[k] && rec[k].steps) || []).map(Boolean); });
+    if (JSON.stringify(q) === JSON.stringify(cur)) return Promise.resolve();
+    var ref = LIVE.db.doc('builders/' + LIVE.uid);
+    return ref.get().then(function (d) {
+      var next = Object.assign({}, d.exists ? d.data() : {}, { quests: q, at: Date.now() });
+      return ref.set(next).then(function () { LIVE.builder = next; });
+    }).catch(function () { /* tried again on the next tap or visit */ });
+  }
   function toastSay(t) { var s = document.querySelector('.said'); if (s) s.textContent = t; }
   function cardKey(a) { if (!a) return null; var k = String(a).toLowerCase().replace(/^arch_/, '').replace(/^the\s+/, '').replace(/[^a-z]/g, ''); return DECK.some(function (c) { return c.k === k; }) ? k : null; }
 
@@ -866,6 +882,7 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
         LIVE.store = d[0] || {}; LIVE.builder = d[1] || {}; LIVE.me = d[2] || {}; LIVE.confirm = d[3] || {}; LIVE.tell = d[4] || [];
         LIVE.on = true; LIVE.P = fromLive();
         carryQuests();
+        mirrorQuests();
         render();
         picture();
       });
@@ -882,7 +899,7 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
       + '<div class="emb" aria-hidden="true"><img src="' + emb + '" alt=""></div>'
       + (LIVE.ended ? '<p class="hello">Your account is deleted. The door stays open.</p>' : '<p class="hello">A page that is only yours</p>')
       + '<h1 id="youH">Your Mahala</h1>'
-      + '<p class="lede" style="margin:14px auto 22px;max-width:46ch">Your thread with Mahala over the years, the gatherings ahead, your card from the deck, and, if you are invited, your way into the camp. It opens when you sign in, and it is only ever yours.</p>'
+      + '<p class="lede" style="margin:14px auto 22px;max-width:46ch">Your thread with Mahala over the years, the gatherings ahead, and, if you are invited, your way into the camp. It opens when you sign in, and it is only ever yours.</p>'
       + '<div class="row" style="justify-content:center"><button type="button" class="btn" id="signInBtn">Sign in</button><a class="btn ghost" href="tribe.html#profile">New here? Make your tribe profile</a></div>'
       + '<p class="sub" style="margin-top:16px">With Google, a password or an email link. Joining takes a few minutes, and nobody asks you anything twice.</p></section>';
     document.title = 'Your Mahala';
@@ -968,7 +985,7 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
       if (!ticked.length) jobs.push(function () { return mm.takeQuest(k); });
       ticked.forEach(function (i) { jobs.push(function () { return mm.markStep(k, i, true); }); });
     });
-    jobs.reduce(function (p, j) { return p.then(j).then(function (all) { LIVE.quests = all; }); }, Promise.resolve()).catch(function () { /* tried again next visit */ });
+    jobs.reduce(function (p, j) { return p.then(j).then(function (all) { LIVE.quests = all; }); }, Promise.resolve()).then(mirrorQuests).catch(function () { /* tried again next visit */ });
   }
 
   // a calendar file for one gathering (the same id each time, so adding it again updates the entry)
@@ -1117,8 +1134,9 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
   function soulRow() {
     var mine = canWrite(), to = mine ? 'called' : 'nominate';
     if (!mine && !NOMINATE_URL) return '';
-    var n = mine && NOMS.list ? NOMS.list.length : 0, s2 = n ? 'done' : 'ahead';
-    var go = mine ? (n ? n + ' called in, invite more' : 'Write an invitation') : 'Nominate someone';
+    // everyone else: how many people they named on the nomination form, a number only (my_nominee_count, Mahala OS)
+    var n = mine ? (NOMS.list ? NOMS.list.length : 0) : (NOMS.count || 0), s2 = n ? 'done' : 'ahead';
+    var go = mine ? (n ? n + ' called in, invite more' : 'Write an invitation') : (n ? n + ' called in, nominate another' : 'Nominate someone');
     return '<li class="qs ' + s2 + '" id="qsSoul"><a href="#' + to + '" data-goto="' + to + '" data-count="Quest step: soul family" data-count-where="Member space">'
       + '<span class="box">' + (n ? TICK : '') + '</span><span class="qsl">Invite your soul family</span><span class="qgo">' + esc(go) + '</span></a></li>';
   }
@@ -1145,7 +1163,7 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
   // community_dashboard() as the top of the Community Map (Mahala OS T-343, T-355; decision C2: a lead always sees the
   // step of their own nominees, by first name). Never a contact detail, an amount or the words of a reply.
   var NSTEPS = [['invited', 'Invited'], ['signed', 'Signed up'], ['profile', 'Profile'], ['applied', 'Applied'], ['accepted', 'Accepted'], ['paying', 'Contributing']];
-  var NOMS = { list: null, err: '', loading: false };
+  var NOMS = { list: null, err: '', loading: false, count: 0 };
   function canWrite() { return P.door === 'lead' || P.door === 'core'; }
   function nStep(p) { return p.stage === 'tribe' ? (p.sub === 'no_profile' ? 'signed' : 'profile') : p.stage; }
   function nLabel(p) {
@@ -1180,6 +1198,14 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
       + '<div class="row"><button type="button" class="btn" data-write-letter>' + PEN + 'Write someone an invitation</button>' + (NOMINATE_URL ? '<a class="btn ghost" href="' + esc(NOMINATE_URL) + '" target="_blank" rel="noopener" data-count="Nominate" data-count-where="Member space nominees">The full nomination form</a>' : '') + '</div>';
   }
   function loadNominees() {
+    if (P && P.live && !canWrite() && M() && !NOMS.loading) {
+      // not a lead: only the count of people you named, so your own step can tick. Until the member database has
+      // my_nominee_count() the call fails quietly and the step stays as it was.
+      NOMS.loading = true;
+      M().rpc('my_nominee_count').then(function (c) { NOMS.count = Math.max(0, parseInt(c, 10) || 0); }, function () { })
+        .then(function () { NOMS.loading = false; var sr = $('qsSoul'); if (sr) sr.outerHTML = soulRow(); });
+      return;
+    }
     if (!P || !P.live || !canWrite() || !M() || NOMS.loading) return;
     NOMS.loading = true;
     M().rpc('community_dashboard').then(function (d) { NOMS.list = (d && d.mine) || []; NOMS.err = ''; }, function (e) {
@@ -1282,7 +1308,7 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
 
       // Basecamp, a layer deeper, for designated people only (F-147, F-156)
       h += '<div class="journey">' + roleDoor() + '</div>';
-      h += '<div class="portal"><p><b>Explore the Mahalaverse</b>The same you waits there: your card, your beads, your quest.</p><a class="btn ghost" href="./#mahalaverse">Into the Mahalaverse</a></div>';
+      h += '<div class="portal"><p><b>Explore the Mahalaverse</b>The same you waits there, with your card to draw and your quest.</p><a class="btn ghost" href="./#mahalaverse">Into the Mahalaverse</a></div>';
     }
 
     $('page').innerHTML = h;
@@ -1507,8 +1533,17 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
     return '';
   }
 
+  // A step that happens at build week or on the night cannot be done before then, so it waits, untappable, until its day
+  // (quests review, 18 Dec 2026). The days come from the events above, so they follow the calendar.
+  var STEP_FROM = { 'Q-01': [null, null, 'ev-burn'], 'Q-03': ['ev-buildweek', 'ev-buildweek', null], 'Q-04': [null, null, 'ev-buildweek'], 'Q-05': [null, null, 'ev-buildweek'] };
+  function stepWaits(i) {
+    var id = (STEP_FROM[P.quest.id] || [])[i], e = id && EVENTS.events.filter(function (x) { return x.id === id; })[0];
+    return e && new Date(e.date + 'T00:00:00') > TODAY ? e : null;
+  }
   function stepsHtml() {
     return P.quest.steps.map(function (s, i) {
+      var w = !steps[i] && stepWaits(i);
+      if (w) return '<li><div class="step stepwait"><span class="box"></span><span>' + esc(s[0]) + '<small>Opens with ' + esc(w.id === 'ev-burn' ? 'the burn' : 'build week') + ', ' + fmt(w.date) + '</small></span></div></li>';
       var st = steps[i], note = st === 'ok' ? 'Witnessed by a steward' : st === 'mine' ? 'You did it · a steward will witness it' : 'Tap when it is done';
       return '<li><button type="button" data-step="' + i + '" data-s="' + st + '" aria-pressed="' + (st ? 'true' : 'false') + '"' + (st === 'ok' ? ' aria-disabled="true"' : '') + '><span class="box">' + (st ? TICK : '') + '</span><span>' + esc(s[0]) + '<small>' + note + '</small></span></button></li>';
     }).join('');
@@ -1618,7 +1653,7 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
       var k = +t.dataset.step; if (steps[k] === 'ok') return;
       var was = steps[k]; steps[k] = was === 'mine' ? '' : 'mine'; $('steps').innerHTML = stepsHtml(); var nb = document.querySelector('[data-step="' + k + '"]'); if (nb) nb.focus();
       // one record for Your Mahala, the Mahalaverse and Basecamp (F-065)
-      if (P.live && M() && M().markStep) M().markStep(P.quest.id, k, steps[k] === 'mine').then(function (all) { LIVE.quests = all; }, function () {
+      if (P.live && M() && M().markStep) M().markStep(P.quest.id, k, steps[k] === 'mine').then(function (all) { LIVE.quests = all; mirrorQuests(); }, function () {
         steps[k] = was; $('steps').innerHTML = stepsHtml(); var qs = $('questSaid'); if (qs) qs.textContent = 'That did not save. Try again in a moment.';
       });
       return;
@@ -1655,12 +1690,13 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
     if (P.live) save({ yes: P.yes });
     var tk = $('t-' + id), was = tk && tk.classList.contains('open');
     if (tk) { tk.outerHTML = ticket(e); tk = $('t-' + id); if (next || was) { tk.classList.add('open'); tk.querySelector('.tbody').inert = false; tk.querySelector('.head').setAttribute('aria-expanded', 'true'); } }
-    if (btn && btn.hasAttribute('data-from-letter')) { btn.setAttribute('aria-pressed', String(!!next)); btn.textContent = next ? 'See you there, ' + P.playa : 'I\u2019ll come'; say(btn, next ? 'It\u2019s on your page, in the Mahalaverse, and in the hosts\u2019 count. The details are open below.' : ''); if (next && tk) scrollTo2(tk); }
-    else { var b2 = tk && tk.querySelector('[data-yes]'); if (b2) b2.focus(); if (tk) say(tk.querySelector('[data-said]'), next === 'yes' ? 'Going. It shows on your page and in the Mahalaverse; the hosts see one more in their count.' : next === 'hold' ? 'Held for you. We\u2019ll tell you when the date is set.' : 'Taken back. Nothing else changes.'); }
+    if (btn && btn.hasAttribute('data-from-letter')) { btn.setAttribute('aria-pressed', String(!!next)); btn.textContent = next ? 'See you there, ' + P.playa : 'I\u2019ll come'; say(btn, next ? 'It\u2019s kept on your page. The details are open below.' : ''); if (next && tk) scrollTo2(tk); }
+    else { var b2 = tk && tk.querySelector('[data-yes]'); if (b2) b2.focus(); if (tk) say(tk.querySelector('[data-said]'), next === 'yes' ? 'Going. It is kept on your page, and only you see it.' : next === 'hold' ? 'Held for you. We\u2019ll tell you when the date is set.' : 'Taken back. Nothing else changes.'); }
   }
 
   // draw a message: once each new moon, and once after each gathering you come to
   function draw(again, keep) {
+    if (!$('drawn') || !$('drawBtn')) return;   // the card left this page on 26 Nov (F-154): without its box there is nothing to draw into
     if (!drawsLeft && !again && !keep) return;
     drawsLeft = 0;
     var pool = DECK.filter(function (c) { return !drawn || c.k !== drawn.k; });
