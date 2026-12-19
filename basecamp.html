@@ -1035,6 +1035,20 @@ function viewHome() {
 // only, never a name. The names are the Mahalaverse's own (mahalaverse.js); every quest there has three steps.
 const QUEST_NAMES = { 'Q-07': 'Send the film', 'Q-01': 'Fund a ring of glass', 'Q-02': 'Cut the crown star', 'Q-03': 'Paint the Golden Seed of Life',
   'Q-04': 'Rig the lantern', 'Q-05': 'Host the build kitchen', 'Q-06': 'Make the first light box' };
+// Roll calls to finish (quests review, slice 5): after a gathering the host ticks who came, and that tick is what
+// brings a badge. For the core team and camp leads: each gathering whose day has passed with people still unticked,
+// by the name they go by (roll_to_check, never an address), and the way to the roll call in the member space.
+function rollBlock() {
+  const rs = store.rolls;
+  if (!Array.isArray(rs) || !DATA.events) return '';
+  const byId = Object.fromEntries(DATA.events.items.map(e => [e.id, e]));
+  const due = rs.map(r => ({ r, e: byId[r.event] })).filter(x => x.e && D(x.e.end || x.e.date) < NOW && x.r.waiting > 0).sort((a, b) => a.e.date.localeCompare(b.e.date));
+  if (!due.length) return '';
+  return `<section class="block rolls"><div class="head"><h2>Roll calls to finish</h2><a href="me.html#space">Open the roll call</a></div>
+    <p class="muted small">These people said yes and nobody has ticked whether they came. One tap each, and their badge finds them.</p>
+    <div class="list">${due.map(({ r, e }) => `<div class="item"><div class="t"><strong>${esc(e.title)}</strong> · ${day(e.date)} · ${r.waiting} to tick</div>
+      <div class="meta"><span>${(r.people || []).map(esc).join(', ')}</span></div></div>`).join('')}</div></section>`;
+}
 function questBlock() {
   const qs = store.quests;
   if (!Array.isArray(qs)) return '';
@@ -1816,7 +1830,7 @@ function viewCampaign() {
     <p class="src">Letters and channels from Mahala OS, as of ${day(C.as_of)}. Posts for each fortnight show here once the content engine is on.</p></section>`;
   return h;
 }
-const VIEWS = { mine: () => isPublic() ? viewToday() : viewList() + (isCore() ? (SITE ? questBlock() : '') + (store.updates.length ? feedBlock() : '') : ''), list: viewList, camp: viewPlan, gather: viewEvents, campaign: viewCampaign, library: () => viewLibrary() + contentDoor() };
+const VIEWS = { mine: () => isPublic() ? viewToday() : (SITE ? rollBlock() : '') + viewList() + (isCore() ? (SITE ? questBlock() : '') + (store.updates.length ? feedBlock() : '') : ''), list: viewList, camp: viewPlan, gather: viewEvents, campaign: viewCampaign, library: () => viewLibrary() + contentDoor() };
 function current() {
   let h = location.hash.slice(1);
   if (h.startsWith('as-') && ROLES[h.slice(3)]) { role = h.slice(3); try { localStorage.setItem('basecamp.role', role); } catch (e) {} history.replaceState(null, '', '#mine'); h = 'mine'; }
@@ -2114,6 +2128,8 @@ async function siteLoad() {
   $('#toCommunity').hidden = !(WHO.view === 'core' || ['camplead', 'crewlead'].includes(WHO.role));   // the community map opens for them too
   store.dbState = 'waiting';
   if (WHO.view === 'core') { try { store.quests = await M.rpc('basecamp_quests'); } catch (e) { store.quests = null; } }
+  // the hosts only; until the member database has roll_to_check() the call fails quietly and the block stays away
+  if (WHO.view === 'core' || WHO.role === 'camplead') { try { store.rolls = await M.rpc('roll_to_check'); } catch (e) { store.rolls = null; } }
   await siteFeed();
   if (!store.polling) {
     store.polling = setInterval(() => { if (!document.hidden && WHO) siteFeed(); }, 20000);
