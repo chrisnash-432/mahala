@@ -302,6 +302,7 @@ h3 { font: 400 19px/1.2 var(--name); letter-spacing: .05em; margin: 0 0 4px; }
 .mybadges { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin: 0 0 12px; padding: 0; list-style: none; }
 .mybadges li { display: flex; gap: 8px; align-items: center; font-size: 13.5px; color: var(--ink-2); }
 .qpick { margin-top: 12px; }
+.qpick .actsh { margin: 16px 0 6px; font: inherit; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
 .qpick > summary { cursor: pointer; font-size: 14.5px; color: var(--cyan-ink); min-height: 44px; display: flex; align-items: center; }
 .qpick ul { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 8px; }
 .qpick li { display: grid; grid-template-columns: 44px 1fr; gap: 10px; align-items: start; padding: 10px; border: 1px solid var(--rule); border-radius: 12px; background: var(--sheet); }
@@ -1296,14 +1297,14 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
       // my_nominee_count() the call fails quietly and the step stays as it was.
       NOMS.loading = true;
       M().rpc('my_nominee_count').then(function (c) { NOMS.count = Math.max(0, parseInt(c, 10) || 0); }, function () { })
-        .then(function () { NOMS.loading = false; var sr = $('qsSoul'); if (sr) sr.outerHTML = soulRow(); });
+        .then(function () { NOMS.loading = false; var sr = $('qsSoul'); if (sr) sr.outerHTML = soulRow(); badgesRedraw(); });
       return;
     }
     if (!P || !P.live || !canWrite() || !M() || NOMS.loading) return;
     NOMS.loading = true;
     M().rpc('community_dashboard').then(function (d) { NOMS.list = (d && d.mine) || []; NOMS.err = ''; }, function (e) {
       NOMS.err = /community_dashboard|Could not find the function/.test(String((e && e.message) || '')) ? 'This list is not switched on yet.' : 'The list could not be reached just now.';
-    }).then(function () { NOMS.loading = false; var el = $('nomList'); if (el) el.innerHTML = nomineesBody(); var sr = $('qsSoul'); if (sr) sr.outerHTML = soulRow(); });
+    }).then(function () { NOMS.loading = false; var el = $('nomList'); if (el) el.innerHTML = nomineesBody(); var sr = $('qsSoul'); if (sr) sr.outerHTML = soulRow(); badgesRedraw(); });
   }
   var PEN = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20zM14 7l3 3"/></svg>';
 
@@ -1639,8 +1640,20 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
     'Q-03': ['Golden Seed', 'For setting out the Golden Seed of Life on the desert floor.', 7, 0],
     'Q-04': ['Lantern keeper', 'For making The Seed glow in the night.', 8, 1],
     'Q-05': ['Hearth keeper', 'For keeping the build crew fed and watered.', 9, 2],
-    'Q-06': ['First light', 'For the first light box, where the light research begins.', 4, 0]
+    'Q-06': ['First light', 'For the first light box, where the light research begins.', 4, 0],
+    // badges for real acts: nothing here is tapped by the person; each rests on something the member database holds
+    'A-came': ['First circle', 'For coming to a gathering.', 3, 2, 'Say yes to a gathering and come. The host ticks you in.'],
+    'A-soul': ['Soul caller', 'For inviting one of your soul family.', 10, 0, 'Invite someone you would love to build with.'],
+    'A-hands': ['Hands on The Seed', 'For giving a day to the build.', 11, 1, 'Come to a build day.']
   };
+  var ACT_IDS = ['A-came', 'A-soul', 'A-hands'];
+  function acts() {
+    if (!P || !P.live) return [];
+    var came = Object.keys(GOING.mine).filter(function (k) { return GOING.mine[k] && GOING.mine[k].came === true; });
+    var built = came.some(function (k) { var e = EVENTS.events.filter(function (x) { return x.id === k; })[0]; return e && (e.kind === 'build' || e.id === 'ev-buildweek'); });
+    var got = { 'A-came': came.length > 0, 'A-soul': ((NOMS.list && NOMS.list.length) || NOMS.count || 0) > 0, 'A-hands': built };
+    return ACT_IDS.filter(function (k) { return got[k]; });
+  }
   function badgeSvg(id, won, size) {
     var b = BADGE[id] || ['', '', 6, 0], n = b[2], hue = HUES[b[3] % 3], z = size || 64, uid = 'bg' + id.replace(/\W/g, '') + (won ? 'w' : 'o') + z, ring = '', i, a;
     for (i = 0; i < n; i++) { a = (Math.PI * 2 * i) / n - Math.PI / 2; ring += '<circle cx="' + (32 + 11 * Math.cos(a)).toFixed(2) + '" cy="' + (32 + 11 * Math.sin(a)).toFixed(2) + '" r="11"/>'; }
@@ -1667,9 +1680,14 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
     return '<div class="qbadge' + (fresh ? ' new' : '') + '">' + badgeSvg(id, true, 72) + '<div><b>' + esc(b[0]) + '</b><p>Your badge for this quest. ' + esc(b[1]) + '</p>'
       + '<button type="button" class="btn small" id="qNext">Choose your next quest</button></div></div>';
   }
+  function badgesRedraw() {
+    var mb = $('myBadges'), pk = $('qpick');
+    if (mb) mb.outerHTML = myBadges() || '<ul class="mybadges" id="myBadges" hidden></ul>';
+    if (pk) { var op = pk.open; pk.outerHTML = questPick(); $('qpick').open = op; }
+  }
   function myBadges() {
-    var e = earned(); if (!e.length) return '';
-    return '<ul class="mybadges" id="myBadges" aria-label="Your badges">' + e.map(function (k) { return '<li>' + badgeSvg(k, true, 34) + esc(BADGE[k][0]) + '</li>'; }).join('') + '</ul>';
+    var e = earned().concat(acts()); if (!e.length) return '';
+    return '<ul class="mybadges" id="myBadges" aria-label="Your badges">' + e.map(function (k) { return '<li title="' + esc(BADGE[k][1]) + '">' + badgeSvg(k, true, 34) + esc(BADGE[k][0]) + '</li>'; }).join('') + '</ul>';
   }
   // every quest of the season, to take up or come back to: until now this page showed one and offered no choice
   function questPick() {
@@ -1680,7 +1698,11 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
         + '<small>' + esc(q.crew) + (WHEN[q.stage] ? ' · ' + WHEN[q.stage] : '') + (/^none/i.test(q.skills || '') ? ' Anyone can do this one.' : '') + '</small>'
         + (cur ? '<span class="qnow">' + (won ? 'Badge earned' : 'Your quest now') + '</span>' : '<button type="button" class="btn small ghost" data-take="' + q.id + '">' + (won ? 'Badge earned · open it again' : 'Take this quest') + '</button>')
         + '</div></li>';
-    }).join('') + '</ul><p class="said" data-said aria-live="polite"></p></details>';
+    }).join('') + '</ul><p class="said" data-said aria-live="polite"></p>'
+      + '<h4 class="actsh">Badges for showing up</h4><ul id="actBadges">' + (function () { var a = acts(); return ACT_IDS.map(function (k) {
+        var won = a.indexOf(k) >= 0, b = BADGE[k];
+        return '<li>' + badgeSvg(k, won, 44) + '<div><b>' + esc(b[0]) + '</b><span>' + esc(won ? b[1] : b[4]) + '</span>' + (won ? '<span class="qnow">Badge earned</span>' : '') + '</div></li>';
+      }).join(''); })() + '</ul></details>';
   }
   function takeQuest(id, btn) {
     if (!questById(id)) return;
