@@ -153,6 +153,40 @@ h1 { font: 400 clamp(38px, 7vw, 56px)/1.02 var(--name); letter-spacing: .04em; m
 /* your next step on the 2027 path */
 .nextstep { margin-bottom: 14px; }
 .nextone { margin: 18px 0 6px; }
+/* Now: the one next thing, first on the page (front end audit, move 2) */
+.nowcard { position: relative; overflow: hidden; margin: 0 0 30px; padding: clamp(20px, 3.6vw, 34px); border-radius: 26px; color: var(--warm);
+  background: radial-gradient(120% 140% at 100% 0%, #4a3550 0%, #2f2630 46%, #2A221C 100%); }
+.nowcard::after { content: ""; position: absolute; right: -70px; top: -90px; width: 260px; height: 260px; border-radius: 50%; border: 1px solid rgba(244, 239, 230, .16); box-shadow: 0 0 0 34px rgba(244, 239, 230, .04), 0 0 0 78px rgba(244, 239, 230, .03); pointer-events: none; }
+.nowcard .from { font: italic 400 20px/1 var(--verse); color: rgba(244, 239, 230, .82); }
+.nowcard h2 { font: 400 clamp(25px, 4.6vw, 38px)/1.12 var(--name); letter-spacing: .02em; margin: 10px 0 8px; max-width: 22ch; text-wrap: balance; }
+.nowcard p { margin: 0 0 18px; font-size: 16.5px; max-width: 52ch; color: rgba(244, 239, 230, .88); }
+.nowcard .row { position: relative; z-index: 1; }
+.nowcard .btn { background: var(--warm); color: var(--ink); border-color: var(--warm); min-height: 48px; padding: 11px 24px; }
+.nowcard .btn.ghost { background: transparent; color: var(--warm); border-color: rgba(244, 239, 230, .45); }
+.nowcard.rest { background: var(--sheet); color: var(--ink); border: 1px solid var(--rule); }
+.nowcard.rest .from { color: var(--ink-3); } .nowcard.rest p { color: var(--ink-2); }
+.nowcard.rest::after { border-color: var(--rule); box-shadow: none; }
+.nowcard.rest .btn.ghost { color: var(--ink); border-color: var(--rule); }
+.mebar { display: none; }
+@media (max-width: 640px) {
+  .mebar { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; background: rgba(247, 242, 234, .96); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    border-top: 1px solid var(--rule); padding: 6px max(8px, env(safe-area-inset-left, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-right, 0px)); }
+  .mebar a { display: grid; justify-items: center; gap: 3px; padding: 7px 2px 5px; min-height: 48px; border-radius: 14px; color: var(--ink-3); text-decoration: none; font: 500 11px/1.1 var(--text); letter-spacing: .1em; text-transform: uppercase; }
+  .mebar svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .mebar a[aria-current="page"] { color: var(--ink); }
+  .mebar a[aria-current="page"] span { border-bottom: 2px solid var(--magenta); padding-bottom: 2px; }
+  nav.mesw { display: none; }
+  .wrap { padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px)); }
+  /* a compact row for who you are, so Now sits on the first screen */
+  main .welcome { flex-direction: row; text-align: left; align-items: center; gap: 16px; margin: 0 0 18px; }
+  main .welcome .sigilwrap { width: 76px; }
+  main .welcome .wpic { width: 96px; }
+  main .welcome .portrait, main .welcome .portrait img { width: 84px; height: 84px; }
+  main .welcome .portrait { margin: 0 auto; }
+  main .welcome h1 { font-size: clamp(30px, 9vw, 40px); }
+  main .welcome .hello { font-size: 17px; }
+  main .welcome .sleeps { margin-top: 4px; font-size: 13px; }
+}
 .pathsteps { list-style: none; margin: 10px 0 6px; padding: 0; counter-reset: ps; }
 .pathsteps li { counter-increment: ps; position: relative; padding: 6px 0 6px 30px; opacity: .65; }
 .pathsteps li::before { content: counter(ps); position: absolute; left: 0; top: 6px; width: 20px; height: 20px; border-radius: 50%; border: 1px solid currentColor; font-size: 12px; display: grid; place-items: center; }
@@ -1350,7 +1384,8 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
       + (canSpace() ? '<a href="#space"' + (space ? ' aria-current="page"' : '') + '>Member space</a>' : '')
       + (P.live && P.journey && P.journey.basecamp ? '<a href="' + esc(P.journey.basecamp) + '">Basecamp</a>' : '') + '</nav>';
     if (!space) {
-      h += hero() + '<div class="journey">' + (P.live && P.tier && P.tier !== 'tribe' ? '' : nextStep()) + applyCard() + '</div>';
+      var inv = hero();
+      h += (inv || nextOne()) + '<div class="journey">' + applyCard() + '</div>';
       h += fold('story', 'Your story', (P.live ? soul() + known() : '') + mala(), { open: true, sub: P.live ? 'Only you see it' : '' });
       // Your card from the deck is back on your own page (Chris, 19 Dec 2026): the sign-in door and the Mahalaverse both promise it
       h += fold('card', 'Your card from the deck', cardMini(), { open: true, sub: P.live ? 'Only you see it' : '' });
@@ -1422,7 +1457,7 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
       h += '<div class="portal"><p><b>Explore the Mahalaverse</b>The same you waits there, with your card to draw and your quest.</p><a class="btn ghost" href="./#mahalaverse">Into the Mahalaverse</a></div>';
     }
 
-    $('page').innerHTML = h;
+    $('page').innerHTML = h + meBar(space);
     renderChoices(); loadGroup(); if (space) { loadNominees(); loadRoll(); }
     if (space && canWrite() && window.MahalaEventsDesk) window.MahalaEventsDesk.mount($('evDesk'));
     $('tellWhere').innerHTML = ['Your welcome and picture', 'The invitation', 'Your story', 'What you told us here', 'Your quest this season', 'Gatherings ahead', 'Growing The Seed', 'The people you nominated', 'Nominate a camp member', 'The camp members\u2019 WhatsApp group', 'Your choices'].concat(P.door === 'lead' ? ['The people you called in'] : P.door === 'core' ? ['Holding the whole'] : []).concat(['Something else']).map(function (x) { return '<option>' + x + '</option>'; }).join('');
@@ -1610,28 +1645,36 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
       + '</div></div>';
   }
 
-  // One next step, at the top of the member space (quests review, slice 4): the single thing that moves you on now,
-  // chosen in this order: the camp's own steps, a gathering that has its date, the plan for a yes, the next step of
-  // your quest, your next quest, your soul family. Nothing is counted; when there is nothing to do, there is no card.
+  // Now (front end audit, move 2, Chris 19 Dec 2026; it grew from the quests review's "Next for you", slice 4): the
+  // first thing on the page for every person is one sentence and one button, chosen from their own record in this
+  // order: the camp's own steps, a letter one of your nominees has not opened, a gathering that has its date, the plan
+  // for a yes, the next step of your quest, your next quest, your soul family, the next step the member database
+  // names. Nothing is counted. When nothing is waiting the card says so, and points at the Mahalaverse.
   function nextOne() {
-    if (!P.live) return '';
     var st = {}; ((P.J && P.J.steps) || []).forEach(function (x) { st[x.key] = x.state; });
-    var has = P.J && P.J.steps && P.J.steps.length, c = null, btn = function (to, label) { return '<a class="btn" href="#' + to + '" data-goto="' + to + '">' + esc(label) + '</a>'; };
+    var has = P.live && P.J && P.J.steps && P.J.steps.length, c = null, btn = function (to, label) { return '<a class="btn" href="#' + to + '" data-goto="' + to + '">' + esc(label) + '</a>'; };
     var up = upcoming().filter(function (e) { return e.kind !== 'burn' && e.set; });
     var ask = up.filter(function (e) { return !P.yes[e.id]; })[0];
     var plan = up.filter(function (e) { var g = GOING.on && GOING.mine[e.id]; return g && !g.how && g.came == null; })[0];
     var qi = -1; P.quest.steps.forEach(function (x, i) { if (qi < 0 && !steps[i] && !stepWaits(i)) qi = i; });
     var won = allDone(steps, questById(P.quest.id)), called = (NOMS.list && NOMS.list.length) || NOMS.count || 0;
+    // a camp lead's own nominee whose letter has lain unopened for five days or more: the longest wait first
+    var cold = canWrite() && NOMS.list ? NOMS.list.filter(function (p) { return nStep(p) === 'invited' && p.sub === 'unopened' && p.since && (Date.now() - new Date(p.since)) / 864e5 >= 5; })
+      .sort(function (a, b) { return new Date(a.since) - new Date(b.since); })[0] : null;
+    var W = P.live && (!P.tier || P.tier === 'tribe') && P.journey && P.journey.next;
     if (has && st.apply !== 'done') c = [P.tier === 'invited' ? 'Accept your invitation' : 'Send your camp application', 'It opens the way to everything else here.', '<a class="btn" href="camp.html?inv=account#join">' + (P.tier === 'invited' ? 'Open your invitation' : 'Open your application') + '</a>'];
     else if (has && st.call !== 'done') c = ['Book your welcome call', 'A short hello with a camp lead, so we know each other before the desert.', '<a class="btn" href="' + esc(CALL_URL) + '" target="_blank" rel="noopener">Book a time</a>'];
     else if (has && st.contribution !== 'done') c = ['Your share in the common costs', 'The last of the camp\u2019s own steps.', '<a class="btn" href="camp.html#pay">See how it works</a>'];
+    else if (cold) c = [(cold.c || cold.n || 'Someone you called in') + ' has not opened their letter ' + nDays(cold), 'A warm word from you, in your own voice, often does what a letter cannot.', btn('called', 'The people you nominated')];
     else if (ask) c = ['Say yes to ' + ask.title, fmt(ask.date) + (ask.where ? ', ' + ask.where : '') + '.', btn('t-' + ask.id, 'Open it')];
     else if (plan) c = ['Add your plan for ' + plan.title, 'How you are getting there, and who you bring. It helps the hosts.', btn('t-' + plan.id, 'Add your plan')];
     else if (qi >= 0) c = ['Your quest: ' + P.quest.steps[qi][0], P.quest.name + ', with the ' + P.quest.crew + '.', btn('questKnot', 'Go to your quest')];
     else if (won) c = ['Choose your next quest', 'You earned the ' + ((BADGE[P.quest.id] || [''])[0]) + ' badge. Another quest is waiting.', btn('qpick', 'See the quests')];
     else if (!called && (canWrite() || NOMINATE_URL)) c = ['Invite one of your soul family', 'Someone you would love to build with.', btn(canWrite() ? 'called' : 'nominate', canWrite() ? 'Write an invitation' : 'Nominate someone')];
-    if (!c) return '';
-    return '<div class="letter nextone" id="nextOne"><span class="from">Next for you</span><p><b>' + esc(c[0]) + '.</b> ' + esc(c[1]) + '</p><div class="row">' + c[2] + '</div></div>';
+    else if (W && W.href) c = [W.title, W.text, '<a class="btn" href="' + esc(W.href) + '">' + esc(W.cta || 'Open it') + '</a>'];
+    var rest = !c;
+    if (rest) c = ['Nothing is waiting on you', 'Your thread is tied as far as today reaches. The Seed keeps growing, and we will call when the next knot is ready.', '<a class="btn ghost" href="./#mahalaverse">Wander the Mahalaverse</a>'];
+    return '<section class="nextone nowcard' + (rest ? ' rest' : '') + '" id="nextOne" aria-labelledby="nowH"><span class="from">Now</span><h2 id="nowH">' + esc(String(c[0]).replace(/[.]+$/, '')) + '.</h2><p>' + esc(c[1]) + '</p><div class="row">' + c[2] + '</div></section>';
   }
 
   function letter() {
@@ -1718,6 +1761,29 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
     if (!b || !allDone(steps, questById(id))) return '';
     return '<div class="qbadge' + (fresh ? ' new' : '') + '">' + badgeSvg(id, true, 72) + '<div><b>' + esc(b[0]) + '</b><p>Your badge for this quest. ' + esc(b[1]) + '</p>'
       + '<button type="button" class="btn small" id="qNext">Choose your next quest</button></div></div>';
+  }
+  // Now, Gatherings, Quest, You: the four places of this page within thumb reach on a phone (front end audit, move 2).
+  // It takes the place of the Your profile and Member space switch there; wider screens keep the switch.
+  var BAR_ICONS = { now: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/>',
+    gather: '<path d="M19 14.5A7.5 7.5 0 1 1 9.5 5a6 6 0 0 0 9.5 9.5z"/>', quest: '<path d="M12 21v-9M12 12c0-4 2.5-6.5 7-7 0 4.5-2.5 7-7 7zM12 15c0-3-2-5-6-5.5 0 3.5 2 5.5 6 5.5z"/>',
+    you: '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.600 3.5-5.5 7-5.5s6.200 1.900 7 5.5"/>' };
+  function meBar(space) {
+    var home = canSpace() ? 'space' : 'profile', here = space ? 'space' : 'profile';
+    var it = function (k, label, tab, to, cur) { return '<a href="#' + tab + '" data-bar="' + to + '" data-bar-tab="' + tab + '"' + (cur ? ' aria-current="page"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true">' + BAR_ICONS[k] + '</svg><span>' + label + '</span></a>'; };
+    var quests = canSpace() || tribeQuests();
+    return '<nav class="mebar" id="meBar" aria-label="Your Mahala, by place">'
+      + it('now', 'Now', home, 'top', here === home)
+      + (quests ? it('gather', 'Gatherings', home, 'now', false) : '<a href="tribe.html#events"><svg viewBox="0 0 24 24" aria-hidden="true">' + BAR_ICONS.gather + '</svg><span>Gatherings</span></a>')
+      + (quests ? it('quest', 'Quest', home, 'path', false) : '')
+      + it('you', 'You', 'profile', home === 'profile' ? 'story' : 'top', home !== 'profile' && here === 'profile')
+      + '</nav>';
+  }
+  var BARTO = null;
+  function barGo(to) {
+    if (to === 'top') { scrollTo(0, 0); return; }
+    var el = $(to); if (!el) return;
+    if (el.tagName === 'DETAILS') el.open = true;
+    el.scrollIntoView({ behavior: REDUCE ? 'auto' : 'smooth', block: 'start' });
   }
   function nextRedraw() { var n1 = $('nextOne'); if (n1) { var t1 = document.createElement('div'); t1.innerHTML = nextOne(); if (t1.firstChild) n1.replaceWith(t1.firstChild); else n1.remove(); } }
   function badgesRedraw() {
@@ -1858,6 +1924,13 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
       if (nd) nd.value = '';
       return;
     }
+    var bar = t.closest('[data-bar]');
+    if (bar) {
+      ev.preventDefault();
+      var tab = bar.getAttribute('data-bar-tab'), to = bar.getAttribute('data-bar'), on = (canSpace() && /^#space$/i.test(location.hash)) ? 'space' : 'profile';
+      if (tab === on) barGo(to); else { BARTO = to; location.hash = '#' + tab; }
+      return;
+    }
     if (t.dataset.goto) { ev.preventDefault(); var gt = $(t.dataset.goto); if (gt) { if (gt.tagName === 'DETAILS') gt.open = true; gt.scrollIntoView({ behavior: 'smooth', block: 'start' }); } else location.hash = '#space'; return; }
     if (t.id === 'nomAgain') { NOMS.err = ''; var nl = $('nomList'); if (nl) nl.innerHTML = nomineesBody(); loadNominees(); return; }
     if (t.id === 'shareInvite') { share(t, { title: 'Mahala', text: INVITE_TEXT, url: SITE_URL }, 'The link is copied. Paste it wherever your people are.'); return; }
@@ -1956,7 +2029,7 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
     var c = $('dcard'); if (keep) c.classList.add('turned'); else setTimeout(function () { c.classList.add('turned'); }, REDUCE ? 0 : 450);
   }
 
-  addEventListener('hashchange', function () { if (ACCOUNTS && !LIVE.on) return; render(); if (LIVE.on) picture(); scrollTo(0, 0); });
+  addEventListener('hashchange', function () { if (ACCOUNTS && !LIVE.on) return; render(); if (LIVE.on) picture(); scrollTo(0, 0); if (BARTO) { var to = BARTO; BARTO = null; if (to !== 'top') setTimeout(function () { barGo(to); }, 60); } });
   // the welcome (or anything else in the account sheets) changed the record: draw the page again from it
   addEventListener('mahala:changed', function () { if (!ACCOUNTS || !LIVE.on) return; LIVE.on = false; boot(); });
   boot();
