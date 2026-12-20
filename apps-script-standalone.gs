@@ -1021,7 +1021,7 @@ function evSave_(t, e, who) {
     var k = f[0]; if (k === 'id' || (only && only.indexOf(k) < 0)) return;
     if (t.col[k] < 0) return;   // a column this sheet does not have stays out
     if (k === 'pub') put(k, v.pub);
-    else if (k === 'date' || k === 'end') put(k, v[k] ? Utilities.parseDate(v[k], 'yyyy-MM-dd', t.tz) : '');   // a real date, as the leads typed them
+    else if (k === 'date' || k === 'end') put(k, v[k] ? Utilities.parseDate(v[k], t.tz, 'yyyy-MM-dd') : '');   // a real date, as the leads typed them
     else put(k, k === 'tickets' ? v[k] : clean_(v[k]));
   });
   if (t.col.by >= 0) t.sh.getRange(at, t.col.by + 1).setValue(who);
