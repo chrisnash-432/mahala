@@ -54,7 +54,10 @@
     if (f.space) yours.push({ t: 'Member space', s: 'The camp, from the inside', href: 'me.html#space', page: 'me.html#space' });
     yours.push({ t: 'The Mahalaverse', s: 'Step in', href: './#mahalaverse', page: 'index.html#mahalaverse' });
     // Footage and the Content desk live inside Basecamp, under Campaign (Chris, 20 Dec 2026), so they are not listed here
-    if (f.basecamp) work.push({ t: 'Basecamp', s: f.core || f.lead ? 'Tasks, plans, campaign and content' : 'Tasks and plans', href: 'basecamp.html', page: 'basecamp.html' });
+    // Basecamp's own places, each one tap away (Chris, 20 Dec 2026); the first carries the name
+    if (f.basecamp) [['mine', 'Your tasks', 'Basecamp'], ['camp', 'Project management', 'Timeline, tasks and board'],
+      ['campaign', 'Campaign', f.core || f.lead ? 'Letters, content and money' : 'The Seed\u2019s fundraise'], ['gather', 'Gather', 'The calendar'], ['library', 'Library', 'Documents']]
+      .forEach(function (x) { work.push({ t: x[1], s: x[2], href: 'basecamp.html#' + x[0], page: 'basecamp.html#' + x[0] }); });
     if (f.people) work.push({ t: 'People', s: 'Community map', href: 'community.html', page: 'community.html' });
     return [
       { h: 'Yours', items: yours },
@@ -68,6 +71,7 @@
     if (p[0] !== HERE) return false;
     if (HERE === 'me.html') return (p[1] === 'space') === (hash === 'space');
     if (HERE === 'index.html') return (p[1] === 'mahalaverse') === (hash === 'mahalaverse');
+    if (HERE === 'basecamp.html') { var at = hash.split('-')[0] || 'mine'; return p[1] === (at === 'list' ? 'mine' : at); }
     return true;
   }
 
