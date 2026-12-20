@@ -9,7 +9,7 @@
   'use strict';
   var SITE = window.MAHALA_SITE || {};
   var KINDS = [['gathering', 'Gathering'], ['talk', 'Online talk'], ['build', 'Build day'], ['burn', 'The burn'], ['scouting', 'Scouting'],
-    ['meeting', 'Leads meeting'], ['deadline', 'Deadline'], ['comms', 'Comms'], ['pause', 'Pause']];
+    ['meeting', 'Leads meeting'], ['letter', 'Campaign letter'], ['deadline', 'Deadline'], ['comms', 'Comms'], ['pause', 'Pause']];
   var STATUS = [['proposed', 'Proposed'], ['sounding', 'Sounding out'], ['agreed', 'Agreed'], ['fixed', 'Fixed'], ['cancelled', 'Cancelled']];
   // the checklist for each kind of event, as the backend's EV_CHECKS (the events assistant reminds the lead of what is open)
   var CHECKS = {
@@ -18,7 +18,9 @@
     build: [['site', 'Site confirmed'], ['tools', 'Tools and materials ready'], ['crew', 'Crew briefed'], ['food', 'Food sorted'], ['post', 'Posted on socials']],
     scouting: [['route', 'Route and timing set'], ['transport', 'Transport sorted'], ['crew', 'Crew briefed']],
     meeting: [['agenda', 'Agenda shared'], ['link', 'Join link set']],
-    burn: [['crew', 'Crew briefed'], ['gear', 'Gear packed'], ['transport', 'Transport sorted']]
+    burn: [['crew', 'Crew briefed'], ['gear', 'Gear packed'], ['transport', 'Transport sorted']],
+    letter: [['pack', 'Fortnight pack drafted'], ['approved', 'Pack approved'], ['scheduled', 'Letter scheduled'], ['posts', 'Posts scheduled'],
+      ['whatsapp', 'WhatsApp community message sent'], ['backabuddy', 'BackaBuddy update posted']]
   };
   var ERR = {
     signin: 'Your sign-in has run out, or this is for camp leads and the core team only. Sign in again and try once more.',
