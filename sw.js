@@ -69,3 +69,31 @@ self.addEventListener('fetch', (e) => {
   if (url.hostname === 'fonts.gstatic.com' || (url.hostname === 'cdn.jsdelivr.net' && /@\d/.test(url.pathname))) { e.respondWith(still(req)); return; }
   if (url.hostname === 'fonts.googleapis.com') { e.respondWith(fresh(req, false)); return; }
 });
+
+// ------------------------------------------------------------------ phone notifications
+// The push function (Mahala OS platform/supabase/functions/push) sends { title, body, url, tag }. A tap opens that
+// page of the site, in a Mahala window already open when there is one.
+self.addEventListener('push', (e) => {
+  let m = {};
+  try { m = e.data ? e.data.json() : {}; } catch (err) { m = { body: e.data ? e.data.text() : '' }; }
+  const title = String(m.title || 'Mahala').slice(0, 80);
+  e.waitUntil(self.registration.showNotification(title, {
+    body: String(m.body || '').slice(0, 240),
+    icon: 'assets/app/icon-192.png',
+    badge: 'assets/app/badge-96.png',
+    tag: String(m.tag || 'mahala'),
+    renotify: !!m.tag,
+    data: { url: String(m.url || 'me.html') }
+  }));
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  let to;
+  try { to = new URL(e.notification.data && e.notification.data.url || 'me.html', self.registration.scope); } catch (err) { to = new URL('me.html', self.registration.scope); }
+  if (to.origin !== self.location.origin) to = new URL('me.html', self.registration.scope);
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+    const open = list.find((c) => new URL(c.url).origin === self.location.origin && 'navigate' in c);
+    if (open) return open.navigate(to.href).then((c) => (c || open).focus()).catch(() => self.clients.openWindow(to.href));
+    return self.clients.openWindow(to.href);
+  }));
+});
