@@ -701,13 +701,16 @@ const ROLES = {
 // core team; every member's own steps live in the member space), Project management replaces Camp (the timeline, the
 // task list and the board), Gather is the calendar only, and the Library starts with the documents. The community map
 // opens from here. Old links (#today, #home, #camp-timeline and the rest) still land.
-const TABS = [['mine', 'Your tasks'], ['camp', 'Project management'], ['campaign', 'Campaign'], ['gather', 'Gather'], ['library', 'Library']];
-const PUBLIC_TABS = ['mine', 'camp', 'campaign', 'gather', 'library'];
-const ALIAS = { today: 'mine', home: 'mine', overview: 'mine', pm: 'camp', project: 'camp', week: 'list', people: 'list', plan: 'camp', nodes: 'camp', projects: 'camp', crews: 'camp', timeline: 'camp-timeline', tasks: 'camp-tasks', board: 'camp-board', kanban: 'camp-board', decisions: 'camp-decisions', events: 'gather', money: 'campaign', budget: 'campaign', partners: 'campaign', access: 'library' };
+const TABS = [['mine', 'Your tasks'], ['camp', 'Project management'], ['campaign', 'Communications'], ['gather', 'Gather'], ['finance', 'Finance'], ['library', 'Library']];
+// six places are a tight fit across a phone, so the bar says them short; the full name is the link's label
+const BAR_LABEL = { mine: 'Tasks', camp: 'Plan', campaign: 'Comms', gather: 'Gather', finance: 'Finance', library: 'Library' };
+const PUBLIC_TABS = ['mine', 'camp', 'campaign', 'gather', 'finance', 'library'];
+const ALIAS = { today: 'mine', home: 'mine', overview: 'mine', pm: 'camp', project: 'camp', week: 'list', people: 'list', plan: 'camp', nodes: 'camp', projects: 'camp', crews: 'camp', timeline: 'camp-timeline', tasks: 'camp-tasks', board: 'camp-board', kanban: 'camp-board', decisions: 'camp-decisions', events: 'gather', money: 'finance', budget: 'finance', partners: 'finance', communications: 'campaign', comms: 'campaign', access: 'library' };
 const PLACE_ICON = {
   mine: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg>',
   camp: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>',
   gather: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 3.5a8.5 8.5 0 1 0 5 13.4A7 7 0 0 1 15.5 3.5z"/></svg>',
+  finance: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M14.8 9.2c-.5-1-1.5-1.5-2.8-1.5-1.7 0-2.9.9-2.9 2.2 0 3 5.9 1.300 5.9 4.300 0 1.300-1.200 2.200-3 2.200-1.400 0-2.500-.6-3-1.600M12 6v1.700M12 16.300V18"/></svg>',
   campaign: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M12 21v-8"/><path d="M12 13c0-4 3-6.5 7-6.5 0 4-3 6.5-7 6.5z"/><path d="M12 15c0-3-2.4-5-5.5-5 0 3 2.4 5 5.5 5z"/></svg>',
   library: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5c2.5-1 5.5-1 8 .8 2.5-1.8 5.5-1.8 8-.8V19c-2.5-1-5.5-1-8 .8-2.5-1.8-5.5-1.8-8-.8z"/><path d="M12 6.3v13.5"/></svg>' };
 // The hill replaces on track and at risk (10 Nov 2026): uphill while the way is still being figured out, downhill once
@@ -798,7 +801,7 @@ function scopedTasks() { return DATA.tasks.filter(t => t.project && canSeeTasksO
 const PUBLIC_PROJECTS = ['seed', 'fund', 'events', 'invites', 'web', 'verse'];
 function scopedPhases() { return DATA.phases.filter(ph => isPublic() ? PUBLIC_PROJECTS.includes(ph.project) && ph.id !== 'seed-recon' : (cfg().projects !== 'summary' || canSeeTasksOf(ph.project) || ph.milestone)); }
 function scopedDecisions() { return DATA.decisions.filter(d => !isPublic() && (cfg().projects !== 'summary' || canSeeTasksOf(d.project))); }
-function tabsFor() { return TABS.filter(([k]) => (!isPublic() || PUBLIC_TABS.includes(k)) && (k !== 'campaign' || campaignable() || moneyable() || contentRole())); }
+function tabsFor() { return TABS.filter(([k]) => (!isPublic() || PUBLIC_TABS.includes(k)) && (k !== 'campaign' || campaignable() || moneyable() || contentRole()) && (k !== 'finance' || moneyable())); }
 // The Campaign place (18 Dec 2026, T-364): the core team, camp leads and the treasurer, when the data carries campaign.yaml
 // Money and Partners live under Campaign (Chris, 19 Dec 2026). Everyone who saw the old Money tab sees this part of the
 // place, each at their own depth (cfg().budget and cfg().partners); the letters and channels stay with campaignable().
@@ -1146,7 +1149,7 @@ function startHere() {
   const fbs = fbItems(); if (fbs.length) acts.push(`<a class="btn" href="#feedback">Feedback · ${fbs.filter(f => f.status !== 'heard').length} of ${fbs.length} answered</a>`);
   if (c.audiences.length) acts.push(`<button class="btn" type="button" data-gen>Generate an update</button>`);
   const line = c.me === 'crew' ? `Your crew has ${plural(open.length, 'open task')}${wk ? `, ${wk} due this week` : ''}.`
-    : c.me === 'money' ? `${plural(open.length, 'task')} touch the money. Budget lines and partners are under Campaign.`
+    : c.me === 'money' ? `${plural(open.length, 'task')} touch the money. Budget lines and partners are under Finance.`
     : `${me ? esc(me) + ', you' : 'You'} have ${plural(open.length, 'open task')}${wk ? `, ${wk} due this week` : ''}. Send an update from any task; ${SITE ? 'it goes into the task list within the hour' : 'the stewards write it into the record'}.`;
   return `<section class="start"><h2>Start here</h2><p>${line}</p><div class="acts">${acts.join('')}</div></section>`;
 }
@@ -1333,7 +1336,7 @@ function nodeBody(p) {
   else if (!pub && !canSeeTasksOf(p.id)) h += `<div class="muted small">${plural(openTs.length, 'open task')}, visible to its crew and the leads.</div>`;
   if (!pub && hidden) h += `<div class="muted small">${plural(hidden, 'housekeeping task')} for the stewards (keeping the shared record tidy), shown to the core team only.</div>`;
   if (budgetVisible(p.id)) h += budgetTable(p);
-  if (parts.length || (meets.length && full)) h += `<div class="small" style="display:grid;gap:6px">${parts.length ? `<div><span class="muted">Partners:</span> ${parts.map(x => `<a href="#campaign" data-partner="${x.id}">${esc(x.name)}</a>`).join(', ')}</div>` : ''}
+  if (parts.length || (meets.length && full)) h += `<div class="small" style="display:grid;gap:6px">${parts.length ? `<div><span class="muted">Partners:</span> ${parts.map(x => `<a href="#finance" data-partner="${x.id}">${esc(x.name)}</a>`).join(', ')}</div>` : ''}
     ${full ? meets.map(m => `<div><span class="muted">${day(m.date)}</span> ${m.u ? `<a href="${esc(m.u)}" target="_blank" rel="noopener">${esc(m.title)}</a>` : esc(m.title)}: ${esc(m.said)}</div>`).join('') : ''}</div>`;
   return h + `</div>`;
 }
@@ -1887,8 +1890,15 @@ function campaignTribe() {
     <p class="src">The tribe and applications from the member database and the sheet. Email subscribers, opens and clicks join here once the letters have a sender (T-361).</p></section>`;
 }
 // The Campaign place: the letters and channels for the people who run it, then Money and Partners for everyone.
-// The content engine lives here too (Chris, 20 Dec 2026): the campaign's letters, then its footage and posts, then the money.
-function viewCampaign() { return (campaignable() ? viewLetters() : '') + contentDoor() + (moneyable() ? viewMoney() : ''); }
+// Communications (Chris, 20 Dec 2026): the place is renamed and holds what goes out to people: the crowdfunding campaign
+// and its letters, the content engine and the footage, and the papers behind them. Money and Partners have their own place, Finance,
+// for the same roles as before.
+function viewCampaign() { return (campaignable() ? viewLetters() : moneyable() ? `<section class="block">${fundCard(DATA.funding[0])}</section>` : '') + contentDoor() + commsDocs(); }
+function commsDocs() {
+  if (isPublic()) return '';
+  const ls = DATA.library.filter(l => linkVisible(l) && /campaign|communicat|comms|letter|narrative|media|story|brand|voice/i.test(l.t || ''));
+  return ls.length ? `<section class="block"><div class="head"><h2>Strategy and papers</h2><a href="#library">The whole library</a></div><div class="keydocs">${ls.map(linkChip).join('')}</div></section>` : '';
+}
 function viewLetters() {
   const C = DATA.campaign;
   if (!C) return `<section class="block"><div class="empty">No campaign data yet.</div></section>`;
@@ -1917,12 +1927,12 @@ function viewLetters() {
     <p class="src">Letters and channels from Mahala OS, as of ${day(C.as_of)}. Posts for each fortnight show here once the content engine is on.</p></section>`;
   return h;
 }
-const VIEWS = { mine: () => isPublic() ? viewToday() : briefBlock() + viewList() + (isCore() ? (SITE ? questBlock() : '') + (store.updates.length ? feedBlock() : '') : ''), list: viewList, camp: viewPlan, gather: viewEvents, campaign: viewCampaign, library: viewLibrary };
+const VIEWS = { mine: () => isPublic() ? viewToday() : briefBlock() + viewList() + (isCore() ? (SITE ? questBlock() : '') + (store.updates.length ? feedBlock() : '') : ''), list: viewList, camp: viewPlan, gather: viewEvents, campaign: viewCampaign, finance: () => moneyable() ? viewMoney() : '', library: viewLibrary };
 function current() {
   let h = location.hash.slice(1);
   if (h.startsWith('as-') && ROLES[h.slice(3)]) { role = h.slice(3); try { localStorage.setItem('basecamp.role', role); } catch (e) {} history.replaceState(null, '', '#mine'); h = 'mine'; }
   if (h === 'content' || h === 'footage' || h === 'media') { store.jump = store.jump || 'content'; history.replaceState(null, '', '#campaign'); h = 'campaign'; }
-  if (h === 'money' || h === 'budget' || h === 'partners') { store.jump = store.jump || (h === 'partners' ? 'partners' : 'money'); history.replaceState(null, '', '#campaign'); }
+  if (h === 'money' || h === 'budget' || h === 'partners') { store.jump = store.jump || (h === 'partners' ? 'partners' : 'money'); history.replaceState(null, '', '#finance'); }
   h = ALIAS[h] || h;
   if (h.startsWith('people-')) h = 'list-' + h.slice(7);
   if (h.startsWith('list-')) { const w = [...INDIV, ...GROUPS_ORDER].find(x => slug(x) === h.slice(5)); store.person = w && w !== cfg().me ? w : ''; h = 'list'; }
@@ -1940,7 +1950,7 @@ function render() {
   $('#tabs').innerHTML = tabsFor().map(([k, l]) => `<a href="#${k}" ${k === place ? 'aria-current="page"' : ''}>${l}${badge(k)}</a>`).join('') + (isPublic() ? '' : `<a href="community.html" class="tab-out">Community map</a>`);
   $('#bottombar').hidden = false;
   $('#bottombar').style.setProperty('--n', tabsFor().length);   // one row, however many places this person has
-  $('#bottombar').innerHTML = tabsFor().map(([k, l]) => `<a href="#${k}" ${k === place ? 'aria-current="page"' : ''}>${PLACE_ICON[k]}<span>${l}</span></a>`).join('');
+  $('#bottombar').innerHTML = tabsFor().map(([k, l]) => `<a href="#${k}" aria-label="${l}" ${k === place ? 'aria-current="page"' : ''}>${PLACE_ICON[k]}<span>${BAR_LABEL[k] || l}</span></a>`).join('');
   $('#roleline').hidden = false;
   $('#roleline').innerHTML = `<span>Viewing as <strong>${esc(c.label)}</strong></span><button class="btn link" type="button" data-rolewhy>${store.roleWhy ? 'Hide' : 'What this role sees'}</button>${store.roleWhy ? `<span class="why">${esc(c.label)}: ${esc(c.who)}. Sees ${esc(c.sees)} <a href="#library" data-flipopen="ab-access">Who sees what</a></span>` : ''}`;
   $('#gen').hidden = !c.audiences.length;

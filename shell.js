@@ -56,7 +56,8 @@
     // Footage and the Content desk live inside Basecamp, under Campaign (Chris, 20 Dec 2026), so they are not listed here
     // Basecamp's own places, each one tap away (Chris, 20 Dec 2026); the first carries the name
     if (f.basecamp) [['mine', 'Your tasks', 'Basecamp'], ['camp', 'Project management', 'Timeline, tasks and board'],
-      ['campaign', 'Campaign', f.core || f.lead ? 'Letters, content and money' : 'The Seed\u2019s fundraise'], ['gather', 'Gather', 'The calendar'], ['library', 'Library', 'Documents']]
+      ['campaign', 'Communications', f.core || f.lead ? 'Campaign, letters and content' : 'The Seed\u2019s crowdfund'], ['gather', 'Gather', 'The calendar'],
+      ['finance', 'Finance', 'Money and partners'], ['library', 'Library', 'Documents']]
       .forEach(function (x) { work.push({ t: x[1], s: x[2], href: 'basecamp.html#' + x[0], page: 'basecamp.html#' + x[0] }); });
     if (f.people) work.push({ t: 'People', s: 'Community map', href: 'community.html', page: 'community.html' });
     return [
