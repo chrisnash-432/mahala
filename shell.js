@@ -32,7 +32,7 @@
     '.msh-i:hover,.msh-i:focus-visible{background:#F3EDE2;outline:none}.msh-i:focus-visible{box-shadow:inset 0 0 0 2px #2A221C}' +
     '.msh-i small{font-size:12.5px;color:#6B5F54;white-space:nowrap}' +
     '.msh-i[aria-current=page]{font-weight:500}.msh-i[aria-current=page] small::before{content:"You are here";}' +
-    '.msh-on #toMe,.msh-on #toCommunity,.msh-on #toBasecamp,.msh-on #toFootage,.msh-on #toDesk,.msh-on #mvm-doors,.msh-on nav.doors,' +
+    '.msh-on #toMe,.msh-on #toCommunity,.msh-on:not(.msh-media) #toBasecamp,.msh-on #mvm-doors,.msh-on nav.doors,' +
       '.msh-on .tools>a[href="me.html"],.msh-on [data-mahala-signout]{display:none!important}' +
     '.msh-foot{margin:48px auto 0;padding:22px 20px calc(26px + env(safe-area-inset-bottom));border-top:1px solid rgba(127,115,100,.28);display:flex;flex-wrap:wrap;' +
       'justify-content:center;gap:6px 22px;color:#2A221C;font:400 12px/1.4 Jost,system-ui,sans-serif;letter-spacing:.2em;text-transform:uppercase}' +
@@ -53,10 +53,13 @@
     yours.push({ t: 'Your Mahala', s: 'Your profile', href: 'me.html', page: 'me.html' });
     if (f.space) yours.push({ t: 'Member space', s: 'The camp, from the inside', href: 'me.html#space', page: 'me.html#space' });
     yours.push({ t: 'The Mahalaverse', s: 'Step in', href: './#mahalaverse', page: 'index.html#mahalaverse' });
-    if (f.basecamp) work.push({ t: 'Basecamp', s: 'Tasks and plans', href: 'basecamp.html', page: 'basecamp.html' });
+    // Footage and the Content desk live inside Basecamp, under Campaign (Chris, 20 Dec 2026), so they are not listed here
+    // Basecamp's own places, each one tap away (Chris, 20 Dec 2026); the first carries the name
+    if (f.basecamp) [['mine', 'Your tasks', 'Basecamp'], ['camp', 'Project management', 'Timeline, tasks and board'],
+      ['campaign', 'Communications', f.core || f.lead ? 'Campaign, letters and content' : 'The Seed\u2019s crowdfund'], ['gather', 'Gather', 'The calendar'],
+      ['finance', 'Finance', 'Money and partners'], ['library', 'Library', 'Documents']]
+      .forEach(function (x) { work.push({ t: x[1], s: x[2], href: 'basecamp.html#' + x[0], page: 'basecamp.html#' + x[0] }); });
     if (f.people) work.push({ t: 'People', s: 'Community map', href: 'community.html', page: 'community.html' });
-    if (f.core || f.lead) work.push({ t: 'Footage', s: 'The camp\u2019s clips', href: 'footage.html', page: 'footage.html' });
-    if (f.core) work.push({ t: 'Content desk', s: 'Posts waiting for a yes', href: 'content.html', page: 'content.html' });
     return [
       { h: 'Yours', items: yours },
       work.length ? { h: 'The camp\u2019s work', items: work } : null,
@@ -69,6 +72,7 @@
     if (p[0] !== HERE) return false;
     if (HERE === 'me.html') return (p[1] === 'space') === (hash === 'space');
     if (HERE === 'index.html') return (p[1] === 'mahalaverse') === (hash === 'mahalaverse');
+    if (HERE === 'basecamp.html') { var at = hash.split('-')[0] || 'mine'; return p[1] === (at === 'list' ? 'mine' : at); }
     return true;
   }
 
@@ -149,6 +153,7 @@
   function label() {
     var on = !!(info && info.signedIn);
     document.documentElement.classList.toggle('msh-on', on);
+    document.documentElement.classList.toggle('msh-media', /(content|footage)\.html$/.test(location.pathname));   // these two keep their own way back to Basecamp
     Array.prototype.forEach.call(document.querySelectorAll(CHIPS), function (b) {
       if (watch && !b.dataset.mshWatch) { b.dataset.mshWatch = '1'; watch.observe(b, { childList: true, characterData: true, subtree: true }); }
       if (!on) { if (b.getAttribute('aria-haspopup') === 'menu') { b.removeAttribute('aria-expanded'); b.setAttribute('aria-haspopup', 'dialog'); } return; }
