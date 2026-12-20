@@ -37,7 +37,19 @@
     '.msh-foot{margin:48px auto 0;padding:22px 20px calc(26px + env(safe-area-inset-bottom));border-top:1px solid rgba(127,115,100,.28);display:flex;flex-wrap:wrap;' +
       'justify-content:center;gap:6px 22px;color:#2A221C;font:400 12px/1.4 Jost,system-ui,sans-serif;letter-spacing:.2em;text-transform:uppercase}' +
     '.msh-foot a{color:inherit;text-decoration:none;opacity:.78;padding:8px 0}.msh-foot a:hover,.msh-foot a:focus-visible{opacity:1;text-decoration:underline;text-underline-offset:4px}' +
-    '.msh-foot a[aria-current=page]{opacity:1;border-bottom:1px solid currentColor}';
+    '.msh-foot a[aria-current=page]{opacity:1;border-bottom:1px solid currentColor}' +
+    '.msh-foot button{border:0;background:none;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;opacity:.78;padding:8px 0;cursor:pointer;border-radius:0}' +
+    '.msh-foot button:hover,.msh-foot button:focus-visible{opacity:1;text-decoration:underline;text-underline-offset:4px}' +
+    '.msh-app{position:fixed;inset:0;z-index:2147483001;display:grid;place-items:end center;background:rgba(42,34,28,.38);padding:16px;' +
+      'padding-bottom:calc(16px + env(safe-area-inset-bottom));box-sizing:border-box;font:300 17px/1.55 Jost,system-ui,sans-serif;color:#2A221C;text-align:left}' +
+    '@media(min-width:640px){.msh-app{place-items:center}}' +
+    '.msh-app>div{width:min(420px,100%);background:#FDFBF6;border:1px solid #E2D9CB;border-radius:26px;box-shadow:0 18px 50px rgba(42,34,28,.22);padding:26px 26px 22px;box-sizing:border-box}' +
+    '.msh-app img{width:64px;height:64px;border-radius:16px;display:block}' +
+    '.msh-app h2{margin:16px 0 8px;font:400 21px/1.25 Marcellus,Georgia,serif;letter-spacing:.12em;text-transform:uppercase}' +
+    '.msh-app p{margin:0 0 10px}.msh-app ol{margin:0 0 10px;padding-left:1.2em}.msh-app li{margin:0 0 6px}.msh-app b{font-weight:500}' +
+    '.msh-app button{margin-top:10px;width:100%;min-height:48px;border:1px solid #2A221C;border-radius:999px;background:#2A221C;color:#FDFBF6;' +
+      'font:500 12px/1 Jost,system-ui,sans-serif;letter-spacing:.2em;text-transform:uppercase;cursor:pointer}' +
+    '.msh-app button:focus-visible{outline:2px solid #2A221C;outline-offset:3px}';
   function css() { if (document.getElementById('msh-css')) return; var s = document.createElement('style'); s.id = 'msh-css'; s.textContent = CSS; document.head.appendChild(s); }
 
   // ------------------------------------------------------------------ who may go where
@@ -63,7 +75,7 @@
     return [
       { h: 'Yours', items: yours },
       work.length ? { h: 'The camp\u2019s work', items: work } : null,
-      { h: '', items: [{ t: 'Your choices', s: 'Your account', act: 'choices' }, { t: 'Sign out', act: 'out' }] },
+      { h: '', items: [{ t: 'Your choices', s: 'Your account', act: 'choices' }].concat(canInstall() ? [{ t: 'Install Mahala', s: 'On your home screen', act: 'app' }] : [], [{ t: 'Sign out', act: 'out' }]) },
       { h: '', items: [{ t: 'wearemahala.com', s: 'The front page', href: './', page: 'index.html' }] }
     ].filter(Boolean);
   }
@@ -115,6 +127,7 @@
     var b = e.target.closest ? e.target.closest('[data-msh]') : null;
     if (!b) { if (e.target.closest && e.target.closest('a.msh-i')) close(false); return; }
     var act = b.getAttribute('data-msh'), btn = opener; close(false);
+    if (act === 'app') { install(btn); return; }
     if (act === 'out') { var done = function () { location.reload(); }; Promise.resolve(M().signOut()).then(done, done); return; }
     // Your Mahala has its own choices sheet behind its chip; every other page opens the account box
     if (act === 'choices') { if (btn && btn.id === 'chip') { pass = true; try { btn.click(); } finally { pass = false; } } else M().account(); }
@@ -172,6 +185,67 @@
     Promise.resolve(m.info()).then(function (w) { info = w || null; css(); label(); if (menu && !menu.hidden) build(); }, function () { });
   }
 
+  // ------------------------------------------------------------------ Mahala on the home screen
+  // The site can be kept on a phone like an app: its own picture on the home screen, opening full screen, and the pages
+  // already opened still opening when the signal drops (sw.js). Nothing here runs inside another page's frame.
+  var APP = 'assets/app/', offer = null;
+  function standalone() {
+    try { return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true; } catch (e) { return false; }
+  }
+  function canInstall() { return !EMBED && !standalone(); }
+  function head() {
+    if (EMBED) return;
+    var h = document.head, add = function (tag, key, val, attrs) {
+      if (h.querySelector(tag + '[' + key + '="' + val + '"]')) return;
+      var el = document.createElement(tag); el.setAttribute(key, val);
+      Object.keys(attrs).forEach(function (k) { el.setAttribute(k, attrs[k]); }); h.appendChild(el);
+    };
+    add('link', 'rel', 'manifest', { href: 'manifest.webmanifest' });
+    if (!h.querySelector('link[rel~="icon"]')) add('link', 'rel', 'icon', { type: 'image/png', href: APP + 'favicon-48.png' });
+    add('link', 'rel', 'apple-touch-icon', { href: APP + 'apple-touch-icon.png' });
+    add('meta', 'name', 'mobile-web-app-capable', { content: 'yes' });
+    add('meta', 'name', 'apple-mobile-web-app-title', { content: 'Mahala' });
+    // The bar above the page takes the page's own ground, so dark pages (the front page, The Seed) stay dark
+    if (!h.querySelector('meta[name="theme-color"]')) {
+      var bg = '';
+      try { bg = getComputedStyle(document.body || document.documentElement).backgroundColor; } catch (e) { }
+      add('meta', 'name', 'theme-color', { content: bg && !/rgba?\(0, 0, 0, 0\)|transparent/.test(bg) ? bg : '#F4EFE6' });
+    }
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))) {
+      var reg = function () { navigator.serviceWorker.register('sw.js').catch(function () { }); };
+      if (document.readyState === 'complete') reg(); else window.addEventListener('load', reg);
+    }
+  }
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); offer = e; });
+  window.addEventListener('appinstalled', function () {
+    offer = null; var b = document.querySelector('[data-msh-app]'); if (b) b.remove(); closeApp();
+  });
+  var sheet = null, sheetFrom = null;
+  function closeApp() { if (!sheet) return; sheet.remove(); sheet = null; if (sheetFrom && sheetFrom.focus) sheetFrom.focus({ preventScroll: true }); }
+  function install(from) {
+    if (offer) { var o = offer; offer = null; try { o.prompt(); } catch (e) { how(from); } return; }
+    how(from);
+  }
+  // No install box to call up (iPhone, or a browser that keeps it in its own menu): say where the button is.
+  function how(from) {
+    css(); closeApp(); sheetFrom = from || null;
+    var ua = navigator.userAgent || '', ios = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    var android = /Android/.test(ua), safari = ios && !/CriOS|FxiOS|EdgiOS/.test(ua);
+    var steps = ios
+      ? '<ol><li>Tap <b>Share</b>, the square with the arrow' + (safari ? ' at the bottom of Safari' : '') + '.</li><li>Scroll down and tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>.</li></ol>'
+      : android
+        ? '<ol><li>Open your browser\u2019s menu, the three dots at the top.</li><li>Tap <b>Add to Home screen</b>, then <b>Install</b>.</li></ol>'
+        : '<p>In Chrome or Edge, look for the install button at the end of the address bar, or open the browser\u2019s menu and choose <b>Install Mahala</b>. On a phone it is in the browser\u2019s menu as <b>Add to Home screen</b>.</p>';
+    sheet = document.createElement('div'); sheet.className = 'msh-app'; sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true'); sheet.setAttribute('aria-labelledby', 'msh-app-h');
+    sheet.innerHTML = '<div><img src="' + APP + 'icon-192.png" alt=""><h2 id="msh-app-h">Mahala on your home screen</h2>' +
+      '<p>One tap to open, full screen, and the pages you have opened still open when the signal drops.</p>' + steps +
+      '<button type="button">Got it</button></div>';
+    document.body.appendChild(sheet);
+    sheet.addEventListener('click', function (e) { if (e.target === sheet || (e.target.closest && e.target.closest('button'))) closeApp(); });
+    sheet.addEventListener('keydown', function (e) { if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); if (e.key === 'Escape') closeApp(); } });
+    sheet.querySelector('button').focus({ preventScroll: true });
+  }
+
   // ------------------------------------------------------------------ the foot of the public pages
   function foot() {
     if (EMBED || !/^(seed|camp|tribe)\.html$/.test(HERE) || document.getElementById('msh-foot')) return;
@@ -180,12 +254,14 @@
     n.id = 'msh-foot'; n.className = 'msh-foot'; n.setAttribute('aria-label', 'The rest of Mahala');
     var doors = [['./', 'Mahala', 'index.html'], ['seed.html', 'The Seed', 'seed.html'], ['camp.html', 'The camp', 'camp.html'], ['tribe.html', 'The tribe', 'tribe.html'], ['tribe.html#join', 'Subscribe', '']];
     n.innerHTML = doors.map(function (d) { return '<a href="' + d[0] + '"' + (d[2] === HERE ? ' aria-current="page"' : '') + '>' + d[1] + '</a>'; }).join('') +
-      (S.donateUrl ? '<a href="' + esc(S.donateUrl) + '" target="_blank" rel="noopener">Donate</a>' : '');
+      (S.donateUrl ? '<a href="' + esc(S.donateUrl) + '" target="_blank" rel="noopener">Donate</a>' : '') +
+      (canInstall() ? '<button type="button" data-msh-app>Install Mahala</button>' : '');
     (document.querySelector('main') || document.querySelector('.page') || document.body).appendChild(n);
+    var ib = n.querySelector('[data-msh-app]'); if (ib) ib.addEventListener('click', function () { install(ib); });
   }
 
   function start() {
-    foot();
+    head(); foot();
     var m = M(); if (!m) return;
     refresh();
     if (m.onChange) m.onChange(refresh);

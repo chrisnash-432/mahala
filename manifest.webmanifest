@@ -1,0 +1,25 @@
+{
+  "id": "/",
+  "name": "Mahala",
+  "short_name": "Mahala",
+  "description": "Mahala, a community of temple builders. Your Mahala, Basecamp and The Seed, one tap away.",
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "me.html?from=app",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F4EFE6",
+  "theme_color": "#F4EFE6",
+  "categories": ["social", "lifestyle"],
+  "icons": [
+    { "src": "assets/app/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/app/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/app/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Your Mahala", "url": "me.html?from=app", "icons": [{ "src": "assets/app/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Basecamp", "url": "basecamp.html?from=app", "icons": [{ "src": "assets/app/icon-192.png", "sizes": "192x192" }] },
+    { "name": "The Seed", "url": "seed.html?from=app", "icons": [{ "src": "assets/app/icon-192.png", "sizes": "192x192" }] }
+  ]
+}
