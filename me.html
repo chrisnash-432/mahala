@@ -1465,14 +1465,14 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
 
       // camp leads and the core team: right after the quest, so it is the first thing they find (Chris, 18 Dec)
       if (canWrite()) h += fold('called', 'Your circle', nominees(), { open: true, sub: 'The people you nominated' });
-      // camp leads and the core team: the events calendar, kept here and written to the leads' sheet (Chris, 18 Dec 2026)
-      if (canWrite()) h += fold('evdesk', 'The events calendar', '<div id="evDesk"></div>', { sub: 'For camp leads: add and change events' });
-      // who is coming, and after the gathering who came (quests review, slice 2): the hosts' roll call
-      if (canWrite()) h += fold('roll', 'Who is coming', '<p class="lede">Everyone who said yes on the site, with how they are getting there. After the gathering, tick who came: it takes a minute, and it is how their badge finds them.</p><div id="rollList">' + rollBody() + '</div>', { sub: 'For camp leads: the roll call' });
       // nominate a camp member for 2027: one link (F-152); leads and the core team write the invitation themselves
       if (canWrite()) h += '<section class="nominate" id="nominate"><h2>Invite someone to camp 2027</h2><p class="lede">Write them a letter in your own words. Mahala seals it in the same envelope as every invitation, and you choose how it reaches them: from the camp inbox, as your own email, or on WhatsApp.</p>'
         + '<label class="vh" for="nomDear">Their name</label><div class="row nomrow"><input type="text" id="nomDear" maxlength="40" placeholder="The name they go by" autocomplete="off"><button type="button" class="btn" data-write-letter>' + PEN + 'Write their invitation</button></div>'
         + (NOMINATE_URL ? '<p class="fine">Or <a href="' + esc(NOMINATE_URL) + '" target="_blank" rel="noopener" data-count="Nominate" data-count-where="Member space">use the full nomination form</a>, and a steward writes the letter.</p>' : '') + '</section>';
+      // camp leads and the core team: the events calendar, kept here and written to the leads' sheet (Chris, 18 Dec 2026)
+      if (canWrite()) h += fold('evdesk', 'The events calendar', '<div id="evDesk"></div>', { sub: 'For camp leads: add and change events' });
+      // who is coming, and after the gathering who came (quests review, slice 2): the hosts' roll call
+      if (canWrite()) h += fold('roll', 'Who is coming', '<p class="lede">Everyone who said yes on the site, with how they are getting there. After the gathering, tick who came: it takes a minute, and it is how their badge finds them.</p><div id="rollList">' + rollBody() + '</div>', { sub: 'For camp leads: the roll call' });
 
       // the gatherings (F-150)
       var up = upcoming(), soon = up.filter(function (e) { return e.kind !== 'burn'; }).slice(0, 3);
