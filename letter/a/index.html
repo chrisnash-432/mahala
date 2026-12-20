@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#15110e">
+<title>Your answer · Mahala</title>
+<link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;1,400&family=Jost:wght@400;500&family=Marcellus&display=swap">
+<style>
+html, body { margin: 0; min-height: 100%; background: #15110e; color: #f3e6cf; font: 400 17px/1.55 Jost, system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
+main { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 28px 22px calc(28px + env(safe-area-inset-bottom)); box-sizing: border-box; }
+.card { width: min(30em, 100%); text-align: center; }
+.mark { font: 400 13px/1 Marcellus, serif; letter-spacing: .42em; margin: 0 0 30px; opacity: .8; }
+h1 { font: 400 clamp(28px, 7vw, 40px)/1.12 Marcellus, serif; letter-spacing: .03em; margin: 0 0 14px; text-wrap: balance; }
+p { margin: 0 auto 18px; max-width: 26em; }
+.verse { font: italic 400 20px/1.4 "Cormorant Garamond", Georgia, serif; opacity: .92; }
+label { display: block; text-align: left; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; opacity: .8; margin: 22px 0 8px; }
+textarea { width: 100%; box-sizing: border-box; min-height: 9em; padding: 14px 16px; border-radius: 16px; border: 1px solid rgba(243, 230, 207, .35); background: rgba(243, 230, 207, .06); color: inherit; font: 400 17px/1.5 Jost, system-ui, sans-serif; resize: vertical; }
+textarea:focus-visible, .btn:focus-visible, a:focus-visible { outline: 2px solid #FFD81F; outline-offset: 3px; }
+.count { text-align: right; font-size: 13px; opacity: .7; margin: 6px 0 0; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 12px 28px; border-radius: 999px; border: 1px solid #f3e6cf; background: #f3e6cf; color: #15110e; font: 500 16px/1 Jost, system-ui, sans-serif; letter-spacing: .04em; cursor: pointer; text-decoration: none; margin-top: 10px; }
+.btn[disabled] { opacity: .55; cursor: default; }
+.quiet { display: inline-block; margin-top: 22px; color: inherit; opacity: .8; font-size: 15px; text-underline-offset: 4px; }
+.say { min-height: 1.6em; margin-top: 16px; font-size: 15px; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main><div class="card">
+  <p class="mark">MAHALA</p>
+  <section id="bad" hidden>
+    <h1>This link has lost its way</h1>
+    <p>Open your letter again and choose from there. Or write to us at love@wearemahala.com.</p>
+  </section>
+  <section id="no" hidden>
+    <h1>Not this season?</h1>
+    <p class="verse">That is a perfectly good answer.</p>
+    <p><span data-by>The one who wrote to you</span> will know, so nobody is left wondering. Your place in the tribe stays just as it is.</p>
+    <button type="button" class="btn" id="noBtn">Yes, not this season</button>
+    <p class="say" id="noSay" role="status"></p>
+    <a class="quiet" href="#" data-back>Back to my letter</a>
+  </section>
+  <section id="word" hidden>
+    <h1>Send <span data-by>them</span> a word</h1>
+    <p>A thought, a question, a maybe. It goes to <span data-by>the one who wrote to you</span> by email, and nowhere else.</p>
+    <form id="wordForm" novalidate>
+      <label for="w">Your word</label>
+      <textarea id="w" maxlength="500" required></textarea>
+      <p class="count"><span id="left">500</span> left</p>
+      <button type="submit" class="btn" id="wordBtn">Send it</button>
+    </form>
+    <p class="say" id="wordSay" role="status"></p>
+    <a class="quiet" href="#" data-back>Back to my letter</a>
+  </section>
+  <section id="done" hidden>
+    <h1 id="doneH"></h1>
+    <p class="verse" id="doneP"></p>
+    <a class="btn" href="../../tribe.html">Stay close to the tribe</a>
+  </section>
+</div></main>
+<script src="../../site.js?v=12"></script>
+<script>
+/* The letter answers back (front end audit, move 4, Chris 19 Dec 2026). A letter written in the member space ends with
+   two quiet links beside Answer the call: Send <writer> a word, and Not this season. Both land here with the letter's
+   ref (?r=), which only the letter's own link carries. One tap, no account. The answer goes to the camp's applications
+   backend (apps-script-standalone.gs, letterAnswer_): a no is noted so nobody chases; a word is emailed to the writer
+   and kept nowhere. */
+(function () {
+  var q = new URLSearchParams(location.search), ref = q.get('r') || '', a = q.get('a') === 'word' ? 'word' : q.get('a') === 'no' ? 'no' : '';
+  var by = (q.get('by') || '').trim();
+  if (!/^[A-Za-z\u00C0-\u024F][A-Za-z\u00C0-\u024F .'\u2019-]{0,29}$/.test(by)) by = '';      // a plain first name, or nothing
+  var $ = function (id) { return document.getElementById(id); };
+  var S = window.MAHALA_SITE || {};
+  if (!/^[a-z0-9]{12}$/.test(ref) || !a || !S.sheet) { $('bad').hidden = false; return; }
+  if (by) Array.prototype.forEach.call(document.querySelectorAll('[data-by]'), function (n) { n.textContent = by; });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-back]'), function (n) {
+    n.addEventListener('click', function (e) { e.preventDefault(); if (history.length > 1) history.back(); else location.href = '../../'; });
+  });
+  $(a).hidden = false;
+  var WHY = { unknown: 'We could not find that letter. Open it again and choose from there.', quota: 'Three words have already gone from this letter. For more, write to love@wearemahala.com.',
+    mail: 'Your word did not go through. Try again in a little while.', incomplete: 'Write a few words first.' };
+  function send(body, btn, say) {
+    btn.disabled = true; say.textContent = 'One moment\u2026';
+    return fetch(S.sheet, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json(); })
+      .then(function (out) {
+        if (out && out.ok) return true;
+        btn.disabled = false; say.textContent = WHY[(out && out.error) || ''] || 'That did not go through. Try again in a little while.'; return false;
+      }, function () { btn.disabled = false; say.textContent = 'We could not reach Mahala just now. Check your connection and try again.'; return false; });
+  }
+  function done(h, p) { $('no').hidden = true; $('word').hidden = true; $('doneH').textContent = h; $('doneP').textContent = p; $('done').hidden = false; $('doneH').setAttribute('tabindex', '-1'); $('doneH').focus(); }
+  $('noBtn').addEventListener('click', function () {
+    send({ type: 'invite', ref: ref, answer: 'no' }, $('noBtn'), $('noSay')).then(function (ok) {
+      if (ok) done('Thank you for telling us', 'The door stays open. When a season calls you, you know where the fire is.');
+    });
+  });
+  var w = $('w');
+  w.addEventListener('input', function () { $('left').textContent = String(500 - w.value.length); });
+  $('wordForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var word = w.value.trim();
+    if (!word) { $('wordSay').textContent = WHY.incomplete; w.focus(); return; }
+    send({ type: 'invite', ref: ref, answer: 'word', word: word }, $('wordBtn'), $('wordSay')).then(function (ok) {
+      if (ok) done('Your word is on its way', (by || 'The one who wrote to you') + ' will read it soon. Your invitation waits for you in your letter.');
+    });
+  });
+})();
+</script>
+</body>
+</html>
