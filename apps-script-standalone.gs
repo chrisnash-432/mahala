@@ -1266,3 +1266,119 @@ function previewEventsAssistant() {
   console.log(events.length + ' events, ' + withLead + ' with a lead email. Mode now: ' + (was || 'off') + '.');
   var d = assistDigest_(events, days); console.log(d ? d.body : 'No events in the next four weeks.');
 }
+
+/* ------------------------------------------------------------------------------------------------ task reminders
+   Basecamp's reminders (Mahala OS T-375; Chris, 20 Dec 2026: "a project management agent ... sending email reminders").
+   Each morning this reads one list from the member database, basecamp_nudges(): everyone Basecamp names, their sign-in
+   address, their open tasks with each task's priority and latest word, and the morning steward's "Is this done?" questions.
+   At most one email a day per person, and only from this rhythm:
+     essential    two days before its date, the day after it, and every Monday while it is late
+     important    the day after its date, and in the Monday email
+     nice to have never (it shows in Basecamp, and never counts as late)
+     Mondays      each person's week: due this week, past their date (the essential first, eight at most), the steward's
+                  questions; steps the core team or the camp leads hold together come only here
+   Every task links to Basecamp with the answer chosen (Done, Still going, New date), so one tap answers it; people pause
+   or stop reminders from Basecamp's Your tasks. Nothing goes twice: the "Task reminders" tab of the events sheet keeps
+   what went. Script properties: TASKS_MODE 'off' (the default), 'dry' (love@ gets one email listing what would have gone)
+   or 'on'; NUDGE_KEY, made once in the member database's SQL editor with select private.new_nudge_key();.
+   Install the daily run once from the editor with installTaskReminders(). */
+var TASKS_HOME = 'https://wearemahala.com/basecamp.html';
+
+function taskProps_() {
+  var p = PropertiesService.getScriptProperties();
+  return { mode: String(p.getProperty('TASKS_MODE') || 'off').toLowerCase(), key: String(p.getProperty('NUDGE_KEY') || '') };
+}
+function taskNudges_(key) {
+  var r = UrlFetchApp.fetch(MAHALA_URL_DEFAULT + '/rest/v1/rpc/basecamp_nudges', { method: 'post', contentType: 'application/json',
+    payload: JSON.stringify({ p_key: key }), headers: { apikey: MAHALA_ANON_DEFAULT, Authorization: 'Bearer ' + MAHALA_ANON_DEFAULT }, muteHttpExceptions: true });
+  if (r.getResponseCode() !== 200) throw new Error('basecamp_nudges answered ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 200));
+  return JSON.parse(r.getContentText());
+}
+function taskDays_(due, today) { return due ? Math.round((Date.parse(due + 'T00:00:00Z') - Date.parse(today + 'T00:00:00Z')) / 864e5) : null; }
+function taskWhen_(due) { var d = new Date(due + 'T00:00:00Z'); return d.getUTCDate() + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getUTCMonth()]; }
+function taskLinks_(id) {
+  return '    Done: ' + TASKS_HOME + '#do=' + id + ':done\n    Still going: ' + TASKS_HOME + '#do=' + id + ':going\n    New date: ' + TASKS_HOME + '#do=' + id + ':date';
+}
+
+/** What goes to one person today, or null. Pure: the tests and the preview call it without sending anything. */
+function taskPlan_(p, today, monday, sent) {
+  if (!p.emailOn || (p.pausedUntil && p.pausedUntil >= today)) return null;
+  var parts = [], keys = [];
+  var fresh = function (k) { return !sent[k] && keys.indexOf(k) < 0; };
+  (p.tasks || []).forEach(function (t) {
+    if (t.group || t.priority === 'nice' || !t.due) return;
+    var n = taskDays_(t.due, today), k;
+    if (t.priority === 'essential' && n >= 1 && n <= 2 && fresh(k = t.id + '|B2|' + t.due)) { keys.push(k); parts.push({ t: t, say: 'is due ' + (n === 1 ? 'tomorrow' : 'in two days') + ', ' + taskWhen_(t.due) }); }
+    if (n <= -1 && n >= -3 && fresh(k = t.id + '|A1|' + t.due)) { keys.push(k); parts.push({ t: t, say: 'was due ' + taskWhen_(t.due) + '. Is it done, still going, or does it need a new date?' }); }
+  });
+  var week = null;
+  if (monday && fresh(k = p.person + '|MON|' + today)) {
+    var open = (p.tasks || []).filter(function (t) { return t.priority !== 'nice'; });
+    var soon = open.filter(function (t) { var n = taskDays_(t.due, today); return n !== null && n >= 0 && n <= 7; });
+    var late = open.filter(function (t) { var n = taskDays_(t.due, today); return n !== null && n < 0; })
+      .sort(function (a, b) { return (a.priority === 'essential' ? 0 : 1) - (b.priority === 'essential' ? 0 : 1) || a.due.localeCompare(b.due); });
+    var asks = (p.asks || []).filter(function (a) { return open.some(function (t) { return t.id === a.id; }); });
+    if (soon.length || late.length || asks.length) { keys.push(k); week = { soon: soon, late: late, asks: asks }; }
+  }
+  if (!parts.length && !week) return null;
+  return { keys: keys, mail: taskMail_(p, parts, week) };
+}
+function taskMail_(p, parts, week) {
+  var first = String(p.name || '').split(' ')[0] || 'there', title = function (t) { return t.title + (t.priority === 'essential' ? ' (essential)' : ''); };
+  var out = ['Hi ' + first + ','];
+  parts.forEach(function (x) { out.push(title(x.t) + ' ' + x.say + '\n' + taskLinks_(x.t.id)); });
+  if (week) {
+    out.push(parts.length ? 'And your week in Basecamp:' : 'Your week in Basecamp:');
+    if (week.soon.length) out.push('Due this week:\n' + week.soon.map(function (t) { return '  - ' + title(t) + ', ' + taskWhen_(t.due) + (t.group ? ' (with the group)' : ''); }).join('\n'));
+    if (week.late.length) out.push('Past their date' + (week.late.length > 8 ? ' (the first eight of ' + week.late.length + ')' : '') + ':\n' +
+      week.late.slice(0, 8).map(function (t) { return '  - ' + title(t) + ', was ' + taskWhen_(t.due) + '. New date or done: ' + TASKS_HOME + '#do=' + t.id + ':date'; }).join('\n'));
+    if (week.asks.length) out.push('The steward thinks these may be done. One tap each:\n' + week.asks.map(function (a) {
+      var t = (p.tasks || []).filter(function (x) { return x.id === a.id; })[0];
+      return '  - ' + (t ? t.title : a.id) + (a.why ? ' (' + a.why + ')' : '') + '\n' + taskLinks_(a.id); }).join('\n'));
+  }
+  out.push('Everything is in Basecamp: ' + TASKS_HOME + '#mine\nTo pause these or stop them, use Email reminders at the foot of Your tasks.');
+  out.push('Mahala');
+  var subject = !parts.length ? 'Your week in Basecamp' : parts.length > 1 ? parts.length + ' things in Basecamp today'
+    : parts[0].t.title + (parts[0].say.indexOf('was due') === 0 ? ': done, still going, or a new date?' : ': coming up');
+  return { subject: subject, body: out.join('\n\n') };
+}
+
+/** The daily run. Safe to run by hand: in 'off' it does nothing, in 'dry' it sends only love@ a list. */
+function taskRemindersDaily() {
+  var cfg = taskProps_();
+  if (cfg.mode !== 'dry' && cfg.mode !== 'on') { console.log('Task reminders are off (script property TASKS_MODE).'); return; }
+  if (!cfg.key) { console.log('Task reminders need the script property NUDGE_KEY.'); return; }
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    var list = taskNudges_(cfg.key), today = list.today, monday = new Date(today + 'T12:00:00Z').getUTCDay() === 1;
+    var ss = SpreadsheetApp.openById(EVENTS_SHEET_ID), log = ss.getSheetByName('Task reminders') || ss.insertSheet('Task reminders');
+    if (log.getLastRow() === 0) log.appendRow(['When', 'Mode', 'Person', 'Keys', 'Subject']);
+    var sent = {};
+    if (log.getLastRow() > 1) log.getRange(2, 1, log.getLastRow() - 1, 4).getValues().forEach(function (r) { if (r[1] === 'on') String(r[3]).split(' ').forEach(function (k) { if (k) sent[k] = true; }); });
+    var lines = [], noAddress = [];
+    (list.people || []).forEach(function (p) {
+      var plan = taskPlan_(p, today, monday, sent);
+      if (!plan) return;
+      if (!p.email) { noAddress.push(p.name || p.person); return; }
+      if (cfg.mode === 'on') MailApp.sendEmail({ to: p.email, subject: plan.mail.subject, body: plan.mail.body, name: 'Mahala', replyTo: 'love@wearemahala.com' });
+      log.appendRow([new Date(), cfg.mode, p.name || p.person, plan.keys.join(' '), plan.mail.subject]);
+      lines.push(p.email + '  ' + plan.mail.subject + '\n' + plan.mail.body.replace(/^/gm, '    '));
+    });
+    if (cfg.mode === 'dry' && (lines.length || noAddress.length))
+      MailApp.sendEmail({ to: 'love@wearemahala.com', subject: 'Task reminders (dry run, ' + today + '): ' + lines.length + ' email' + (lines.length === 1 ? '' : 's') + ' would go',
+        body: 'Nothing was sent to anyone else. Here is what would have gone today:\n\n' + lines.join('\n\n') +
+          (noAddress.length ? '\n\nNo sign-in address yet, so nothing can reach: ' + noAddress.join(', ') + '. They need to sign in to wearemahala.com once.' : '') +
+          '\n\nTo send for real, set the script property TASKS_MODE to on.', name: 'Mahala task reminders' });
+    console.log('Task reminders (' + cfg.mode + '): ' + lines.length + ' email(s); ' + noAddress.length + ' without an address.');
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** Run once from the editor: the daily run at about 07:00. */
+function installTaskReminders() {
+  ScriptApp.getProjectTriggers().filter(function (tr) { return tr.getHandlerFunction() === 'taskRemindersDaily'; }).forEach(function (tr) { ScriptApp.deleteTrigger(tr); });
+  ScriptApp.newTrigger('taskRemindersDaily').timeBased().everyDays(1).atHour(7).create();
+  console.log('Task reminders installed: daily at about 07:00. Mode: ' + taskProps_().mode + '.');
+}

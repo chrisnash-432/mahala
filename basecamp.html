@@ -191,6 +191,9 @@ button.stat { cursor: pointer; } button.stat:hover { border-color: var(--accent)
 .gate p { color: var(--ink); font-size: 1.05rem; line-height: 1.6; max-width: 30em; }
 .gate .btn { min-height: 46px; padding: 11px 22px 10px; font-size: 1rem; }
 #acct { max-width: 14ch; overflow: hidden; text-overflow: ellipsis; }
+.newdate { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: .82rem; }
+.newdate input { font: inherit; padding: 6px 8px; border: 1px solid var(--line, #ccc); border-radius: 6px; background: var(--sheet, #fff); color: inherit; }
+.reminders { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: .85rem; }
 .upd { margin-top: 6px; padding: 14px; border-radius: var(--r-s); background: var(--paper); display: grid; gap: 10px; }
 .seg { display: flex; flex-wrap: wrap; gap: 6px; }
 .seg button { border: 1px solid var(--rule2); background: var(--sheet); border-radius: 999px; padding: 7px 14px 6px; min-height: 36px; cursor: pointer; font-size: 0.86rem; color: var(--ink); transition: background .2s, border-color .2s; }
@@ -815,7 +818,11 @@ function ownsTask(t, who, shared) {
 }
 function ownsPhase(ph, who, shared) { return ph.owners.includes(who) || (shared && ph.owners.some(o => groupsOf(who).includes(o))); }
 function crumb(pid) { const hb = H[P[pid]?.hub]; return `${hb ? esc(hb.name) + ' › ' : ''}${esc(P[pid]?.name || '')}`; }
-function bucketOf(t) { if (t.done) return 'done'; if (!t.due) return 'nodate'; const n = daysFrom(t.due); return n < 0 ? 'over' : n <= 7 ? 'week' : n <= 30 ? 'month' : 'later'; }
+// Priority (a steward asked, 20 Dec 2026): essential, important (the default) or nice to have; nice to have is never late.
+const PRIO = { essential: 'Essential', important: 'Important', nice: 'Nice to have' };
+function prioOf(t) { return t.priority === 'essential' || t.priority === 'nice' ? t.priority : 'important'; }
+function prioChip(t) { const p = prioOf(t); return p === 'essential' ? '<span class="chip s-at-risk">Essential</span>' : p === 'nice' ? '<span class="muted small">Nice to have</span>' : ''; }
+function bucketOf(t) { if (t.done) return 'done'; if (!t.due) return 'nodate'; if (prioOf(t) === 'nice' && daysFrom(t.due) < 0) return 'later'; const n = daysFrom(t.due); return n < 0 ? 'over' : n <= 7 ? 'week' : n <= 30 ? 'month' : 'later'; }
 function isOpen(id, level) { return (LEVELS.indexOf(level) < LEVELS.indexOf(store.depth)) !== store.flip.has(id); }
 function flipBtn(id, open, label) { return `<button class="g-tg" type="button" data-flip="${id}" aria-expanded="${open}" aria-label="${open ? 'Close' : 'Open'} ${esc(label)}">${open ? '▾' : '▸'}</button>`; }
 function setOpen(id, level, want) { if (isOpen(id, level) !== want) { if (store.flip.has(id)) store.flip.delete(id); else store.flip.add(id); } }
@@ -875,7 +882,7 @@ function phChip(st) { return `<span class="chip s-${st}">${PH_LABEL[st]}</span>`
 function dueLabel(t) {
   if (!t.due || t.done) return t.due ? `<span>${t.done ? 'done' : 'due'} ${day(t.due)}</span>` : '<span>no date</span>';
   const n = daysFrom(t.due);
-  if (n < 0) return `<span class="waiting">waiting since ${day(t.due)}</span>`;
+  if (n < 0) return prioOf(t) === 'nice' ? `<span>was ${day(t.due)}</span>` : `<span class="waiting">waiting since ${day(t.due)}</span>`;
   if (n <= 7) return `<span class="due-soon">due ${day(t.due)}, ${inDays(n)}</span>`;
   return `<span>due ${day(t.due)}</span>`;
 }
@@ -948,7 +955,7 @@ function taskRow(t, o = {}) {
   const editable = mayUpdate(t) && !effDone(t);
   const tickable = SITE && WHO && mayUpdate(t) && (!t.done || effDone(t));
   const nc = SITE ? store.comments.filter(c => c.task === t.id).length : 0, threadOpen = store.openThread === t.id;
-  const key = t.id + '|' + t.owner, formOpen = store.openForm === key;
+  const key = t.id + '|' + t.owner, formOpen = store.openForm === key && (!store.focus || store.focus.id !== t.id || !!o.focus);   // a reminder's step opens in one place
   const plain = t.detail || (isCore() ? '' : '');
   const raw = isCore() && t.text.length > t.title.length + 12;
   const doneMark = !tickable && effDone(t);
@@ -956,7 +963,7 @@ function taskRow(t, o = {}) {
     ${doneMark ? `<span class="donemark" role="img" aria-label="Done"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>` : ''}
     ${tickable ? `<button class="tick" type="button" data-tick="${esc(t.id)}" aria-pressed="${effDone(t)}" aria-label="${effDone(t) ? 'Done. Tap to mark it under way again' : 'Mark done'}: ${esc(t.title)}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>` : ''}
     <div class="t">${hubDot(hubOfTask(t))}${isCore() ? `<span class="tid">${t.id}</span>` : ''}<span class="ttl" data-ctx="t:${esc(t.id)}">${esc(t.title)}</span></div>
-    <div class="meta">${o.crumb ? `<span class="tag">${crumb(t.project)}</span>` : ''}${o.owner === false ? '' : `<span class="who">${esc(pname(t.owner))}</span>`}${dueLabel(t)}${blockedChip(t)}
+    <div class="meta">${o.crumb ? `<span class="tag">${crumb(t.project)}</span>` : ''}${o.owner === false ? '' : `<span class="who">${esc(pname(t.owner))}</span>`}${prioChip(t)}${dueLabel(t)}${blockedChip(t)}
       ${editable ? `<button class="btn link" type="button" data-upd="${esc(key)}">${formOpen ? 'Close' : o.board ? 'Move or update' : 'Send an update'}</button>` : ''}
       ${mayHand(t) ? `<button class="btn link" type="button" data-hand="${esc(t.id)}" aria-expanded="${store.openHand === t.id}">${store.openHand === t.id ? 'Close' : 'Hand to'}</button>` : ''}
       ${SITE && WHO ? `<button class="btn link" type="button" data-thread="${esc(t.id)}" aria-expanded="${threadOpen}">${threadOpen ? 'Hide comments' : nc ? `Comments (${nc})` : 'Comment'}</button>` : ''}${o.help === false ? '' : helpLine(t)}</div>
@@ -984,6 +991,7 @@ function updateForm(t) {
     <div class="seg" role="group" aria-label="Status">${STATUS_OPTS.map(s => `<button type="button" data-status="${s}" aria-pressed="${d.status === s}">${sayStatus(s)}</button>`).join('')}</div>
     <label class="muted" for="note-${t.id}" style="font-size:.82rem">Note (what changed, what is next; if it is stuck, say what would unstick it)</label>
     <textarea id="note-${t.id}" data-note>${esc(d.note)}</textarea>
+    ${SITE ? `<label class="newdate muted" for="nd-${t.id}">Moving the date? New date <input type="date" id="nd-${t.id}" data-newdate value="${esc(d.date || '')}"${t.due ? ` aria-describedby="was-${t.id}"` : ''}>${t.due ? `<span id="was-${t.id}">(was ${esc(day(t.due))})</span>` : ''}</label>` : ''}
     <div class="filters"><button class="btn primary" type="submit" ${noDb ? 'disabled' : ''}>Send update</button>
       <span class="muted" style="font-size:.8rem">${noDb ? (SITE ? 'Sign in to send updates.' : 'Sign in to claude.ai to send updates from this page.') : SITE ? 'Everyone with Basecamp sees it now. It goes into the camp\'s task list within the hour; Done ticks the task.' : 'Goes to the stewards, who write it into the task list.'}</span></div>
     <div data-msg class="muted" style="font-size:.85rem" aria-live="polite"></div></form>`;
@@ -1044,9 +1052,69 @@ function briefData() {
     return { open, over, week, voice, hands: handsWanted(), slip, rolls: rollsDue(), posts };
   });
 }
+// Reminders (T-375, 20 Dec 2026). The morning steward ticks a task only with proof and asks its owner about the rest;
+// its questions come with the person's nudges (basecamp_my_nudges) and wait here for one tap. An email reminder links to
+// #do=T-123:done (or :going, :date), which opens that one step at the top of Your tasks with the answer chosen.
+function stewardAsks() {
+  if (!SITE || !store.nudges || !Array.isArray(store.nudges.asks)) return [];
+  return store.nudges.asks.map(a => ({ a, t: DATA.tasks.find(x => x.id === a.id) })).filter(x => x.t && !effDone(x.t) && mayUpdate(x.t));
+}
+function askCard({ a, t }) {
+  return `<article class="dec"><div class="by"><span class="tag">Is this done?</span>${t.due ? `<span class="chip">${esc(day(t.due))}</span>` : ''}</div>
+    <h3>${esc(t.title)}</h3>${a.why ? `<p class="small">${esc(a.why)}</p>` : ''}
+    <div class="filters"><button class="btn primary" type="button" data-ask="${esc(t.id)}" data-say="done">Done</button><button class="btn" type="button" data-ask="${esc(t.id)}" data-say="going">Still going</button><button class="btn" type="button" data-ask="${esc(t.id)}" data-say="date">New date</button><span data-askmsg class="muted small" role="status"></span></div></article>`;
+}
+function focusBlock() {
+  const f = store.focus; if (!f) return '';
+  const t = DATA.tasks.find(x => x.id === f.id);
+  if (!t || !mayUpdate(t)) return `<section class="block" id="focus"><div class="empty">That step is not yours to update, or it has left the plan. <button class="btn link" type="button" data-unfocus>Close</button></div></section>`;
+  return `<section class="block" id="focus"><div class="head"><h2>From your reminder</h2><button class="btn link" type="button" data-unfocus>Close</button></div><div class="list">${taskRow(t, { crumb: true, focus: true })}</div></section>`;
+}
+function remindersBlock() {
+  const n = store.nudges; if (!SITE || !n || !n.basecamp) return '';
+  const paused = n.pausedUntil && n.pausedUntil >= new Date().toISOString().slice(0, 10);
+  const state = !n.emailOn ? 'off' : paused ? `paused until ${esc(day(n.pausedUntil))}` : 'on: Mondays, two days before a date, and the day after';
+  return `<section class="block"><div class="reminders" id="reminders"><span><strong>Email reminders</strong> ${state}.</span>
+    ${n.emailOn && !paused ? '<button class="btn link" type="button" data-remind="pause">Pause for a week</button><button class="btn link" type="button" data-remind="off">Turn off</button>' : '<button class="btn link" type="button" data-remind="on">Turn on</button>'}
+    <span data-remindmsg class="muted small" role="status"></span></div></section>`;
+}
+async function siteAsk(btn) {
+  const t = DATA.tasks.find(x => x.id === btn.dataset.ask); if (!t || !WHO) return;
+  const say = btn.dataset.say, key = t.id + '|' + t.owner;
+  if (say === 'date') { store.focus = { id: t.id }; store.openForm = key; store.draft[key] = { status: 'Under way', note: '', date: '' }; store.jump = 'focus'; render(); setTimeout(() => document.getElementById('nd-' + t.id)?.focus(), 0); return; }
+  const m = btn.closest('article')?.querySelector('[data-askmsg]');
+  btn.closest('.filters').querySelectorAll('button').forEach(b => { b.disabled = true; });
+  try {
+    const u = await window.MahalaMembers.rpc('basecamp_update', { p_task: t.id, p_status: say === 'done' ? 'Done' : 'Under way', p_note: say === 'done' ? '' : 'Still going' });
+    store.updates.push(siteUpdate(u)); store.nudges.asks = store.nudges.asks.filter(a => a.id !== t.id); render();
+  } catch (err) {
+    btn.closest('.filters').querySelectorAll('button').forEach(b => { b.disabled = false; });
+    if (m) m.textContent = siteError(err, 'That did not go through. Check your connection and tap again.');
+  }
+}
+async function siteRemind(btn) {
+  const k = btn.dataset.remind, m = document.querySelector('[data-remindmsg]');
+  btn.disabled = true;
+  try {
+    const r = await window.MahalaMembers.rpc('basecamp_reminders_set', k === 'pause' ? { p_pause_days: 7 } : k === 'off' ? { p_email: false } : { p_email: true, p_pause_days: 0 });
+    store.nudges = { ...store.nudges, ...r }; render();
+  } catch (err) { btn.disabled = false; if (m) m.textContent = siteError(err, 'That did not go through. Try again.'); }
+}
+function focusFromHash() {
+  const m = /^#do=(T-\d{1,5}):(done|going|date)$/.exec(location.hash || '');
+  if (!m || !DATA) return;
+  const t = DATA.tasks.find(x => x.id === m[1]);
+  history.replaceState(null, '', location.pathname + location.search + '#mine');
+  store.focus = { id: m[1] };
+  if (t) { const key = t.id + '|' + t.owner; store.openForm = key;
+    store.draft[key] = { status: m[2] === 'done' ? 'Done' : 'Under way', note: m[2] === 'going' ? 'Still going' : '', date: '' }; }
+  store.jump = 'focus';
+  if (m[2] === 'date' && t) setTimeout(() => document.getElementById('nd-' + t.id)?.focus(), 300);
+}
 function briefBlock() {
   if (isPublic()) return '';
   const b = briefData(), c = cfg(), say = [];
+  const asks = stewardAsks();
   const first = SITE && WHO && WHO.name ? String(WHO.name).split(' ')[0] : INDIV.includes(c.me) ? c.me : '';
   const bl = (k, words, extra = '') => `<button type="button" class="bl" data-brief="${k}"${extra}>${words}</button>`;
   const are = c.me === 'crew' ? 'your crew’s' : c.me === 'money' ? 'with the money' : 'yours';
@@ -1056,8 +1124,9 @@ function briefBlock() {
   else if (n) say.push(`${bl('yours', `${numWord(n)} ${n === 1 ? 'thing is' : 'things are'} ${are} this week`, ` data-fold="${foldOf}"`)}${o ? `, and ${numWord(o).toLowerCase()} ${o === 1 ? 'is past its date' : 'are past their date'}` : ''}.`);
   else if (b.open.length) say.push(`Nothing ${of} falls this week. The next is “${esc(b.open[0].title)}”${b.open[0].due ? `, by ${day(b.open[0].due)}` : ''}.`);
   else say.push('Nothing is waiting on you.');
-  const yes = b.voice.length + b.rolls.length + b.posts;
+  const yes = b.voice.length + b.rolls.length + b.posts + asks.length;
   if (yes) { const parts = [], some = (k, a, z) => `${numWord(k).toLowerCase()} ${k === 1 ? a : z || a + 's'}`;
+    if (asks.length) parts.push(some(asks.length, 'question') + ' from the steward');
     if (b.voice.length) parts.push(some(b.voice.length, 'decision'));
     if (b.rolls.length) parts.push(some(b.rolls.length, 'roll call'));
     if (b.posts) parts.push(`${some(b.posts, 'post')} on the content desk`);
@@ -1077,6 +1146,7 @@ function briefBlock() {
   let h = `<section class="welcome today brief"><div class="hello">${greeting()}${first ? `, ${esc(first)}` : ''}.</div><div class="days">${daysFrom(DATA.burn)} days until we raise The Seed</div>
     <p class="say">${say.join(' ')}</p>${open}</section>`;
   if (yes) { const cards = [];
+    asks.forEach(x => cards.push({ at: '0' + (x.t.due || ''), h: askCard(x) }));   // one tap each, so they lead
     b.voice.forEach(d => cards.push({ at: d.by || '9', h: decCard(d) }));
     b.rolls.forEach(({ r, e }) => cards.push({ at: e.date, h: `<article class="dec"><div class="by"><span class="tag">Roll calls to finish</span><span class="chip s-at-risk">${day(e.date)}</span></div>
       <h3>${esc(e.title)}: ${r.waiting} to tick</h3><p class="small">${(r.people || []).map(esc).join(', ')}${(r.people || []).length ? '. ' : ''}They said yes and nobody has ticked whether they came. One tap each, and their badge finds them.</p>
@@ -1217,14 +1287,16 @@ function viewList() {
   const who = meOf() || INDIV[0] || 'Core', isGroup = !INDIV.includes(who);
   const shared = store.shared !== false && !isGroup, hubF = store.personHub;
   const inHub = pid => !hubF || P[pid]?.hub === hubF;
-  const ts = scopedTasks().filter(t => ownsTask(t, who, shared) && inHub(t.project));
+  const pf = store.prioF || '', byPrio = t => !pf || (pf === 'essential' ? prioOf(t) === 'essential' : prioOf(t) !== 'nice');
+  const ts = scopedTasks().filter(t => ownsTask(t, who, shared) && inHub(t.project) && byPrio(t));
   const open = ts.filter(t => !effDone(t));   // a tick counts at once, before the hourly sync
   const phs = scopedPhases().filter(ph => ph.p < 100 && ownsPhase(ph, who, shared) && inHub(ph.project)).sort((a, b) => a.start.localeCompare(b.start));
   const decs = scopedDecisions().filter(d => !d.done && (d.who === who || (shared && groupsOf(who).includes(d.who))) && inHub(d.project));
   const done = ts.filter(t => effDone(t) && (!t.done || (t.due && daysFrom(t.due) >= -14)));
   const over = open.filter(t => bucketOf(t) === 'over').length, wk = open.filter(t => bucketOf(t) === 'week').length;
   let h = `<section class="block"><div class="head"><h2>${who === c.me && !store.person ? 'Your list' : esc(pname(who)) + '’s list'}</h2>
-    <div class="filters">${over ? `<span class="chip s-late">${over} overdue</span>` : ''}${wk ? `<span class="chip s-at-risk">${wk} this week</span>` : ''}<span class="muted small">${plural(open.length, 'open task')}</span></div></div>`;
+    <div class="filters">${over ? `<span class="chip s-late">${over} overdue</span>` : ''}${wk ? `<span class="chip s-at-risk">${wk} this week</span>` : ''}<span class="muted small">${plural(open.length, 'open task')}</span>
+    <select id="f-prio" aria-label="Priority"><option value="">Every priority</option><option value="essential" ${pf === 'essential' ? 'selected' : ''}>Essential only</option><option value="nonice" ${pf === 'nonice' ? 'selected' : ''}>Without nice to have</option></select></div></div>`;
   if (c.pick) h += `<div class="filters"><select id="f-person" aria-label="Whose list">${[...INDIV, ...GROUPS_ORDER].map(w => `<option value="${w}" ${w === who ? 'selected' : ''}>${esc(pname(w))}${w === c.me ? (SITE && WHO && role === WHO.role ? ' (you)' : ' (you, in this preview)') : ''}</option>`).join('')}</select>
       <select id="f-phub" aria-label="Hub"><option value="">Every hub</option>${DATA.hubs.map(x => `<option value="${x.id}" ${hubF === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
       ${!isGroup && groupsOf(who).length ? `<label class="small"><input type="checkbox" id="f-pshared" ${shared ? 'checked' : ''}> with the ${groupsOf(who).map(x => pname(x).toLowerCase()).join(' and the ')}’s work</label>` : ''}</div>`;
@@ -1913,7 +1985,7 @@ function viewLetters() {
     <p class="src">Letters and channels from Mahala OS, as of ${day(C.as_of)}. Posts for each fortnight show here once the content engine is on.</p></section>`;
   return h;
 }
-const VIEWS = { mine: () => isPublic() ? viewToday() : briefBlock() + viewList() + (isCore() ? (SITE ? questBlock() : '') + (store.updates.length ? feedBlock() : '') : ''), list: viewList, camp: viewPlan, gather: viewEvents, campaign: viewCampaign, library: () => viewLibrary() + contentDoor() };
+const VIEWS = { mine: () => isPublic() ? viewToday() : focusBlock() + briefBlock() + viewList() + (isCore() ? (SITE ? questBlock() : '') + (store.updates.length ? feedBlock() : '') : '') + remindersBlock(), list: viewList, camp: viewPlan, gather: viewEvents, campaign: viewCampaign, library: () => viewLibrary() + contentDoor() };
 function current() {
   let h = location.hash.slice(1);
   if (h.startsWith('as-') && ROLES[h.slice(3)]) { role = h.slice(3); try { localStorage.setItem('basecamp.role', role); } catch (e) {} history.replaceState(null, '', '#mine'); h = 'mine'; }
@@ -2004,6 +2076,9 @@ document.addEventListener('click', e => {
   if (t.closest('[data-allyes]')) { store.allYes = !store.allYes; render(); return; }
   if (t.closest('[data-allhands]')) { store.allHands = !store.allHands; render(); return; }
   const tk1 = t.closest('[data-tick]'); if (tk1) { siteTick(tk1); return; }
+  const ak = t.closest('[data-ask]'); if (ak) { siteAsk(ak); return; }
+  const rm = t.closest('[data-remind]'); if (rm) { siteRemind(rm); return; }
+  if (t.closest('[data-unfocus]')) { store.focus = null; render(); return; }
   const hd = t.closest('[data-hand]'); if (hd) { store.openHand = store.openHand === hd.dataset.hand ? null : hd.dataset.hand; render(); if (store.openHand) setTimeout(() => document.getElementById('h-' + store.openHand)?.focus(), 0); return; }
   const hp = t.closest('[data-help]'); if (hp) { siteHelp(hp); return; }
   const fl = t.closest('[data-flip]');
@@ -2041,6 +2116,7 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => {
   const id = e.target.id;
+  if (id === 'f-prio') { store.prioF = e.target.value; render(); return; }
   if (id === 'role') { role = e.target.value; try { localStorage.setItem('basecamp.role', role); } catch (er) {} store.openForm = null; store.filter = null; store.sel = null; store.selTask = null; store.who = ''; store.person = ''; store.roleWhy = false;
     const hh = location.hash.slice(1); const base = (ALIAS[hh] || hh).replace(/-.*$/, ''); if (!tabsFor().some(([k]) => k === base) && base !== 'list') location.hash = 'mine'; render(); return; }
   if (id === 'f-person') { location.hash = 'list-' + slug(e.target.value); return; }
@@ -2104,14 +2180,18 @@ document.addEventListener('submit', async e => {
   const key = form.dataset.form, tid = key.split('|')[0];
   const d = store.draft[key] || { status: 'Under way', note: '' };
   d.note = form.querySelector('[data-note]').value.trim();
+  const nd = form.querySelector('[data-newdate]'); d.date = nd ? nd.value : '';
   const msg = form.querySelector('[data-msg]'), btn = form.querySelector('button[type=submit]');
+  if (d.date && d.status === 'Done') { msg.textContent = 'A done task needs no new date. Clear the date, or choose another status.'; return; }
+  if (d.date && !/^\d{4}-\d{2}-\d{2}$/.test(d.date)) { msg.textContent = 'Pick the new date from the calendar.'; return; }
   if (d.status === 'Blocked' && !d.note) { msg.textContent = 'Say in a line what it is stuck on, so the next meeting can help.'; return; }
   if (SITE) {
     if (!WHO) { msg.textContent = 'Sign in to send updates.'; return; }
     btn.disabled = true; msg.textContent = 'Sending…';
     try {
-      const u = await window.MahalaMembers.rpc('basecamp_update', { p_task: tid, p_status: d.status, p_note: d.note.slice(0, 600) });
-      store.updates.push(siteUpdate(u)); delete store.draft[key]; store.openForm = null; render();
+      const note = (d.date ? `New date: ${d.date}${d.note ? '. ' + d.note : ''}` : d.note).slice(0, 600);
+      const u = await window.MahalaMembers.rpc('basecamp_update', { p_task: tid, p_status: d.status, p_note: note });
+      store.updates.push(siteUpdate(u)); delete store.draft[key]; store.openForm = null; if (store.focus && store.focus.id === tid) store.focus = null; render();
     } catch (err) { btn.disabled = false; msg.textContent = siteError(err, 'The update was not sent. Check your connection and send it again.'); }
     return;
   }
@@ -2130,7 +2210,7 @@ document.addEventListener('submit', async e => {
   }
 });
 // a link or a resize can land before the plan has loaded (the sign-in door, a phone settling its width): draw only once it has
-window.addEventListener('hashchange', () => { if (DATA && role) render(); });
+window.addEventListener('hashchange', () => { if (DATA && role) { if (SITE && WHO) focusFromHash(); render(); } });
 window.addEventListener('resize', () => { if (DATA && role && current() === 'camp' && store.plan === 'timeline') render(); });
 
 function siteError(err, fallback) {
@@ -2227,6 +2307,8 @@ async function siteLoad() {
   if (WHO.view === 'core') { try { store.quests = await M.rpc('basecamp_quests'); } catch (e) { store.quests = null; } }
   // the hosts only; until the member database has roll_to_check() the call fails quietly and the block stays away
   if (WHO.view === 'core' || WHO.role === 'camplead') { try { store.rolls = await M.rpc('roll_to_check'); } catch (e) { store.rolls = null; } }
+  try { store.nudges = await M.rpc('basecamp_my_nudges'); } catch (e) { store.nudges = null; }   // 20261220000100_basecamp_nudges.sql
+  focusFromHash();
   if (WHO.view === 'core') M.rpc('content_desk').then(d => { const n = ((d && d.posts) || []).filter(p => ['waiting', 'held'].includes(p.status) || (p.status === 'approved' && p.stale)).length;
     if (n !== store.posts) { store.posts = n; if (current() === 'mine' && !document.querySelector('#view textarea:focus, #view input:focus')) render(); } }).catch(() => { store.posts = null; });
   await siteFeed();
