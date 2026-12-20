@@ -24,6 +24,11 @@
   // Google sign-in is offered only once site.js says members: { google: true }, after the Google provider is set up in
   // Supabase (platform/docs/SETUP.md). Until then the email link is the one way in.
   var GOOGLE_ON = CFG.google === true;
+  // One door (front end audit, move 3, Chris 19 Dec 2026): with members.codeDoor true in site.js, signing in starts with
+  // your address and the six numbers we email you, typed on the same page; a password becomes the side door. Leave it
+  // off until the member project sends mail through a real sender and its Magic Link email carries the code
+  // ({{ .Token }}), platform/docs/SETUP.md step 4. Off, nothing here changes.
+  var CODE_DOOR = CFG.codeDoor === true;
   // Your Mahala, the member's own page (site.js members.mePage)
   var MEPAGE = typeof CFG.mePage === 'string' && /^[a-z0-9-]+\.html$/.test(CFG.mePage) ? CFG.mePage : null;
   function onMe() { return !!MEPAGE && new RegExp('/' + MEPAGE.replace('.', '\\.') + '$').test(location.pathname); }
@@ -1042,40 +1047,45 @@
     // Sign in, or make an account. A password, an email link, or Google; a first sign-in by link or Google makes the
     // account too. As the gate to the Mahalaverse (gate: true) it cannot be closed, only left for the front page.
     function signIn(gate, mode, note) {
-      mode = mode || 'in';
+      mode = mode || (CODE_DOOR ? 'link' : 'in');
       var letter = ss.get('mahala.fromLetter') === '1';
-      var title = mode === 'up' ? 'Make your account' : mode === 'forgot' ? 'Forgot your password?' : mode === 'link' ? 'Come in by email'
+      var door = CODE_DOOR && mode === 'link';
+      var title = mode === 'up' ? 'Make your account' : mode === 'forgot' ? 'Forgot your password?' : mode === 'link' && !door ? 'Come in by email'
         : letter ? 'Your thread is waiting' : gate ? 'Step into the Mahalaverse' : 'Your Mahala account';
       var lead = mode === 'up' ? 'Your path, your book and your card stay with you on every device.'
         : mode === 'forgot' ? 'Give us your address and we will send you a link to choose a new password.'
+        : door ? (letter ? 'You came by your letter. Give us your address and we email you six numbers. Type them here, and the thread Mahala holds for you is yours.'
+          : gate ? 'The Mahalaverse is home to Mahala\'s online community of temple builders. Give us your address and we email you six numbers to step onto the playa. It makes your account if you are new.'
+          : 'Give us your address and we email you six numbers. Type them here and you are in. No password needed, and it makes your account if you are new.')
         : mode === 'link' ? 'No password needed: we send you a link, and opening it signs you in. It makes your account if you are new.'
         : letter ? 'You came by your letter. Sign in, and the thread Mahala holds for you is yours: the years, the people, the choices you make.'
         : gate ? 'The Mahalaverse is home to Mahala\'s online community of temple builders. Sign in, or make your account, to step onto the playa.'
         : 'Sign in, or make your account. Your path, your book and your card stay with you on every device.';
       var email = '<label class="mvs-row"><span>Your email address</span><input type="email" name="email" autocomplete="' + (mode === 'up' ? 'email' : 'username') + '" required></label>';
-      var google = GOOGLE_ON && (mode === 'in' || mode === 'up')
+      var google = GOOGLE_ON && (mode === 'in' || mode === 'up' || door)
         ? '<div class="mvs-gw" data-k="gwrap"><button type="button" class="mvs-b q" data-k="google">' + GOOGLE + 'Continue with Google</button></div><div class="mvs-or">or with your email</div>' : '';
       var body;
       if (mode === 'in') body = '<form data-k="form">' + email +
         '<label class="mvs-row"><span>Password</span><input type="password" name="password" autocomplete="current-password" required></label>' +
         keepBox() + '<button type="submit" class="mvs-b">Sign in</button></form>' +
-        '<p class="mvs-links"><a href="#" data-m="forgot">Forgot your password?</a><a href="#" data-m="link">Email me a link instead</a></p>' +
+        '<p class="mvs-links"><a href="#" data-m="forgot">Forgot your password?</a><a href="#" data-m="link">' + (CODE_DOOR ? 'Email me six numbers instead' : 'Email me a link instead') + '</a></p>' +
         '<p class="mvs-alt">New here? <a href="#" data-m="up">Make your account</a></p>';
       else if (mode === 'up') body = '<form data-k="form">' + email +
         '<label class="mvs-row"><span>Choose a password</span><input type="password" name="password" autocomplete="new-password" required><small>At least ' + PW_MIN + ' characters.</small></label>' +
         keepBox() + '<button type="submit" class="mvs-b">Make my account</button></form>' +
-        '<p class="mvs-links"><a href="#" data-m="link">Rather have no password? Email me a link</a></p>' +
+        '<p class="mvs-links"><a href="#" data-m="link">' + (CODE_DOOR ? 'Rather have no password? Email me six numbers' : 'Rather have no password? Email me a link') + '</a></p>' +
         '<p class="mvs-alt">Already have an account? <a href="#" data-m="in">Sign in</a></p>';
       else if (mode === 'forgot') body = '<form data-k="form">' + email +
         '<button type="submit" class="mvs-b">Email me a reset link</button></form>' +
         '<p class="mvs-alt"><a href="#" data-m="in">Back to sign in</a></p>';
       else body = '<form data-k="form">' + email + keepBox() +
-        '<button type="submit" class="mvs-b">Email me a link to come in</button></form>' +
-        '<p class="mvs-alt"><a href="#" data-m="in">Sign in with a password instead</a></p>';
+        '<button type="submit" class="mvs-b">' + (door ? 'Email me my six numbers' : 'Email me a link to come in') + '</button></form>' +
+        '<p class="mvs-alt"><a href="#" data-m="in">' + (door ? 'Use a password instead' : 'Sign in with a password instead') + '</a></p>';
       var el = sheet('<h2>' + title + '</h2><p class="lead">' + lead + '</p>' + google + body +
         '<div class="mvs-msg" role="status">' + esc(note || '') + '</div>' +
-        '<p><small>' + (GOOGLE_ON && (mode === 'in' || mode === 'up') ? 'Google shares only your name, address and photo with Mahala, never your Gmail. ' : '') + '<a href="#" data-k="notice">How Mahala looks after your thread</a>.</small></p>' +
+        '<p><small>' + (google ? 'Google shares only your name, address and photo with Mahala, never your Gmail. ' : '') + '<a href="#" data-k="notice">How Mahala looks after your thread</a>.</small></p>' +
         (gate ? '<a class="mvs-b q" href="./" data-k="back">Back to The Seed</a>' : ''), mode === 'up' ? 'Make your account' : 'Sign in', !gate);
+      if (door) codeDoor(el, gate);
       var form = el.querySelector('form'), addrIn = el.querySelector('[name="email"]');
       var last = ss.get('mahala.lastEmail'); if (last && addrIn) addrIn.value = last;
       Array.prototype.forEach.call(el.querySelectorAll('[data-m]'), function (a) {
@@ -1116,9 +1126,53 @@
             return;
           }
           if (mode === 'forgot') { done('If ' + esc(addr) + ' has a Mahala account, a link to choose a new password is on its way. Open it on this device.'); return; }
+          if (door) { el.__code(addr); return; }
           done('A link is on its way to <b>' + esc(addr) + '</b>. Open it on this device, and you arrive signed in. It can take a minute; look in Promotions or Spam too.');
         }, function () { b.disabled = false; msg(el, 'Signing in is not available right now. Try again in a little while.'); });
       });
+    }
+
+    // The second half of the one door: the six numbers from the email, typed on the same sheet. The link in the same
+    // email still works, for anyone who would rather tap it. A new person's first code comes in the confirmation email
+    // (type signup), everyone else's in the sign-in email (type email), so both are tried.
+    function codeDoor(el, gate) {
+      el.__code = function (addr) {
+        var form = el.querySelector('form'); if (!form) return;
+        msg(el, '');
+        form.outerHTML = '<form data-k="code" novalidate><p class="lead mvs-sent">Six numbers are on their way to <b>' + esc(addr) + '</b>. It can take a minute; look in Promotions or Spam too.</p>' +
+          '<label class="mvs-row"><span>The six numbers</span><input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="8" required style="letter-spacing:.3em;font-size:22px;text-align:center"></label>' +
+          '<button type="submit" class="mvs-b">Come in</button>' +
+          '<p class="mvs-links"><a href="#" data-k="again">Send them again</a><a href="#" data-k="other">Use another address</a></p>' +
+          '<p class="mvs-alt"><small>Or open the link in the same email, on this device.</small></p></form>';
+        var cf = el.querySelector('form[data-k="code"]'), input = cf.querySelector('[name="code"]'), b = cf.querySelector('button[type="submit"]');
+        try { input.focus(); } catch (e) { }
+        cf.addEventListener('submit', function (e) {
+          e.preventDefault();
+          var code = String(input.value || '').replace(/\D/g, '');
+          if (code.length < 6) { msg(el, 'Type the six numbers from the email.'); input.focus(); return; }
+          b.disabled = true; msg(el, 'One moment...');
+          clientP.then(function (c) {
+            return c.auth.verifyOtp({ email: addr, token: code, type: 'email' }).then(function (r) {
+              return r && r.error ? c.auth.verifyOtp({ email: addr, token: code, type: 'signup' }) : r;
+            });
+          }).then(function (r) {
+            b.disabled = false;
+            if (r && r.error) {
+              var m = String(r.error.message || '');
+              msg(el, /expired|invalid/i.test(m) ? 'Those numbers have expired or do not match. Ask for new ones below.' : authMsg(r.error));
+              input.select(); return;
+            }
+            msg(el, 'Welcome. One moment...');     // the page starts again, signed in
+          }, function () { b.disabled = false; msg(el, 'Signing in is not available right now. Try again in a little while.'); });
+        });
+        cf.querySelector('[data-k="other"]').addEventListener('click', function (e) { e.preventDefault(); signIn(gate, 'link'); });
+        cf.querySelector('[data-k="again"]').addEventListener('click', function (e) {
+          e.preventDefault(); msg(el, 'Sending...');
+          clientP.then(function (c) { return c.auth.signInWithOtp({ email: addr, options: { emailRedirectTo: redirectTo(gate), shouldCreateUser: true } }); }).then(function (r) {
+            msg(el, r && r.error ? authMsg(r.error, 'link') : 'New numbers are on their way. The old ones no longer work.');
+          }, function () { msg(el, 'That did not go through. Try again in a little while.'); });
+        });
+      };
     }
 
     // Continue with Google. With the web client ID in site.js: Google's own button (one tap, signed in on this page).
@@ -1574,7 +1628,7 @@
     return {
       join: join, formSignUp: formSignUp, formVerify: formVerify, formResend: formResend,
       toast: toast,
-      open: function (mode, note) { if (mode === 'gate') signIn(true); else if (mode === 'newpass') newPassword(false); else if (mode === 'password') newPassword(true); else if (mode === 'link') signIn(false, 'link', note); else if (mode === 'account') account(); else if (mode === 'delete') del(); else if (mode === 'notice') showNotice(); else if (info && info.signedIn) account(); else signIn(false, 'in', note); },
+      open: function (mode, note) { if (mode === 'gate') signIn(true); else if (mode === 'newpass') newPassword(false); else if (mode === 'password') newPassword(true); else if (mode === 'link') signIn(false, 'link', note); else if (mode === 'account') account(); else if (mode === 'delete') del(); else if (mode === 'notice') showNotice(); else if (info && info.signedIn) account(); else signIn(false, null, note); },
       welcome: welcome, newPassword: newPassword, guide: guide,
     };
   })();
