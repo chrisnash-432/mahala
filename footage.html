@@ -109,7 +109,7 @@ input[type=search] { border: 1px solid var(--rule2); border-radius: 999px; paddi
   padding: calc(14px + env(safe-area-inset-top, 0px)) max(18px, env(safe-area-inset-right, 0px)) calc(28px + env(safe-area-inset-bottom, 0px)) 18px; display: grid; gap: 14px; align-content: start; }
 .panel .top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .panel h2 { font-size: 1.35rem; line-height: 1.25; overflow-wrap: anywhere; }
-.big { border-radius: var(--r-s); overflow: hidden; background: var(--night); }
+.big { border-radius: var(--r-s); overflow: hidden; background: var(--night); min-height: min-content; }
 .big img { display: block; width: 100%; max-height: 56vh; object-fit: contain; }
 .sheet { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
 .cell { position: relative; aspect-ratio: 16 / 10; background-repeat: no-repeat; background-color: var(--night); border: 2px solid transparent; border-radius: 6px; cursor: pointer; padding: 0; max-width: 100%; }
@@ -161,8 +161,9 @@ textarea { width: 100%; border: 1px solid var(--rule2); border-radius: var(--r-s
 }
 </style>
 <meta name="robots" content="noindex">
-<script src="site.js?v=12"></script>
+<script src="site.js?v=13"></script>
 <script src="assets/shim/claude-shim.js?v=22"></script>
+<script src="shell.js?v=1" defer></script>
 
 <header class="top">
   <div class="toprow">

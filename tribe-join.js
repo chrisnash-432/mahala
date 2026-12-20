@@ -72,11 +72,18 @@
       + '<a class="act solid wa-link" href="' + WA_TRIBE + '" target="_blank" rel="noopener" data-count="WhatsApp tribe group" data-count-where="Subscribe">Join the group on WhatsApp</a></div></div>';
   }
 
+  // holding an invitation letter (its link was opened on this device in the last 60 days): no waitlist words for them
+  function invitedHere() {
+    if (/[?&](ref|inv|by)=/.test(location.search)) return true;
+    try { var o = JSON.parse(localStorage.getItem('mahala.invite') || 'null'); return !!(o && Date.now() - o.at < 60 * 864e5); } catch (e) { return false; }
+  }
+
   var SCREENS = {
     1: function () {
       var apply = MODE === 'apply', sub = MODE === 'follow';
       return '<h2 class="h-sub">' + (apply ? 'First, your tribe profile' : sub ? 'Subscribe' : 'Your tribe profile') + '</h2>'
-        + '<p class="small centre">' + (apply ? 'The camp holds 50 places, and the first round is by invitation only. The waitlist starts here, with your tribe profile, in two short steps. The camp leads finalise the remaining places by the end of January 2027.'
+        + '<p class="small centre">' + (apply && invitedHere() ? 'Your invitation is waiting on the other side. Two short steps make your tribe profile, and your invitation opens from your own page.'
+          : apply ? 'The camp holds 50 places, and the first round is by invitation only. The waitlist starts here, with your tribe profile, in two short steps. The camp leads finalise the remaining places by the end of January 2027.'
           : sub ? 'News of the gatherings, the build and The Seed, for Mahala\u2019s tribe all over the world.'
           : 'Two short steps to your own page, the Mahalaverse and the tribe.') + '</p>'
         + field('tName', 'What name do you go by?', '<input type="text" id="tName" maxlength="40" autocomplete="name" value="' + esc(A.name) + '">', 'Your playa name is welcome.')
@@ -292,7 +299,7 @@
     if (MODE === 'apply') A.loveToCome = true;
     if (MODE === 'follow' && step !== 3) step = 1;
     if (step === 'followed') step = 2;
-    if (titleEl) titleEl.textContent = MODE === 'apply' ? 'Join the camp waitlist' : MODE === 'profile' ? 'Your tribe profile' : 'Subscribe';
+    if (titleEl) titleEl.textContent = MODE === 'apply' ? (invitedHere() ? 'Your invitation' : 'Join the camp waitlist') : MODE === 'profile' ? 'Your tribe profile' : 'Subscribe';
     box.hidden = false; document.documentElement.classList.add('join-open');
     requestAnimationFrame(function () { box.classList.add('is-open'); });
     draw(true);

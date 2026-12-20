@@ -60,7 +60,7 @@ function eventsFeed_() {
     var isPublic = r[C.pub] === true || String(r[C.pub]).toUpperCase() === 'TRUE';
     var status = txt(C.status).toLowerCase();
     var date = day(r[C.date]);
-    if (!isPublic || status === 'cancelled' || !date) return;
+    if (!isPublic || status === 'cancelled' || !date || txt(C.kind).toLowerCase() === 'letter') return;   // letters are the team's, never public
     var row = { id: txt(C.id) || 'ev-' + date, title: txt(C.ptitle) || txt(C.title), kind: txt(C.kind).toLowerCase() || 'gathering',
       date: date, end: day(r[C.end]), time: clock(r[C.time]), where: txt(C.pwhere), blurb: txt(C.blurb),
       question: txt(C.question), tickets: /^https:\/\//.test(txt(C.tickets)) ? txt(C.tickets) : '',
@@ -81,7 +81,24 @@ function eventsFeed_() {
 function doPost(e) {
   var p = {};
   try { p = JSON.parse(e.postData.contents); } catch (err) { p = {}; }
-  var out = (p && p.type === 'tribe') ? submitTribe_(p) : (p && p.type === 'application') ? submitApplication_(p) : (p && p.type === 'waitlist') ? submitWaitlist_(p) : (p && p.type === 'invite') ? submitInvite_(p) : (p && p.type === 'events') ? eventsDesk_(p) : { ok: false };
+  var out;
+  // The site now reads this answer (18 Dec 2026): only { ok: true } shows a thank-you. Anything that throws (a busy lock,
+  // a full quota, a missing tab) answers { ok: false, retry: true } instead of Google's error page, so the visitor is
+  // told it did not go through and their browser tries once more on a later visit. `sub` names one submission from the
+  // public forms: a second copy of a row already written is answered ok and written nowhere.
+  try {
+    var form = p && (p.type === 'tribe' || p.type === 'application' || p.type === 'waitlist');
+    var sub = form && /^S[a-z0-9]{8,30}$/.test(String(p.sub || '')) ? 'sub:' + p.sub : '';
+    var cache = sub ? CacheService.getScriptCache() : null;
+    if (cache && cache.get(sub)) out = { ok: true, again: true };
+    else {
+      out = (p && p.type === 'tribe') ? submitTribe_(p) : (p && p.type === 'application') ? submitApplication_(p) : (p && p.type === 'waitlist') ? submitWaitlist_(p) : (p && p.type === 'invite') ? submitInvite_(p) : (p && p.type === 'events') ? eventsDesk_(p) : { ok: false };
+      if (cache && out && out.ok) cache.put(sub, '1', 21600);   // six hours, the longest the cache keeps anything
+    }
+  } catch (err) {
+    console.error('doPost failed: ' + err);
+    out = { ok: false, retry: true };
+  }
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
 }
 
@@ -661,22 +678,63 @@ function submitInvite_(p) {
     var rows = letters.getLastRow() > 1 ? letters.getRange(2, 1, letters.getLastRow() - 1, 4).getValues() : [];
     var today = rows.filter(function (r) { return r[3] === w.email && r[0] instanceof Date && now - r[0] < 864e5; }).length;
     if (today >= LETTERS_PER_DAY) return { ok: false, error: 'quota' };
-    var known = rows.some(function (r) { return r[1] === ref; });
-    if (!known) letters.appendRow([now, ref, ct, w.email]);
-    else return { ok: false, error: 'again' };   // a letter is sealed once; the page makes a new one for a new send
+    var known = rows.filter(function (r) { return r[1] === ref; })[0];
+    if (known) {
+      // a letter is sealed once. The one thing allowed again: the writer shared it first (WhatsApp or a copy) and now
+      // wants the camp inbox to email the same letter. Only its own writer, only once (Chris, 18 Dec 2026).
+      if (known[3] !== w.email) return { ok: false, error: 'again' };
+      // the same writer sharing the very same sealed letter again (the first answer was lost on the way back): fine
+      if (mode !== 'send') return known[2] === ct ? { ok: true, ref: ref, sent: false, cc: w.email } : { ok: false, error: 'again' };
+      return emailSharedLetter_(ref, email, dear, by, link, w, now);
+    }
+    letters.appendRow([now, ref, ct, w.email]);
     if (ct.length < 90000) CacheService.getScriptCache().put('letter-' + ref, ct, 21600);
 
     var mail = inviteMail_(dear, by, link, mode === 'send');
     // a shared letter counts as sent when the writer takes it to send (love@'s Sent folder will not show it)
-    if (mode === 'send') GmailApp.sendEmail(email, mail.subject, mail.text, { htmlBody: mail.html, cc: w.email, name: 'Mahala' });
+    if (mode === 'send') {
+      // if the email cannot go, the letter is not kept: the writer can try again and is never told it "already went"
+      try { GmailApp.sendEmail(email, mail.subject, mail.text, { htmlBody: mail.html, cc: w.email, name: 'Mahala' }); }
+      catch (err) {
+        console.warn('invite email failed: ' + err);
+        letters.deleteRow(letters.getLastRow());
+        CacheService.getScriptCache().remove('letter-' + ref);
+        return { ok: false, error: 'mail' };
+      }
+    }
     var sent = now;
     inviteRow_({ name: clean_(name), dear: clean_(dear), email: email, by: clean_(by), cc: w.email, subject: mail.subject, link: link, ref: ref,
       sent: sent, note: 'Written on the site by ' + clean_(by) + '. ' + (mode === 'send' ? 'Sent from the camp inbox, ' + by + ' in Cc.'
         : format === 'whatsapp' ? by + ' shares it on WhatsApp themselves.' : by + ' sends the email themselves.') });
-    return { ok: true, ref: ref, sent: mode === 'send' };
+    return { ok: true, ref: ref, sent: mode === 'send', cc: w.email };
   } finally {
     lock.releaseLock();
   }
+}
+
+/** The camp inbox emails a letter its writer already shared (WhatsApp or a copy), once, and its Invitations row says so. */
+function emailSharedLetter_(ref, email, dear, by, link, w, now) {
+  var sh = SpreadsheetApp.openById(SHEET_ID).getSheetByName('Invitations');
+  if (!sh || sh.getLastRow() < 2) return { ok: false, error: 'again' };
+  var head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(function (h) { return String(h).trim(); });
+  var cRef = head.indexOf('Letter ref'), cNote = head.indexOf('Review notes'), cTo = head.indexOf('Email (To)'), cSent = head.indexOf('Invite sent');
+  if (cRef < 0 || cNote < 0) return { ok: false, error: 'again' };
+  var vals = sh.getRange(2, 1, sh.getLastRow() - 1, head.length).getValues();
+  for (var i = vals.length - 1; i >= 0; i--) {
+    if (String(vals[i][cRef]) !== ref) continue;
+    var note = String(vals[i][cNote] || '');
+    if (/sent from the camp inbox/i.test(note)) return { ok: false, error: 'again' };
+    if (link.indexOf('https://wearemahala.com/letter/o/?r=' + ref + '#k=') !== 0) return { ok: false, error: 'incomplete' };
+    var mail = inviteMail_(dear, by, link, true);
+    try { GmailApp.sendEmail(email, mail.subject, mail.text, { htmlBody: mail.html, cc: w.email, name: 'Mahala' }); }
+    catch (err) { console.warn('invite email failed: ' + err); return { ok: false, error: 'mail' }; }
+    var r = i + 2;
+    sh.getRange(r, cNote + 1).setValue(note + ' Then sent from the camp inbox, ' + by + ' in Cc.');
+    if (cTo >= 0 && !vals[i][cTo]) sh.getRange(r, cTo + 1).setValue(email);
+    if (cSent >= 0) sh.getRange(r, cSent + 1).setValue(Utilities.formatDate(now, 'Europe/Paris', 'EEE d MMM, HH:mm'));
+    return { ok: true, ref: ref, sent: true, cc: w.email };
+  }
+  return { ok: false, error: 'again' };
 }
 
 /** The nominee email, as the stewards' invitations.gs writes it for a Nominee (the writer in Cc). */
@@ -745,9 +803,11 @@ function authorizeLetters() {
 var EV_FIELDS = [   // the page's name, the sheet's column, and whether the public may see it
   ['date', 'Date'], ['end', 'End'], ['time', 'Time'], ['title', 'Title (internal)'], ['pub', 'Public'], ['ptitle', 'Public title'],
   ['kind', 'Kind'], ['status', 'Status'], ['pwhere', 'Public where'], ['blurb', 'Blurb (public)'], ['question', 'Question (talks)'],
-  ['tickets', 'Tickets or join link'], ['where', 'Where (internal)'], ['lead', 'Lead'], ['notes', 'Notes'], ['id', 'ID']
+  ['tickets', 'Tickets or join link'], ['where', 'Where (internal)'], ['lead', 'Lead'], ['notes', 'Notes'], ['id', 'ID'],
+  // the events assistant (18 Dec 2026): who leads, who helps, and what is done
+  ['leademail', 'Lead email'], ['crew', 'Support crew'], ['crewemails', 'Crew emails'], ['checks', 'Checklist done']
 ];
-var EV_KINDS = ['gathering', 'talk', 'build', 'burn', 'scouting', 'meeting', 'deadline', 'comms', 'pause'];
+var EV_KINDS = ['gathering', 'talk', 'build', 'burn', 'scouting', 'meeting', 'letter', 'deadline', 'comms', 'pause'];
 var EV_STATUS = ['proposed', 'sounding', 'agreed', 'fixed', 'cancelled'];
 var EV_WRITES_PER_DAY = 80;
 
@@ -781,7 +841,7 @@ function eventsDesk_(p) {
 function evTable_() {
   var ss = SpreadsheetApp.openById(EVENTS_SHEET_ID), sh = ss.getSheets()[0];
   var head = sh.getRange(1, 1, 1, Math.max(1, sh.getLastColumn())).getValues()[0].map(function (h) { return String(h).trim(); });
-  ['ID', 'Updated by', 'Updated'].forEach(function (h) {
+  ['ID', 'Updated by', 'Updated', 'Lead email', 'Support crew', 'Crew emails', 'Checklist done', 'Reminders sent', 'Calendar event'].forEach(function (h) {
     if (head.indexOf(h) < 0) { head.push(h); sh.getRange(1, head.length).setValue(h); }
   });
   var col = {};
@@ -811,6 +871,7 @@ function evRows_(t) {
         : String(v).trim();
     });
     e.kind = String(e.kind || '').toLowerCase(); e.status = String(e.status || '').toLowerCase();
+    e.checks = String(e.checks || '').split(',').filter(String);
     if (t.col.by >= 0) e.by = String(r[t.col.by] || '');
     if (t.col.at >= 0) e.at = r[t.col.at] instanceof Date ? Utilities.formatDate(r[t.col.at], t.tz, 'd MMM, HH:mm') : String(r[t.col.at] || '');
     out.push(e);
@@ -830,10 +891,14 @@ function evSave_(t, e, who) {
   var line = function (v, n) { return str(v, n).replace(/\s*\n\s*/g, ' '); };
   var only = e._only || null, v = {};
   v.date = str(e.date, 10); v.end = str(e.end, 10); v.time = line(e.time, 10).toLowerCase();
-  v.title = line(e.title, 120); v.ptitle = line(e.ptitle, 120); v.pub = e.pub === true;
+  v.title = line(e.title, 120); v.ptitle = line(e.ptitle, 120); v.pub = e.pub === true && String(e.kind || '').toLowerCase() !== 'letter';   // campaign letters never go public
   v.kind = line(e.kind, 20).toLowerCase(); v.status = line(e.status, 20).toLowerCase();
   v.pwhere = line(e.pwhere, 160); v.where = line(e.where, 200); v.blurb = str(e.blurb, 1200); v.question = line(e.question, 300);
   v.tickets = line(e.tickets, 400); v.lead = line(e.lead, 120); v.notes = str(e.notes, 2000);
+  var mails = function (x, n) { return line(x, 600).toLowerCase().split(/[\s,;]+/).filter(String).slice(0, n); };
+  var MAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  v.leademail = mails(e.leademail, 1).join(''); v.crew = line(e.crew, 300); v.crewemails = mails(e.crewemails, 12).join(', ');
+  v.checks = (Array.isArray(e.checks) ? e.checks : []).map(function (k) { return String(k).replace(/[^a-z]/g, '').slice(0, 20); }).filter(String).slice(0, 20).join(',');
   var DAY = /^\d{4}-\d{2}-\d{2}$/;
   if (!only) {
     if (!DAY.test(v.date)) return { ok: false, error: 'date' };
@@ -842,6 +907,8 @@ function evSave_(t, e, who) {
     if (!v.title) return { ok: false, error: 'title' };
     if (!/^[a-z]{3,20}$/.test(v.kind)) return { ok: false, error: 'kind' };   // the page offers EV_KINDS; an older word in the sheet still saves
     if (v.tickets && !/^https:\/\//.test(v.tickets)) return { ok: false, error: 'tickets' };
+    if (v.leademail && !MAIL.test(v.leademail)) return { ok: false, error: 'leademail' };
+    if (v.crewemails && !v.crewemails.split(', ').every(function (m) { return MAIL.test(m); })) return { ok: false, error: 'crewemails' };
   }
   if (!/^[a-z ]{3,20}$/.test(v.status)) return { ok: false, error: 'status' };
   var id = str(e.id, 60), at = 0;
@@ -871,4 +938,236 @@ function evSave_(t, e, who) {
 function testEventsDesk() {
   var rows = evRows_(evTable_());
   console.log(rows.length + ' events. First: ' + JSON.stringify(rows[0]));
+}
+
+
+/* ================================================================ The events assistant (added 18 Dec 2026)
+   Chris, 18 Dec: an assistant that keeps each event's lead and support crew on track, as automatic as it can be.
+   Each event in the calendar (eventsdesk.js) can carry a lead and their email, the support crew and their emails,
+   and a short checklist that depends on the kind of event (EV_CHECKS). Once a day, eventsAssistantDaily():
+     14, 7 and 2 days before   the lead gets a reminder from love@: when and where, who is on the crew, what is still
+                               open on the checklist, a WhatsApp text to paste, and the link to the calendar
+     2 days before             the crew get the time, the place, the lead's name and what the event is
+     the day after             the lead is asked how it went and for photos
+     Mondays                   the core team (ASSISTANT_DIGEST, else love@) get the weeks ahead: events without a lead or
+                               a crew, and checklists running late
+     with calendar invites on  lead and crew get a Google Calendar invite from love@, kept in step with the date
+   Script property ASSISTANT_MODE: 'off' (the default: nothing runs), 'dry' (nothing is sent to anyone; love@ gets one
+   email listing what would have gone, and the log tab shows it), 'on' (it sends). ASSISTANT_CALENDAR = 'on' adds the
+   invites. Every message sent is noted in the row's "Reminders sent", so nothing goes twice, and in the events sheet's
+   "Assistant log" tab. Cancelled events, pauses, deadlines and comms rows are left alone.
+   Install the daily run once from the editor with installEventsAssistant(). */
+
+var EV_CHECKS = {   // the checklist for each kind of event; the page (eventsdesk.js) has the same list
+  gathering: [['venue', 'Venue confirmed'], ['tickets', 'Tickets or RSVP live'], ['post', 'Posted on socials'], ['crew', 'Crew briefed'], ['gear', 'Gear and sound packed']],
+  talk: [['guest', 'Guest confirmed'], ['link', 'Join link set'], ['post', 'Posted on socials'], ['questions', 'Questions gathered']],
+  build: [['site', 'Site confirmed'], ['tools', 'Tools and materials ready'], ['crew', 'Crew briefed'], ['food', 'Food sorted'], ['post', 'Posted on socials']],
+  scouting: [['route', 'Route and timing set'], ['transport', 'Transport sorted'], ['crew', 'Crew briefed']],
+  meeting: [['agenda', 'Agenda shared'], ['link', 'Join link set']],
+  burn: [['crew', 'Crew briefed'], ['gear', 'Gear packed'], ['transport', 'Transport sorted']],
+  letter: [['pack', 'Fortnight pack drafted'], ['approved', 'Pack approved'], ['scheduled', 'Letter scheduled'], ['posts', 'Posts scheduled'],
+    ['whatsapp', 'WhatsApp community message sent'], ['backabuddy', 'BackaBuddy update posted']]
+};
+/* Campaign letters (Chris, 18 Dec 2026: "keep us on track with reminders ahead of time, like the events"). A row of kind
+   'letter' is one of The Seed's fortnightly letters, on the Sunday it goes out; its lead is whoever carries that letter,
+   its crew the people who read and approve the pack. Instead of 14, 7 and 2 days, a letter has its own rhythm:
+     10 days before   the lead: the pack (letter, posts, WhatsApp and BackaBuddy texts) should be drafted this week
+     3 days before    the lead: approve the pack and schedule the letter; the crew: please read the pack today
+     1 day before     the lead: is the letter scheduled, are the posts scheduled, the WhatsApp text ready
+     on the day       the lead: the letter goes out this morning; send the WhatsApp message and post the BackaBuddy update
+     the day after    the lead: replies to answer, and the letter's numbers
+   Letters are never public: leave "Show on the website" unticked. Everything else (dry run, the log, the Monday digest,
+   nothing sent twice) is the same as for events. */
+var LETTER_DAYS = [10, 3, 1, 0];
+var CAMPAIGN_HOME = 'https://wearemahala.com/basecamp.html#campaign';
+var ASSIST_SKIP = ['pause', 'deadline', 'comms'];
+var ASSIST_HOME = 'https://wearemahala.com/me.html#space';
+
+function assistProps_() {
+  var p = PropertiesService.getScriptProperties();
+  return { mode: String(p.getProperty('ASSISTANT_MODE') || 'off').toLowerCase(), calendar: String(p.getProperty('ASSISTANT_CALENDAR') || '').toLowerCase() === 'on',
+    digest: String(p.getProperty('ASSISTANT_DIGEST') || 'love@wearemahala.com') };
+}
+
+/** The daily run. Safe to run by hand: in 'off' it does nothing, in 'dry' it sends only love@ a list. */
+function eventsAssistantDaily() {
+  var cfg = assistProps_();
+  if (cfg.mode !== 'dry' && cfg.mode !== 'on') { console.log('Events assistant is off (script property ASSISTANT_MODE).'); return; }
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    var t = evTable_(), events = evRows_(t), tz = t.tz;
+    var today = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
+    var days = function (d) { return Math.round((Utilities.parseDate(d, tz, 'yyyy-MM-dd') - Utilities.parseDate(today, tz, 'yyyy-MM-dd')) / 864e5); };
+    var sentCol = t.head.indexOf('Reminders sent'), outbox = [];
+    events.forEach(function (e) {
+      if (!e.date || e.status === 'cancelled' || ASSIST_SKIP.indexOf(e.kind) >= 0) return;
+      var n = days(e.date), after = days(e.end || e.date);
+      var done = String(sentCol >= 0 ? t.sh.getRange(e.row, sentCol + 1).getValue() : '').split(',').filter(String);
+      var want = function (key, to, mail) { if (to && done.indexOf(key) < 0) outbox.push({ e: e, key: key, to: to, mail: mail, done: done }); };
+      if (e.kind === 'letter') {
+        LETTER_DAYS.forEach(function (d, i) { var next = i + 1 < LETTER_DAYS.length ? LETTER_DAYS[i + 1] : -1; if (n <= d && n > next) want('W' + d, e.leademail, assistLetterMail_(e, d, n, tz)); });
+        if (n <= 3 && n >= 1 && e.crewemails) want('WC3', e.crewemails, assistLetterCrewMail_(e, n, tz));
+        if (after === -1) want('WA1', e.leademail, assistLetterAfterMail_(e));
+        return;
+      }
+      [14, 7, 2].forEach(function (d) { if (n <= d && n > (d === 14 ? 7 : d === 7 ? 2 : -1)) want('L' + d, e.leademail, assistLeadMail_(e, n, tz)); });
+      if (n <= 2 && n >= 0 && e.crewemails) want('C2', e.crewemails, assistCrewMail_(e, tz));
+      if (after === -1) want('A1', e.leademail, assistAfterMail_(e));
+      if (cfg.calendar && cfg.mode === 'on' && n >= 0 && (e.leademail || e.crewemails)) assistCalendar_(t, e);
+    });
+    var monday = Utilities.formatDate(new Date(), tz, 'u') === '1';
+    var props = PropertiesService.getScriptProperties();
+    var digest = monday && props.getProperty('ASSISTANT_DIGEST_SENT') !== today ? assistDigest_(events, days) : null;
+    if (digest && cfg.mode === 'on') props.setProperty('ASSISTANT_DIGEST_SENT', today);
+    assistSend_(t, outbox, digest, cfg, today);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function assistWhen_(e, tz) {
+  var f = function (d) { return Utilities.formatDate(Utilities.parseDate(d, tz, 'yyyy-MM-dd'), tz, 'EEEE d MMMM'); };
+  return f(e.date) + (e.end && e.end !== e.date ? ' to ' + f(e.end) : '') + (e.time ? ', ' + e.time : '');
+}
+function assistOpen_(e) {
+  var list = EV_CHECKS[e.kind] || [];
+  return list.filter(function (c) { return e.checks.indexOf(c[0]) < 0; }).map(function (c) { return c[1]; });
+}
+function assistLeadMail_(e, n, tz) {
+  var open = assistOpen_(e), when = assistWhen_(e, tz), where = e.where || e.pwhere || 'place still to be set';
+  var name = e.title || e.ptitle, first = String(e.lead || '').split(' ')[0] || 'there';
+  var wa = name + ': ' + when + ' at ' + (e.pwhere || where) + '. ' + (e.blurb || '') + (e.tickets ? ' ' + e.tickets : '');
+  var lines = [
+    'Hi ' + first + ',',
+    name + ' is ' + (n <= 0 ? 'today' : n === 1 ? 'tomorrow' : 'in ' + n + ' days') + ': ' + when + ', ' + where + '.',
+    e.crew ? 'Your crew: ' + e.crew + '.' : 'There is no support crew on it yet. If you would like a hand, say so in the leads group.',
+    open.length ? 'Still open on the checklist:\n' + open.map(function (x) { return '  - ' + x; }).join('\n') : 'Everything on the checklist is done. Beautiful.',
+    'Tick things off or change the details in the events calendar: ' + ASSIST_HOME,
+    'A WhatsApp line you can paste:\n' + wa.trim(),
+    'Thank you for holding this one.\nMahala'
+  ];
+  return { subject: name + ': ' + (n <= 0 ? 'today' : n === 1 ? 'tomorrow' : n + ' days to go'), body: lines.join('\n\n') };
+}
+// The letter reminders: what to do at each stage, what is still open, and where to tick it off
+function assistLetterMail_(e, stage, n, tz) {
+  var open = assistOpen_(e), name = e.title || e.ptitle, first = String(e.lead || '').split(' ')[0] || 'there';
+  var when = Utilities.formatDate(Utilities.parseDate(e.date, tz, 'yyyy-MM-dd'), tz, 'EEEE d MMMM');
+  var todo = {
+    10: 'This week the fortnight pack gets drafted: the letter (about 400 words), four or five posts, the WhatsApp texts and the BackaBuddy update, each with the latest total from the website. Ask Claude in the Mahala project for the pack if it has not arrived.',
+    3: 'Today or tomorrow: read the pack, change any words, approve it, and schedule the letter for ' + when + ' morning.' + (e.crew ? ' ' + e.crew + ' will read it too.' : ''),
+    1: 'Tomorrow it goes out. Check the letter is scheduled, the posts are scheduled for the fortnight, and the WhatsApp text is ready to paste.',
+    0: 'The letter goes out this morning. Once it is out, paste the WhatsApp message in the Mahala community and post the same news as a BackaBuddy update.'
+  }[stage];
+  var lines = [
+    'Hi ' + first + ',',
+    name + (n <= 0 ? ' goes out today.' : ' goes out ' + (n === 1 ? 'tomorrow' : 'on ' + when + ', in ' + n + ' days') + '.'),
+    todo,
+    open.length ? 'Still open:\n' + open.map(function (x) { return '  - ' + x; }).join('\n') : 'Everything on the list is done. Beautiful.',
+    'Tick things off in the events calendar: ' + ASSIST_HOME + '\nThe whole campaign at a glance: ' + CAMPAIGN_HOME,
+    'Mahala'
+  ];
+  return { subject: name + ': ' + (n <= 0 ? 'out today' : n === 1 ? 'out tomorrow' : stage === 10 ? 'time to draft the pack' : 'approve the pack'), body: lines.join('\n\n') };
+}
+function assistLetterCrewMail_(e, n, tz) {
+  var name = e.title || e.ptitle, when = Utilities.formatDate(Utilities.parseDate(e.date, tz, 'yyyy-MM-dd'), tz, 'EEEE d MMMM');
+  return { subject: 'Please read the pack for ' + name, body: ['Hello,',
+    name + ' goes out on ' + when + '. ' + (e.lead ? e.lead + ' has' : 'The core team has') + ' the fortnight pack ready to read: the letter, the posts and the WhatsApp texts.',
+    'A quick read and a yes, or a change, by tomorrow keeps it on time. Reply to ' + (e.leademail || 'love@wearemahala.com') + '.',
+    'Thank you.\nMahala'].join('\n\n') };
+}
+function assistLetterAfterMail_(e) {
+  var name = e.title || e.ptitle, first = String(e.lead || '').split(' ')[0] || 'there';
+  return { subject: name + ': replies and numbers', body: ['Hi ' + first + ',',
+    name + ' went out yesterday. Two small things today: answer any replies in love@, and note how it landed (opens and clicks if the sender shows them, new sign-ups, gifts on BackaBuddy).',
+    'If anything in the letter sparked a conversation, it can seed the next one. The campaign at a glance: ' + CAMPAIGN_HOME,
+    'Mahala'].join('\n\n') };
+}
+function assistCrewMail_(e, tz) {
+  var name = e.title || e.ptitle;
+  return { subject: name + ' is almost here', body: ['Hello crew,',
+    name + ': ' + assistWhen_(e, tz) + ', ' + (e.where || e.pwhere || 'place to be confirmed') + '.',
+    e.lead ? e.lead + ' is leading it' + (e.leademail ? ' (' + e.leademail + ')' : '') + ', so any questions go to them.' : '',
+    e.blurb || '', 'Thank you for showing up for this.\nMahala'].filter(String).join('\n\n') };
+}
+function assistAfterMail_(e) {
+  var name = e.title || e.ptitle, first = String(e.lead || '').split(' ')[0] || 'there';
+  return { subject: 'How did ' + name + ' go?', body: ['Hi ' + first + ',',
+    'Thank you for leading ' + name + '. How did it go? Reply with a few lines: what worked, what to change next time, and roughly how many came.',
+    'If you have photos or clips, reply with them or share a folder. They help the next letter and the socials a lot.',
+    'Mahala'].join('\n\n') };
+}
+function assistDigest_(events, days) {
+  var ahead = events.filter(function (e) { return e.date && e.status !== 'cancelled' && ASSIST_SKIP.indexOf(e.kind) < 0 && days(e.date) >= 0 && days(e.date) <= 28; });
+  if (!ahead.length) return null;
+  var rows = ahead.map(function (e) {
+    var gaps = [];
+    if (!e.lead) gaps.push('no lead'); else if (!e.leademail) gaps.push('no lead email');
+    if (!e.crew) gaps.push('no crew');
+    var open = assistOpen_(e); if (open.length && days(e.date) <= 7) gaps.push(open.length + ' checklist item' + (open.length > 1 ? 's' : '') + ' open');
+    return '- ' + e.date + '  ' + (e.title || e.ptitle) + ' (' + (e.status || 'proposed') + ')' + (e.lead ? ', led by ' + e.lead : '') + (gaps.length ? '  >> ' + gaps.join(', ') : '');
+  });
+  return { subject: 'Mahala events: the next four weeks', body: ['The next four weeks, from the events calendar:', rows.join('\n'),
+    'Fix gaps in the events calendar: ' + ASSIST_HOME, 'Mahala events assistant'].join('\n\n') };
+}
+
+function assistCalendar_(t, e) {
+  var col = t.head.indexOf('Calendar event');
+  if (col < 0) return;
+  var guests = [e.leademail].concat(String(e.crewemails || '').split(', ')).filter(String).join(',');
+  var start = Utilities.parseDate(e.date + ' ' + (/^\d{2}:\d{2}$/.test(e.time) ? e.time : '09:00'), t.tz, 'yyyy-MM-dd HH:mm');
+  var allDay = !/^\d{2}:\d{2}$/.test(e.time), endDay = Utilities.parseDate(e.end || e.date, t.tz, 'yyyy-MM-dd');
+  var cal = CalendarApp.getDefaultCalendar(), id = String(t.sh.getRange(e.row, col + 1).getValue() || ''), ev = id ? cal.getEventById(id) : null;
+  var title = 'Mahala: ' + (e.title || e.ptitle), desc = (e.blurb || '') + '\n\nThe events calendar: ' + ASSIST_HOME;
+  if (!ev) {
+    ev = allDay ? cal.createAllDayEvent(title, Utilities.parseDate(e.date, t.tz, 'yyyy-MM-dd'), new Date(endDay.getTime() + 864e5), { guests: guests, sendInvites: true, description: desc, location: e.where || e.pwhere || '' })
+      : cal.createEvent(title, start, new Date(start.getTime() + 3 * 36e5), { guests: guests, sendInvites: true, description: desc, location: e.where || e.pwhere || '' });
+    t.sh.getRange(e.row, col + 1).setValue(ev.getId());
+  } else {
+    if (allDay) ev.setAllDayDates(Utilities.parseDate(e.date, t.tz, 'yyyy-MM-dd'), new Date(endDay.getTime() + 864e5)); else ev.setTime(start, new Date(start.getTime() + 3 * 36e5));
+    var have = ev.getGuestList().map(function (g) { return g.getEmail().toLowerCase(); });
+    guests.split(',').filter(String).forEach(function (g) { if (have.indexOf(g) < 0) ev.addGuest(g); });
+  }
+}
+
+function assistSend_(t, outbox, digest, cfg, today) {
+  var ss = SpreadsheetApp.openById(EVENTS_SHEET_ID), log = ss.getSheetByName('Assistant log') || ss.insertSheet('Assistant log');
+  if (log.getLastRow() === 0) log.appendRow(['When', 'Mode', 'Event', 'Message', 'To', 'Subject']);
+  var sentCol = t.head.indexOf('Reminders sent'), lines = [];
+  outbox.forEach(function (o) {
+    if (cfg.mode === 'on') {
+      MailApp.sendEmail({ to: o.to, subject: o.mail.subject, body: o.mail.body, name: 'Mahala', replyTo: 'love@wearemahala.com' });
+      o.done.push(o.key);
+      if (sentCol >= 0) t.sh.getRange(o.e.row, sentCol + 1).setValue(o.done.join(','));
+    }
+    log.appendRow([new Date(), cfg.mode, o.e.title || o.e.ptitle, o.key, o.to, o.mail.subject]);
+    lines.push(o.key + '  ' + o.to + '  ' + o.mail.subject + '\n' + o.mail.body.replace(/^/gm, '    '));
+  });
+  if (digest) {
+    if (cfg.mode === 'on') MailApp.sendEmail({ to: cfg.digest, subject: digest.subject, body: digest.body, name: 'Mahala events assistant' });
+    log.appendRow([new Date(), cfg.mode, '(all)', 'digest', cfg.digest, digest.subject]);
+    lines.push('digest  ' + cfg.digest + '  ' + digest.subject + '\n' + digest.body.replace(/^/gm, '    '));
+  }
+  if (cfg.mode === 'dry' && lines.length)
+    MailApp.sendEmail({ to: 'love@wearemahala.com', subject: 'Events assistant (dry run, ' + today + '): ' + lines.length + ' message' + (lines.length > 1 ? 's' : '') + ' would go',
+      body: 'Nothing was sent to anyone else. Here is what would have gone today:\n\n' + lines.join('\n\n') + '\n\nTo send for real, set the script property ASSISTANT_MODE to on.', name: 'Mahala events assistant' });
+  console.log('Events assistant (' + cfg.mode + '): ' + lines.length + ' message(s).');
+}
+
+/** Run once from the editor: the daily run at about 07:00, and Google asks for the permissions it needs. */
+function installEventsAssistant() {
+  ScriptApp.getProjectTriggers().filter(function (tr) { return tr.getHandlerFunction() === 'eventsAssistantDaily'; }).forEach(function (tr) { ScriptApp.deleteTrigger(tr); });
+  ScriptApp.newTrigger('eventsAssistantDaily').timeBased().everyDays(1).atHour(7).create();
+  if (assistProps_().calendar) CalendarApp.getDefaultCalendar();
+  console.log('Events assistant installed: daily at about 07:00. Mode: ' + assistProps_().mode + '.');
+}
+
+/** A preview from the editor that sends nothing at all: what today's run would send, in the log. */
+function previewEventsAssistant() {
+  var p = PropertiesService.getScriptProperties(), was = p.getProperty('ASSISTANT_MODE');
+  var t = evTable_(), events = evRows_(t), tz = t.tz, today = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
+  var days = function (d) { return Math.round((Utilities.parseDate(d, tz, 'yyyy-MM-dd') - Utilities.parseDate(today, tz, 'yyyy-MM-dd')) / 864e5); };
+  var withLead = events.filter(function (e) { return e.leademail; }).length;
+  console.log(events.length + ' events, ' + withLead + ' with a lead email. Mode now: ' + (was || 'off') + '.');
+  var d = assistDigest_(events, days); console.log(d ? d.body : 'No events in the next four weeks.');
 }

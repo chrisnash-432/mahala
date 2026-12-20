@@ -4375,13 +4375,15 @@ function openIntro() {
 }
 INTRO.addEventListener('click', e => { if (!e.target.closest('[data-intro="go"]')) return; ME.agreed = Date.now(); saveMe(); INTRO.hidden = true; chime('soft'); });
 { const _ew = enterWorld; enterWorld = function (arrival) { const was = WORLD.entered; _ew(arrival); if (!was && !ME.agreed) setTimeout(openIntro, 350); }; }
-/* Stage 2: with accounts on, the Mahalaverse asks for an account before anyone steps onto the playa (making one is
-   the way in). Without accounts (site.js members empty), or if the member database cannot be reached, the walk
+/* Stage 2 (until 19 Dec 2026): with accounts on, the Mahalaverse asked for an account before anyone stepped onto the playa.
+   Now it waits only for the account to answer, so a member arrives as a member. Without accounts (site.js members empty), or if the member database cannot be reached, the walk
    opens as before. */
 { const _ewGate = enterWorld; enterWorld = function (arrival) {
   const M = window.MahalaMembers;
   if (!M || WORLD.entered) { _ewGate(arrival); return; }
-  M.info().then(i => { if (i && i.signedIn) _ewGate(arrival); else tribeDoor(); }, () => _ewGate(arrival));   // F-050: the Mahalaverse is for the tribe
+  // Visitors may step in and look around; the tribe profile is asked for only where someone wants to take part
+  // (Chris, 19 Dec 2026, after the front end audit: the story says the Mahalaverse is open). tribeDoor() stays for those moments.
+  M.info().then(() => _ewGate(arrival), () => _ewGate(arrival));
 }; }
 
 /* Your Mahala and Basecamp, at the theme camp (4 Nov 2026). With accounts on, every member finds a door to their own
