@@ -50,7 +50,9 @@
     '.msh-app p{margin:0 0 10px}.msh-app ol{margin:0 0 10px;padding-left:1.2em}.msh-app li{margin:0 0 6px}.msh-app b{font-weight:500}' +
     '.msh-app button{margin-top:10px;width:100%;min-height:48px;border:1px solid #2A221C;border-radius:999px;background:#2A221C;color:#FDFBF6;' +
       'font:500 12px/1 Jost,system-ui,sans-serif;letter-spacing:.2em;text-transform:uppercase;cursor:pointer}' +
-    '.msh-app button:focus-visible{outline:2px solid #2A221C;outline-offset:3px}';
+    '.msh-app button:focus-visible{outline:2px solid #2A221C;outline-offset:3px}' +
+    '.msh-app button.msh-2{background:none;color:#2A221C}.msh-app button[disabled]{opacity:.5;cursor:default}' +
+    '.msh-app [role=status]{min-height:1.4em;margin:12px 0 0;font-size:15px;color:#6B5F54}.msh-app [role=status]:empty{display:none}';
   function css() { if (document.getElementById('msh-css')) return; var s = document.createElement('style'); s.id = 'msh-css'; s.textContent = CSS; document.head.appendChild(s); }
 
   // ------------------------------------------------------------------ who may go where
@@ -77,7 +79,8 @@
       canInstall() ? { h: '', items: [{ t: 'Install Mahala', s: 'On your home screen', act: 'app' }] } : null,
       { h: 'Yours', items: yours },
       work.length ? { h: 'The camp\u2019s work', items: work } : null,
-      { h: '', items: [{ t: 'Your choices', s: 'Your account', act: 'choices' }, { t: 'Sign out', act: 'out' }] },
+      { h: '', items: [{ t: 'Your choices', s: 'Your account', act: 'choices' }]
+        .concat(f.basecamp && !EMBED ? [{ t: 'Phone notifications', s: pushOn === true ? 'On' : pushOn === false ? 'Off' : '', act: 'push' }] : [], [{ t: 'Sign out', act: 'out' }]) },
       { h: '', items: [{ t: 'wearemahala.com', s: 'The front page', href: './', page: 'index.html' }] }
     ].filter(Boolean);
   }
@@ -132,6 +135,7 @@
     if (!b) { if (e.target.closest && e.target.closest('a.msh-i')) close(false); return; }
     var act = b.getAttribute('data-msh'), btn = opener; close(false);
     if (act === 'app') { install(btn); return; }
+    if (act === 'push') { notifications(btn); return; }
     if (act === 'out') { var done = function () { location.reload(); }; Promise.resolve(M().signOut()).then(done, done); return; }
     // Your Mahala has its own choices sheet behind its chip; every other page opens the account box
     if (act === 'choices') { if (btn && btn.id === 'chip') { pass = true; try { btn.click(); } finally { pass = false; } } else M().account(); }
@@ -225,6 +229,7 @@
     offer = null; var b = document.querySelector('[data-msh-app]'); if (b) b.remove(); closeApp();
   });
   var sheet = null, sheetFrom = null;
+  window.addEventListener('keydown', function (e) { if (sheet && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeApp(); } }, true);
   function closeApp() { if (!sheet) return; sheet.remove(); sheet = null; if (sheetFrom && sheetFrom.focus) sheetFrom.focus({ preventScroll: true }); }
   function install(from) {
     if (offer) { var o = offer; offer = null; try { o.prompt(); } catch (e) { how(from); } return; }
@@ -240,14 +245,116 @@
       : android
         ? '<ol><li>Open your browser\u2019s menu, the three dots at the top.</li><li>Tap <b>Add to Home screen</b>, then <b>Install</b>.</li></ol>'
         : '<p>In Chrome or Edge, look for the install button at the end of the address bar, or open the browser\u2019s menu and choose <b>Install Mahala</b>. On a phone it is in the browser\u2019s menu as <b>Add to Home screen</b>.</p>';
+    openSheet('Mahala on your home screen', '<p>One tap to open, full screen, and the pages you have opened still open when the signal drops.</p>' + steps +
+      '<button type="button" data-close>Got it</button>');
+  }
+  function openSheet(title, inner) {
     sheet = document.createElement('div'); sheet.className = 'msh-app'; sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true'); sheet.setAttribute('aria-labelledby', 'msh-app-h');
-    sheet.innerHTML = '<div><img src="' + APP + 'icon-192.png" alt=""><h2 id="msh-app-h">Mahala on your home screen</h2>' +
-      '<p>One tap to open, full screen, and the pages you have opened still open when the signal drops.</p>' + steps +
-      '<button type="button">Got it</button></div>';
+    sheet.innerHTML = '<div><img src="' + APP + 'icon-192.png" alt=""><h2 id="msh-app-h">' + esc(title) + '</h2>' + inner + '</div>';
     document.body.appendChild(sheet);
-    sheet.addEventListener('click', function (e) { if (e.target === sheet || (e.target.closest && e.target.closest('button'))) closeApp(); });
-    sheet.addEventListener('keydown', function (e) { if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); if (e.key === 'Escape') closeApp(); } });
-    sheet.querySelector('button').focus({ preventScroll: true });
+    sheet.addEventListener('click', function (e) { if (e.target === sheet || (e.target.closest && e.target.closest('[data-close]'))) closeApp(); });
+    sheet.addEventListener('keydown', function (e) {
+      if (e.key !== 'Tab') return;
+      var b = Array.prototype.filter.call(sheet.querySelectorAll('button'), function (x) { return !x.disabled; }), i = b.indexOf(document.activeElement);
+      e.preventDefault(); if (b.length) b[(i + (e.shiftKey ? -1 : 1) + b.length) % b.length].focus();
+    });
+    var f = sheet.querySelector('button'); if (f) f.focus({ preventScroll: true });
+    return sheet;
+  }
+
+  // ------------------------------------------------------------------ phone notifications
+  // Basecamp's reminders (the same ones love@ emails, at most one a day) on this phone or computer too. The browser keeps
+  // a push address; the member database keeps it for this person (Mahala OS migration 20261220000200_push.sql), and
+  // the push function sends (platform/supabase/functions/push). Off in a frame, and until the function is set up.
+  var pushOn = null;
+  function pushable() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && window.isSecureContext; }
+  function iosTab() { var ua = navigator.userAgent || ''; return (/iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) && !standalone(); }
+  function pushReg() { return navigator.serviceWorker.register('sw.js').then(function () { return navigator.serviceWorker.ready; }); }
+  function pushState() {
+    if (EMBED || !pushable()) return Promise.resolve(null);
+    return navigator.serviceWorker.getRegistration().then(function (r) { return r ? r.pushManager.getSubscription() : null; })
+      .then(function (s) { pushOn = !!s && Notification.permission === 'granted'; return pushOn; }, function () { return null; });
+  }
+  function pushFn(method, body) {
+    var mem = (window.MAHALA_SITE || {}).members || {};
+    if (!mem.url || !mem.anonKey) return Promise.reject(new Error('setup'));
+    return Promise.resolve(M() && M().token ? M().token() : null).then(function (tok) {
+      return fetch(mem.url.replace(/\/$/, '') + '/functions/v1/push', { method: method, headers: { apikey: mem.anonKey, Authorization: 'Bearer ' + (tok || mem.anonKey),
+        'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+    }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || !j.ok) { var e = new Error(j.error || 'http ' + r.status); e.status = r.status; throw e; } return j; }); });
+  }
+  function keyBytes(k) { var s = atob(k.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((k.length + 3) % 4)); return Uint8Array.from(s, function (c) { return c.charCodeAt(0); }); }
+  function deviceLabel() {
+    var ua = navigator.userAgent || '';
+    return (/iPhone|iPad/.test(ua) ? 'iPhone' : /Android/.test(ua) ? 'Android' : /Mac/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : 'Browser') +
+      (/Edg\//.test(ua) ? ', Edge' : /Firefox\//.test(ua) ? ', Firefox' : /Chrome\//.test(ua) ? ', Chrome' : /Safari\//.test(ua) ? ', Safari' : '');
+  }
+  function say(t) { var s = sheet && sheet.querySelector('[role=status]'); if (s) s.textContent = t; }
+  function busy(on) { if (sheet) Array.prototype.forEach.call(sheet.querySelectorAll('[data-push]'), function (b) { b.disabled = on; }); }
+  function pushWhy(err) {
+    if (err && (err.message === 'setup' || err.status === 503)) return 'Phone notifications are not switched on for Mahala yet. They will be soon.';
+    if (err && err.status === 401) return 'Sign in again, then try once more.';
+    return 'That did not go through. Check your connection and try again.';
+  }
+  function pushTest() {
+    say('Sending\u2026'); busy(true);
+    return pushFn('POST', { action: 'test' }).then(function (j) {
+      say(j.sent ? 'Sent. It should arrive in a moment.' : 'Nothing was sent: turn notifications off and on again here.');
+    }, function (e) { say(pushWhy(e)); }).then(function () { busy(false); });
+  }
+  function pushOnNow() {
+    say('A moment\u2026'); busy(true);
+    Promise.resolve(Notification.requestPermission()).then(function (p) {
+      if (p !== 'granted') throw Object.assign(new Error('denied'), { denied: true });
+      return Promise.all([pushReg(), pushFn('GET')]);
+    }).then(function (x) {
+      var reg = x[0], key = x[1].publicKey;
+      return reg.pushManager.getSubscription().then(function (old) {
+        return old || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) });
+      });
+    }).then(function (sub) {
+      var j = sub.toJSON();
+      return M().rpc('push_subscribe', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_label: deviceLabel() });
+    }).then(function () {
+      pushOn = true; notifications(sheetFrom, 'Notifications are on. A test is on its way.');
+      return pushTest();
+    }, function (e) {
+      busy(false);
+      say(e && e.denied ? 'Your browser said no. To change that, allow notifications for wearemahala.com in its settings.' : pushWhy(e));
+    });
+  }
+  function pushOffNow() {
+    say('A moment\u2026'); busy(true);
+    navigator.serviceWorker.getRegistration().then(function (r) { return r && r.pushManager.getSubscription(); }).then(function (sub) {
+      if (!sub) return;
+      return Promise.resolve(M().rpc('push_unsubscribe', { p_endpoint: sub.endpoint })).catch(function () { }).then(function () { return sub.unsubscribe(); });
+    }).then(function () { pushOn = false; notifications(sheetFrom, 'Off on this device.'); }, function (e) { busy(false); say(pushWhy(e)); });
+  }
+  function notifications(from, msg) {
+    css(); closeApp(); sheetFrom = from || null;
+    var T = 'Phone notifications', status = '<p role="status" aria-live="polite">' + esc(msg || '') + '</p>';
+    if (!pushable()) {
+      if (iosTab()) openSheet(T, '<p>On iPhone, notifications come once Mahala is on your home screen. Add it there, open Mahala from the home screen, then turn them on.</p>' +
+        '<button type="button" data-ios>How to add it</button><button type="button" class="msh-2" data-close>Not now</button>');
+      else openSheet(T, '<p>This browser cannot show notifications from Mahala. Chrome, Edge, Firefox or Samsung Internet can.</p><button type="button" data-close>Got it</button>');
+      var b = sheet.querySelector('[data-ios]'); if (b) b.addEventListener('click', function () { how(from); });
+      return;
+    }
+    if (Notification.permission === 'denied') {
+      openSheet(T, '<p>Notifications are blocked for wearemahala.com in this browser. Allow them in the browser\u2019s site settings, then come back here.</p><button type="button" data-close>Got it</button>');
+      return;
+    }
+    var on = pushOn === true;
+    openSheet(T, '<p>Your Basecamp reminders on this ' + (/Android|iPhone|iPad/.test(navigator.userAgent || '') ? 'phone' : 'device') +
+      ', the same ones as the emails: Mondays, two days before an essential date, and the day after a date. At most one a day.</p>' +
+      '<p><b>' + (on ? 'On for this device.' : 'Off for this device.') + '</b></p>' +
+      (on ? '<button type="button" data-push="test">Send a test</button><button type="button" class="msh-2" data-push="off">Turn off</button>'
+          : '<button type="button" data-push="on">Turn on</button><button type="button" class="msh-2" data-close>Not now</button>') + status);
+    sheet.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('[data-push]'); if (!b || b.disabled) return;
+      var k = b.getAttribute('data-push');
+      if (k === 'on') pushOnNow(); else if (k === 'off') pushOffNow(); else pushTest();
+    });
   }
 
   // ------------------------------------------------------------------ the foot of the public pages
@@ -265,7 +372,7 @@
   }
 
   function start() {
-    head(); foot();
+    head(); foot(); pushState();
     var m = M(); if (!m) return;
     refresh();
     if (m.onChange) m.onChange(refresh);

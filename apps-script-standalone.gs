@@ -1321,7 +1321,31 @@ function taskPlan_(p, today, monday, sent) {
     if (soon.length || late.length || asks.length) { keys.push(k); week = { soon: soon, late: late, asks: asks }; }
   }
   if (!parts.length && !week) return null;
-  return { keys: keys, mail: taskMail_(p, parts, week) };
+  return { keys: keys, mail: taskMail_(p, parts, week), push: taskPush_(parts, week) };
+}
+/** The same reminder, short, for a phone notification (the push function, Mahala OS platform/supabase/functions/push). */
+function taskPush_(parts, week) {
+  if (parts.length === 1 && !week) {
+    var x = parts[0];
+    return { title: x.t.title, body: x.say.indexOf('was due') === 0 ? 'Was due ' + taskWhen_(x.t.due) + '. Done, still going, or a new date?' : 'Due ' + (x.say.indexOf('tomorrow') > 0 ? 'tomorrow' : 'in two days') + ', ' + taskWhen_(x.t.due) + '.',
+      url: TASKS_HOME + '#do=' + x.t.id + ':going', tag: 'mahala-tasks' };
+  }
+  var bits = [];
+  if (parts.length) bits.push(parts.length + (parts.length === 1 ? ' step needs' : ' steps need') + ' a word today');
+  if (week && week.soon.length) bits.push(week.soon.length + ' due this week');
+  if (week && week.late.length) bits.push(week.late.length + ' past their date');
+  if (week && week.asks.length) bits.push(week.asks.length + ' the steward thinks may be done');
+  return { title: parts.length ? 'Basecamp today' : 'Your week in Basecamp', body: bits.join(', ') + '.', url: TASKS_HOME + '#mine', tag: 'mahala-tasks' };
+}
+/** Phone notifications through the push function, with the reminders key. dry: count the phones, send nothing. */
+function taskPushSend_(key, items, dry) {
+  if (!items.length) return { sent: 0, browsers: 0 };
+  var r = UrlFetchApp.fetch(MAHALA_URL_DEFAULT + '/functions/v1/push', { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    payload: JSON.stringify({ items: items, dryRun: !!dry }), headers: { apikey: MAHALA_ANON_DEFAULT, Authorization: 'Bearer ' + MAHALA_ANON_DEFAULT, 'x-nudge-key': key } });
+  var code = r.getResponseCode(), j = {};
+  try { j = JSON.parse(r.getContentText()); } catch (e) { }
+  if (code !== 200) { console.log('Phone notifications: the push function answered ' + code + ' ' + (j.error || '')); return { sent: 0, browsers: 0, error: j.error || String(code) }; }
+  return j;
 }
 function taskMail_(p, parts, week) {
   var first = String(p.name || '').split(' ')[0] || 'there', title = function (t) { return t.title + (t.priority === 'essential' ? ' (essential)' : ''); };
@@ -1356,21 +1380,30 @@ function taskRemindersDaily() {
     if (log.getLastRow() === 0) log.appendRow(['When', 'Mode', 'Person', 'Keys', 'Subject']);
     var sent = {};
     if (log.getLastRow() > 1) log.getRange(2, 1, log.getLastRow() - 1, 4).getValues().forEach(function (r) { if (r[1] === 'on') String(r[3]).split(' ').forEach(function (k) { if (k) sent[k] = true; }); });
-    var lines = [], noAddress = [];
+    var lines = [], noAddress = [], pushes = [];
     (list.people || []).forEach(function (p) {
       var plan = taskPlan_(p, today, monday, sent);
       if (!plan) return;
-      if (!p.email) { noAddress.push(p.name || p.person); return; }
+      pushes.push({ person: p.person, title: plan.push.title, body: plan.push.body, url: plan.push.url, tag: plan.push.tag });
+      if (!p.email) {
+        noAddress.push(p.name || p.person);
+        // a phone may still reach them: mark the reminder as gone so it is not sent again tomorrow
+        if (cfg.mode === 'on') log.appendRow([new Date(), cfg.mode, p.name || p.person, plan.keys.join(' '), '(phone only) ' + plan.push.title]);
+        return;
+      }
       if (cfg.mode === 'on') MailApp.sendEmail({ to: p.email, subject: plan.mail.subject, body: plan.mail.body, name: 'Mahala', replyTo: 'love@wearemahala.com' });
       log.appendRow([new Date(), cfg.mode, p.name || p.person, plan.keys.join(' '), plan.mail.subject]);
       lines.push(p.email + '  ' + plan.mail.subject + '\n' + plan.mail.body.replace(/^/gm, '    '));
     });
+    var phones = taskPushSend_(cfg.key, pushes, cfg.mode !== 'on');
+    if (cfg.mode === 'on' && phones.sent) log.appendRow([new Date(), 'on', 'Phones', '', phones.sent + ' phone notification' + (phones.sent === 1 ? '' : 's')]);
     if (cfg.mode === 'dry' && (lines.length || noAddress.length))
       MailApp.sendEmail({ to: 'love@wearemahala.com', subject: 'Task reminders (dry run, ' + today + '): ' + lines.length + ' email' + (lines.length === 1 ? '' : 's') + ' would go',
         body: 'Nothing was sent to anyone else. Here is what would have gone today:\n\n' + lines.join('\n\n') +
-          (noAddress.length ? '\n\nNo sign-in address yet, so nothing can reach: ' + noAddress.join(', ') + '. They need to sign in to wearemahala.com once.' : '') +
+          (noAddress.length ? '\n\nNo sign-in address yet, so no email can reach: ' + noAddress.join(', ') + '. They need to sign in to wearemahala.com once.' : '') +
+          '\n\nPhone notifications: ' + (phones.error ? 'not set up yet (' + phones.error + ').' : (phones.browsers || 0) + ' phone or browser' + ((phones.browsers || 0) === 1 ? '' : 's') + ' would get one.') +
           '\n\nTo send for real, set the script property TASKS_MODE to on.', name: 'Mahala task reminders' });
-    console.log('Task reminders (' + cfg.mode + '): ' + lines.length + ' email(s); ' + noAddress.length + ' without an address.');
+    console.log('Task reminders (' + cfg.mode + '): ' + lines.length + ' email(s); ' + noAddress.length + ' without an address; phones: ' + JSON.stringify(phones));
   } finally {
     lock.releaseLock();
   }
