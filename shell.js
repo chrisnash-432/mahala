@@ -23,7 +23,8 @@
   var CSS =
     '.msh-menu{position:fixed;z-index:2147483000;width:min(320px,calc(100vw - 24px));max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow:auto;' +
       'background:#FDFBF6;color:#2A221C;border:1px solid #E2D9CB;border-radius:22px;box-shadow:0 18px 50px rgba(42,34,28,.18);padding:8px 0;' +
-      'font:400 16px/1.3 Jost,system-ui,sans-serif;text-align:left;-webkit-text-size-adjust:100%}' +
+      'font:400 16px/1.3 Jost,system-ui,sans-serif;text-align:left;-webkit-text-size-adjust:100%;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}' +
+    'html.msh-lock,html.msh-lock body{overflow:hidden!important}' +
     '.msh-menu[hidden]{display:none}' +
     '.msh-sec{padding:6px 0}.msh-sec+.msh-sec{border-top:1px solid #E2D9CB}' +
     '.msh-h{margin:0;padding:10px 22px 4px;font:500 10.5px/1.2 Jost,system-ui,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:#6B5F54}' +
@@ -73,9 +74,10 @@
       .forEach(function (x) { work.push({ t: x[1], s: x[2], href: 'basecamp.html#' + x[0], page: 'basecamp.html#' + x[0] }); });
     if (f.people) work.push({ t: 'People', s: 'Community map', href: 'community.html', page: 'community.html' });
     return [
+      canInstall() ? { h: '', items: [{ t: 'Install Mahala', s: 'On your home screen', act: 'app' }] } : null,
       { h: 'Yours', items: yours },
       work.length ? { h: 'The camp\u2019s work', items: work } : null,
-      { h: '', items: [{ t: 'Your choices', s: 'Your account', act: 'choices' }].concat(canInstall() ? [{ t: 'Install Mahala', s: 'On your home screen', act: 'app' }] : [], [{ t: 'Sign out', act: 'out' }]) },
+      { h: '', items: [{ t: 'Your choices', s: 'Your account', act: 'choices' }, { t: 'Sign out', act: 'out' }] },
       { h: '', items: [{ t: 'wearemahala.com', s: 'The front page', href: './', page: 'index.html' }] }
     ].filter(Boolean);
   }
@@ -96,6 +98,8 @@
       menu.setAttribute('role', 'dialog'); menu.setAttribute('aria-label', 'Your places on Mahala');
       document.body.appendChild(menu);
       menu.addEventListener('click', onPick);
+      // The front page drives its own scroll from window listeners: a swipe in the menu stays in the menu
+      ['touchstart', 'touchmove', 'touchend', 'wheel'].forEach(function (t) { menu.addEventListener(t, function (e) { e.stopPropagation(); }, { passive: true }); });
     }
     menu.innerHTML = sections(info).map(function (sec) {
       return '<div class="msh-sec">' + (sec.h ? '<p class="msh-h">' + esc(sec.h) + '</p>' : '') + sec.items.map(function (it) {
@@ -114,13 +118,13 @@
     menu.style.maxHeight = 'calc(' + (window.innerHeight - Math.max(12, r.bottom + 8) - 12) + 'px)';
   }
   function open(btn) {
-    opener = btn; build(); menu.hidden = false; place();
+    opener = btn; build(); menu.hidden = false; document.documentElement.classList.add('msh-lock'); place();
     btn.setAttribute('aria-expanded', 'true');
     var f = menu.querySelector('.msh-i'); if (f) f.focus({ preventScroll: true });
   }
   function close(back) {
     if (!menu || menu.hidden) return;
-    menu.hidden = true;
+    menu.hidden = true; document.documentElement.classList.remove('msh-lock');
     if (opener) { opener.setAttribute('aria-expanded', 'false'); if (back) opener.focus({ preventScroll: true }); }
   }
   function onPick(e) {
