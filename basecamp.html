@@ -102,7 +102,7 @@ nav.tabs a .n { display: inline-block; min-width: 18px; padding: 0 5px; margin-l
 .brief-open { margin-top: 8px; display: grid; gap: 10px; padding-top: 14px; border-top: 1px solid var(--line); }
 .brief-open .head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .brief-open h2 { font-size: 1.15rem; }
-#yesq, #brief-open, .fold { scroll-margin-top: 130px; }
+#yesq, #brief-open, #content, .fold { scroll-margin-top: 130px; }
 .today .days::before { content: ""; display: inline-block; width: 44px; height: 2px; border-radius: 2px; background: var(--prism); vertical-align: 0.3em; margin-right: 10px; }
 /* the one-tap tick: an empty circle to finish a step */
 .item.has-tick { grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; }
@@ -683,7 +683,7 @@ footer:empty { display: none; }
 <script>window.BASECAMP_SITE = true;</script>
 <script src="site.js?v=14"></script>
 <script src="assets/shim/claude-shim.js?v=23"></script>
-<script src="shell.js?v=1" defer></script>
+<script src="shell.js?v=2" defer></script>
 <script>
 const ROLES = {
   core:      { label: 'Core team', me: '', who: 'the core team', sees: 'everything: every hub, node, task, budget line and partner, and anyone’s list. Can update any task.', projects: 'all', tasks: 'all', edit: 'all', budget: 'lines', partners: 'full', team: true, pick: true, audiences: ['core', 'leads', 'members'] },
@@ -798,7 +798,7 @@ function scopedTasks() { return DATA.tasks.filter(t => t.project && canSeeTasksO
 const PUBLIC_PROJECTS = ['seed', 'fund', 'events', 'invites', 'web', 'verse'];
 function scopedPhases() { return DATA.phases.filter(ph => isPublic() ? PUBLIC_PROJECTS.includes(ph.project) && ph.id !== 'seed-recon' : (cfg().projects !== 'summary' || canSeeTasksOf(ph.project) || ph.milestone)); }
 function scopedDecisions() { return DATA.decisions.filter(d => !isPublic() && (cfg().projects !== 'summary' || canSeeTasksOf(d.project))); }
-function tabsFor() { return TABS.filter(([k]) => (!isPublic() || PUBLIC_TABS.includes(k)) && (k !== 'campaign' || campaignable() || moneyable())); }
+function tabsFor() { return TABS.filter(([k]) => (!isPublic() || PUBLIC_TABS.includes(k)) && (k !== 'campaign' || campaignable() || moneyable() || contentRole())); }
 // The Campaign place (18 Dec 2026, T-364): the core team, camp leads and the treasurer, when the data carries campaign.yaml
 // Money and Partners live under Campaign (Chris, 19 Dec 2026). Everyone who saw the old Money tab sees this part of the
 // place, each at their own depth (cfg().budget and cfg().partners); the letters and channels stay with campaignable().
@@ -1037,7 +1037,8 @@ function briefData() {
     const open = ts.filter(t => !effDone(t)).sort((a, b) => (a.due || '9').localeCompare(b.due || '9'));
     const over = open.filter(t => bucketOf(t) === 'over'), week = open.filter(t => bucketOf(t) === 'week');
     const vs = store.voices;
-    const voice = scopedDecisions().filter(d => !d.done && (SITE ? vs && vs[d.task] && !vs[d.task].mine : true)).sort((a, b) => (a.by || '9').localeCompare(b.by || '9'));
+    const settled = d => { const t = DATA.tasks.find(x => x.id === d.task); return !!(t && effDone(t)); };
+    const voice = scopedDecisions().filter(d => !d.done && !settled(d) && (SITE ? vs && vs[d.task] && !vs[d.task].mine : true)).sort((a, b) => (a.by || '9').localeCompare(b.by || '9'));
     const mine = new Set(over.map(t => t.id));
     const slip = isCore() || ['camplead', 'crewlead'].includes(role) ? attentionRows().filter(r => !r.tid || !mine.has(r.tid)) : [];
     const posts = isCore() && store.posts > 0 ? store.posts : 0;
@@ -1082,7 +1083,7 @@ function briefBlock() {
       <h3>${esc(e.title)}: ${r.waiting} to tick</h3><p class="small">${(r.people || []).map(esc).join(', ')}${(r.people || []).length ? '. ' : ''}They said yes and nobody has ticked whether they came. One tap each, and their badge finds them.</p>
       <div><a class="btn" href="me.html#space">Open the roll call</a></div></article>` }));
     if (b.posts) cards.push({ at: '9', h: `<article class="dec"><div class="by"><span class="tag">Content desk</span></div><h3>${plural(b.posts, 'post')} ${b.posts === 1 ? 'waits' : 'wait'} for a yes</h3>
-      <p class="small">Approve, hold or send back, one card at a time.</p><div><a class="btn" href="content.html">Open the content desk</a></div></article>` });
+      <p class="small">Approve, hold or send back, one card at a time.</p><div><a class="btn" href="#content">Open the content engine</a></div></article>` });
     cards.sort((x, y) => x.at.localeCompare(y.at));
     const all = store.allYes, shown = all ? cards : cards.slice(0, 2);
     h += `<section class="block yesq" id="yesq"><div class="head"><h2>Waiting for your yes</h2>${cards.length > 2 ? `<button class="btn link" type="button" data-allyes>${all ? 'The first two' : `All ${cards.length}`}</button>` : '<span class="muted small">soonest first</span>'}</div>
@@ -1708,12 +1709,14 @@ const MCOLS = [['visitor', 'Visitor'], ['tribe', 'Tribe'], ['member', 'Camp memb
 // The content engine (leads call 16 Nov, F-076): the footage for the core team and the camp and crew leads, who star the
 // moments worth posting; the content desk, where starred clips become posts, for the core team.
 function contentDoor() {
-  const r = SITE && WHO ? (WHO.view === 'core' ? 'core' : WHO.role) : role;
-  if (!['core', 'camplead', 'crewlead'].includes(r)) return '';
-  return `<section class="block"><div class="head"><h2>The content engine</h2><span class="muted small">For the campaign</span></div>
+  const r = contentRole();
+  if (!r) return '';
+  const n = r === 'core' && store.posts > 0 ? store.posts : 0;
+  return `<section class="block" id="content"><div class="head"><h2>The content engine</h2><span class="muted small">${n ? `${plural(n, 'post')} ${n === 1 ? 'waits' : 'wait'} for a yes` : 'Footage and posts for the campaign'}</span></div>
     <p class="small" style="max-width:68ch">Clips from past camps, cut short and ready, beside the renders of The Seed. Star the moments worth posting, and the core team turns them into posts on the content desk. Anything with faces needs the person’s yes before it is shared, so start with the no faces filter.</p>
-    <p style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 0"><a class="btn primary" href="footage.html">Footage</a>${r === 'core' ? '<a class="btn" href="content.html">Content desk</a>' : ''}</p></section>`;
+    <p style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 0"><a class="btn primary" href="footage.html">Footage</a>${r === 'core' ? `<a class="btn" href="content.html">Content desk${n ? ` · ${n}` : ''}</a>` : ''}</p></section>`;
 }
+function contentRole() { const r = SITE && WHO ? (WHO.view === 'core' ? 'core' : WHO.role) : role; return ['core', 'camplead', 'crewlead'].includes(r) ? r : ''; }
 function viewLibrary() {
   const ls = DATA.library.filter(linkVisible);
   const groups = [...new Set(ls.map(l => l.group))];
@@ -1884,7 +1887,8 @@ function campaignTribe() {
     <p class="src">The tribe and applications from the member database and the sheet. Email subscribers, opens and clicks join here once the letters have a sender (T-361).</p></section>`;
 }
 // The Campaign place: the letters and channels for the people who run it, then Money and Partners for everyone.
-function viewCampaign() { return (campaignable() ? viewLetters() : '') + (moneyable() ? viewMoney() : ''); }
+// The content engine lives here too (Chris, 20 Dec 2026): the campaign's letters, then its footage and posts, then the money.
+function viewCampaign() { return (campaignable() ? viewLetters() : '') + contentDoor() + (moneyable() ? viewMoney() : ''); }
 function viewLetters() {
   const C = DATA.campaign;
   if (!C) return `<section class="block"><div class="empty">No campaign data yet.</div></section>`;
@@ -1913,10 +1917,11 @@ function viewLetters() {
     <p class="src">Letters and channels from Mahala OS, as of ${day(C.as_of)}. Posts for each fortnight show here once the content engine is on.</p></section>`;
   return h;
 }
-const VIEWS = { mine: () => isPublic() ? viewToday() : briefBlock() + viewList() + (isCore() ? (SITE ? questBlock() : '') + (store.updates.length ? feedBlock() : '') : ''), list: viewList, camp: viewPlan, gather: viewEvents, campaign: viewCampaign, library: () => viewLibrary() + contentDoor() };
+const VIEWS = { mine: () => isPublic() ? viewToday() : briefBlock() + viewList() + (isCore() ? (SITE ? questBlock() : '') + (store.updates.length ? feedBlock() : '') : ''), list: viewList, camp: viewPlan, gather: viewEvents, campaign: viewCampaign, library: viewLibrary };
 function current() {
   let h = location.hash.slice(1);
   if (h.startsWith('as-') && ROLES[h.slice(3)]) { role = h.slice(3); try { localStorage.setItem('basecamp.role', role); } catch (e) {} history.replaceState(null, '', '#mine'); h = 'mine'; }
+  if (h === 'content' || h === 'footage' || h === 'media') { store.jump = store.jump || 'content'; history.replaceState(null, '', '#campaign'); h = 'campaign'; }
   if (h === 'money' || h === 'budget' || h === 'partners') { store.jump = store.jump || (h === 'partners' ? 'partners' : 'money'); history.replaceState(null, '', '#campaign'); }
   h = ALIAS[h] || h;
   if (h.startsWith('people-')) h = 'list-' + h.slice(7);
