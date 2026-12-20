@@ -251,6 +251,9 @@ h3 { font: 400 19px/1.2 var(--name); letter-spacing: .05em; margin: 0 0 4px; }
 .evactions { align-items: center; gap: 10px; flex-wrap: wrap; }
 .evcancel { color: var(--ink-3); margin-left: auto; }
 .evsaid:empty { display: none; }
+.evtag.warn { border-color: var(--yellow); background: color-mix(in srgb, var(--yellow) 25%, var(--sheet)); }
+.evchecks { display: grid; gap: 6px; margin-top: 10px; font-size: 15px; }
+.evchecks label { display: flex; gap: 8px; align-items: center; }
 /* gatherings as tickets */
 .tickets { display: grid; gap: 12px; }
 .ticket { --notch: radial-gradient(circle at 0 50%, transparent 9px, #000 9.5px) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, transparent 9px, #000 9.5px) right / 51% 100% no-repeat;
@@ -2073,7 +2076,7 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
 })();
 </script>
 <script src="letters.js?v=1" defer></script>
-<script src="eventsdesk.js?v=1" defer></script>
+<script src="eventsdesk.js?v=2" defer></script>
 <script src="yourevents.js?v=2" defer></script>
 <script src="analytics.js?v=3" defer></script>
 </body>
