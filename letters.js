@@ -127,8 +127,13 @@
 
   // ---------------------------------------------------------------- the writer
   var D = null, L = null, step = 1, sealed = null, busy = false;
+  var pending = null;   // the sealed letter of an attempt whose answer never came back: a retry sends the very same one
+  // The letter changed after it was sealed or tried: it is a new letter, with a new reference and a new link. The
+  // earlier link, if it was shared, still opens the earlier words (front end audit, 18 Dec 2026).
+  function unseal() { if (sealed || pending) L.ref = ''; sealed = null; pending = null; }
   var WHY = { signin: 'Your sign-in could not be checked. Sign in again, then try once more.', email: 'That email address does not look right.',
-    quota: 'That is a lot of letters for one day. The rest can go tomorrow.', again: 'This letter has already gone out.', incomplete: 'Something is missing: their name and your words.' };
+    quota: 'That is a lot of letters for one day. The rest can go tomorrow.', again: 'This letter has already gone out. You will find it under The people you nominated.',
+    mail: 'The camp inbox could not send to that address just now. Check the address and try again, or share the letter yourself with the buttons below.', incomplete: 'Something is missing: their name and your words.' };
 
   function css() {
     if (document.getElementById('lwCss')) return;
@@ -194,10 +199,10 @@
     if (t && head) { try { e.scrollIntoView({ block: 'center', behavior: 'smooth' }); e.focus({ preventScroll: true }); } catch (x) { } }
   }
   function onInput(e) {
-    var id = e.target.id;
+    var id = e.target.id, was = [L.dear, L.name, L.email, L.by, L.words].join('\u0001');
     if (id === 'lwDear') L.dear = e.target.value.trim(); else if (id === 'lwName') L.name = e.target.value.trim();
     else if (id === 'lwEmail') L.email = e.target.value.trim(); else if (id === 'lwBy') L.by = e.target.value.trim(); else if (id === 'lwWords') L.words = e.target.value;
-    if (sealed) sealed = null;   // changed after sealing: a new letter, a new link
+    if ([L.dear, L.name, L.email, L.by, L.words].join('\u0001') !== was) unseal();   // only a real change makes it a new letter
   }
   // Seal and register once; every way of sending after that uses the same link.
   function register(mode, format) {
@@ -216,13 +221,15 @@
         });
     });
     L.ref = L.ref || newRef();
-    return Promise.all([seal(L), M.token()]).then(function (r) {
+    var sealing = pending ? Promise.resolve(pending) : seal(L).then(function (s) { pending = s; return s; });
+    return Promise.all([sealing, M.token()]).then(function (r) {
       var s = r[0];
       if (!r[1]) throw { error: 'signin' };
       return fetch(SITE.sheet, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({ type: 'invite', token: r[1], mode: mode, format: format, ref: L.ref, ct: s.ct, link: s.link, dear: L.dear, name: L.name || L.dear, email: L.email, by: L.by }) })
         .then(function (res) { return res.json(); }).then(function (out) {
           if (!out || !out.ok) throw { error: (out && out.error) || 'lost' };
+          pending = null;
           sealed = { link: s.link, ct: s.ct, registered: true, sent: !!out.sent, emailed: mode === 'send' && !!out.sent, cc: out.cc || '' };
           if (L.onDone) try { L.onDone(); } catch (e) { }
           return sealed;
@@ -238,9 +245,9 @@
   function onClick(e) {
     var t = e.target.closest('button'); if (!t || t.disabled) return;
     var k = t.dataset.lw;
-    if (t.dataset.sign) { var i = L.signs.indexOf(t.dataset.sign); if (i >= 0) L.signs.splice(i, 1); else L.signs.push(t.dataset.sign); t.setAttribute('aria-pressed', String(i < 0)); sealed = null; return; }
-    if (t.dataset.arch) { L.arch = L.arch === t.dataset.arch ? '' : t.dataset.arch; if (!L.arch) L.elem = ''; sealed = null; keep(); draw(); return; }
-    if (t.dataset.elem) { L.elem = L.elem === t.dataset.elem ? '' : t.dataset.elem; sealed = null; keep(); draw(); return; }
+    if (t.dataset.sign) { var i = L.signs.indexOf(t.dataset.sign); if (i >= 0) L.signs.splice(i, 1); else L.signs.push(t.dataset.sign); t.setAttribute('aria-pressed', String(i < 0)); unseal(); return; }
+    if (t.dataset.arch) { L.arch = L.arch === t.dataset.arch ? '' : t.dataset.arch; if (!L.arch) L.elem = ''; unseal(); keep(); draw(); return; }
+    if (t.dataset.elem) { L.elem = L.elem === t.dataset.elem ? '' : t.dataset.elem; unseal(); keep(); draw(); return; }
     if (k === 'close') { if (!busy) D.close(); return; }
     if (k === 'read') {
       keep();
@@ -275,7 +282,7 @@
       o = o || {};
       dialog();
       L = { dear: (o.dear || '').trim(), name: '', email: '', words: '', signs: [], arch: '', elem: '', by: o.by || '', ref: '', onDone: o.onDone };
-      sealed = null; step = 1; busy = false; draw();
+      sealed = null; pending = null; step = 1; busy = false; draw();
       if (D.showModal) D.showModal(); else D.setAttribute('open', '');
       var f = D.querySelector(L.dear ? '#lwName' : '#lwDear'); if (f) f.focus();
     },

@@ -682,7 +682,9 @@ function submitInvite_(p) {
     if (known) {
       // a letter is sealed once. The one thing allowed again: the writer shared it first (WhatsApp or a copy) and now
       // wants the camp inbox to email the same letter. Only its own writer, only once (Chris, 18 Dec 2026).
-      if (mode !== 'send' || known[3] !== w.email) return { ok: false, error: 'again' };
+      if (known[3] !== w.email) return { ok: false, error: 'again' };
+      // the same writer sharing the very same sealed letter again (the first answer was lost on the way back): fine
+      if (mode !== 'send') return known[2] === ct ? { ok: true, ref: ref, sent: false, cc: w.email } : { ok: false, error: 'again' };
       return emailSharedLetter_(ref, email, dear, by, link, w, now);
     }
     letters.appendRow([now, ref, ct, w.email]);
@@ -690,7 +692,16 @@ function submitInvite_(p) {
 
     var mail = inviteMail_(dear, by, link, mode === 'send');
     // a shared letter counts as sent when the writer takes it to send (love@'s Sent folder will not show it)
-    if (mode === 'send') GmailApp.sendEmail(email, mail.subject, mail.text, { htmlBody: mail.html, cc: w.email, name: 'Mahala' });
+    if (mode === 'send') {
+      // if the email cannot go, the letter is not kept: the writer can try again and is never told it "already went"
+      try { GmailApp.sendEmail(email, mail.subject, mail.text, { htmlBody: mail.html, cc: w.email, name: 'Mahala' }); }
+      catch (err) {
+        console.warn('invite email failed: ' + err);
+        letters.deleteRow(letters.getLastRow());
+        CacheService.getScriptCache().remove('letter-' + ref);
+        return { ok: false, error: 'mail' };
+      }
+    }
     var sent = now;
     inviteRow_({ name: clean_(name), dear: clean_(dear), email: email, by: clean_(by), cc: w.email, subject: mail.subject, link: link, ref: ref,
       sent: sent, note: 'Written on the site by ' + clean_(by) + '. ' + (mode === 'send' ? 'Sent from the camp inbox, ' + by + ' in Cc.'
@@ -715,7 +726,8 @@ function emailSharedLetter_(ref, email, dear, by, link, w, now) {
     if (/sent from the camp inbox/i.test(note)) return { ok: false, error: 'again' };
     if (link.indexOf('https://wearemahala.com/letter/o/?r=' + ref + '#k=') !== 0) return { ok: false, error: 'incomplete' };
     var mail = inviteMail_(dear, by, link, true);
-    GmailApp.sendEmail(email, mail.subject, mail.text, { htmlBody: mail.html, cc: w.email, name: 'Mahala' });
+    try { GmailApp.sendEmail(email, mail.subject, mail.text, { htmlBody: mail.html, cc: w.email, name: 'Mahala' }); }
+    catch (err) { console.warn('invite email failed: ' + err); return { ok: false, error: 'mail' }; }
     var r = i + 2;
     sh.getRange(r, cNote + 1).setValue(note + ' Then sent from the camp inbox, ' + by + ' in Cc.');
     if (cTo >= 0 && !vals[i][cTo]) sh.getRange(r, cTo + 1).setValue(email);
