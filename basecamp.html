@@ -95,6 +95,14 @@ nav.tabs a .n { display: inline-block; min-width: 18px; padding: 0 5px; margin-l
 /* Today: a morning page, not a dashboard */
 .today .hello { font: italic 400 clamp(1.7rem, 5vw, 2.4rem)/1.1 var(--verse); }
 .today .days { font-size: 0.92rem; color: var(--muted); }
+/* Today's brief (19 Dec 2026): a few sentences, each one a way in; and the one queue of things waiting for a yes */
+.brief .say { margin: 8px 0 0; max-width: 62ch; font-size: 1.05rem; line-height: 1.65; }
+.brief .bl { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; text-align: left; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.24em; }
+.brief .bl:hover, .brief .bl[aria-expanded="true"] { text-decoration-thickness: 2px; }
+.brief-open { margin-top: 8px; display: grid; gap: 10px; padding-top: 14px; border-top: 1px solid var(--line); }
+.brief-open .head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.brief-open h2 { font-size: 1.15rem; }
+#yesq, #brief-open, .fold { scroll-margin-top: 130px; }
 .today .days::before { content: ""; display: inline-block; width: 44px; height: 2px; border-radius: 2px; background: var(--prism); vertical-align: 0.3em; margin-right: 10px; }
 /* the one-tap tick: an empty circle to finish a step */
 .item.has-tick { grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; }
@@ -191,6 +199,7 @@ button.stat { cursor: pointer; } button.stat:hover { border-color: var(--accent)
 textarea { width: 100%; min-height: 64px; border: 1px solid var(--rule2); border-radius: var(--r-s); padding: 9px 12px; background: #fff; color: var(--ink); resize: vertical; }
 .note { font-size: 0.84rem; padding: 7px 12px; border-radius: var(--r-s); background: var(--accent-soft); }
 
+#money, #partners, .partner { scroll-margin-top: 130px; }
 .proj { background: var(--sheet); border: 1px solid var(--line); border-radius: var(--r); padding: 18px; display: grid; gap: 14px; scroll-margin-top: 150px; min-width: 0; }
 .proj .ph { display: flex; justify-content: space-between; align-items: center; gap: 8px 10px; flex-wrap: wrap; }
 .proj .ph .chips { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -550,6 +559,7 @@ dl.why dd span { color: var(--muted); }
 footer:empty { display: none; }
 
 @media (max-width: 720px) {
+  .tools:has(.vas:not([hidden])) { flex-wrap: wrap; justify-content: flex-end; }   /* the core team's five controls take two rows instead of pushing the page wide */
   .tools .vas label { display: none; }
   .tools select { max-width: 46vw; font-size: 0.85rem; }
   #gen .lbl, #toMe .lbl { display: none; }
@@ -671,8 +681,9 @@ footer:empty { display: none; }
 
 <meta name="robots" content="noindex">
 <script>window.BASECAMP_SITE = true;</script>
-<script src="site.js?v=12"></script>
+<script src="site.js?v=13"></script>
 <script src="assets/shim/claude-shim.js?v=22"></script>
+<script src="shell.js?v=1" defer></script>
 <script>
 const ROLES = {
   core:      { label: 'Core team', me: '', who: 'the core team', sees: 'everything: every hub, node, task, budget line and partner, and anyone’s list. Can update any task.', projects: 'all', tasks: 'all', edit: 'all', budget: 'lines', partners: 'full', team: true, pick: true, audiences: ['core', 'leads', 'members'] },
@@ -684,15 +695,15 @@ const ROLES = {
   visitor:   { label: 'Visitor', who: 'anyone on the website', sees: 'the roadmap and the funding total.', projects: 'public', tasks: 'none', edit: [], budget: 'total', partners: 'none', audiences: [] },
 };
 // Four places (10 Nov 2026): Today (was Home and My list), Camp (was Plan and Decisions), Gather (was Events) and Library
-// (was Library and Money). Every old link still lands: #home, #plan-timeline, #decisions, #money and the rest. A person's
+// (was Library and Money; Money moved under Campaign on 19 Dec 2026). Every old link still lands: #home, #plan-timeline, #decisions, #money and the rest. A person's
 // whole list (#list) stays one tap from Today.
 // the website review of 26 Nov 2026 (F-162 to F-168): Your tasks replaces Today (the tasks that are yours as a lead or on the
 // core team; every member's own steps live in the member space), Project management replaces Camp (the timeline, the
 // task list and the board), Gather is the calendar only, and the Library starts with the documents. The community map
 // opens from here. Old links (#today, #home, #camp-timeline and the rest) still land.
 const TABS = [['mine', 'Your tasks'], ['camp', 'Project management'], ['campaign', 'Campaign'], ['gather', 'Gather'], ['library', 'Library']];
-const PUBLIC_TABS = ['mine', 'camp', 'gather', 'library'];
-const ALIAS = { today: 'mine', home: 'mine', overview: 'mine', pm: 'camp', project: 'camp', week: 'list', people: 'list', plan: 'camp', nodes: 'camp', projects: 'camp', crews: 'camp', timeline: 'camp-timeline', tasks: 'camp-tasks', board: 'camp-board', kanban: 'camp-board', decisions: 'camp-decisions', events: 'gather', money: 'library', budget: 'library', access: 'library' };
+const PUBLIC_TABS = ['mine', 'camp', 'campaign', 'gather', 'library'];
+const ALIAS = { today: 'mine', home: 'mine', overview: 'mine', pm: 'camp', project: 'camp', week: 'list', people: 'list', plan: 'camp', nodes: 'camp', projects: 'camp', crews: 'camp', timeline: 'camp-timeline', tasks: 'camp-tasks', board: 'camp-board', kanban: 'camp-board', decisions: 'camp-decisions', events: 'gather', money: 'campaign', budget: 'campaign', partners: 'campaign', access: 'library' };
 const PLACE_ICON = {
   mine: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg>',
   camp: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>',
@@ -787,8 +798,11 @@ function scopedTasks() { return DATA.tasks.filter(t => t.project && canSeeTasksO
 const PUBLIC_PROJECTS = ['seed', 'fund', 'events', 'invites', 'web', 'verse'];
 function scopedPhases() { return DATA.phases.filter(ph => isPublic() ? PUBLIC_PROJECTS.includes(ph.project) && ph.id !== 'seed-recon' : (cfg().projects !== 'summary' || canSeeTasksOf(ph.project) || ph.milestone)); }
 function scopedDecisions() { return DATA.decisions.filter(d => !isPublic() && (cfg().projects !== 'summary' || canSeeTasksOf(d.project))); }
-function tabsFor() { return TABS.filter(([k]) => (!isPublic() || PUBLIC_TABS.includes(k)) && (k !== 'campaign' || campaignable())); }
+function tabsFor() { return TABS.filter(([k]) => (!isPublic() || PUBLIC_TABS.includes(k)) && (k !== 'campaign' || campaignable() || moneyable())); }
 // The Campaign place (18 Dec 2026, T-364): the core team, camp leads and the treasurer, when the data carries campaign.yaml
+// Money and Partners live under Campaign (Chris, 19 Dec 2026). Everyone who saw the old Money tab sees this part of the
+// place, each at their own depth (cfg().budget and cfg().partners); the letters and channels stay with campaignable().
+function moneyable() { return !!(DATA && DATA.funding && DATA.funding.length); }
 function campaignable() { return !!(DATA && DATA.campaign) && ['core', 'camplead', 'treasurer'].includes(role); }
 function ownerRank(o) { const i = [...INDIV, ...GROUPS_ORDER].indexOf(o); return i < 0 ? 99 : i; }
 function groupsOf(who) { return Object.entries(DATA.groups || {}).filter(([, ms]) => ms.includes(who)).map(([g]) => g); }
@@ -1008,6 +1022,73 @@ function viewToday() {
   if (isCore()) { h += attention(); if (SITE) h += questBlock(); if (store.updates.length) h += feedBlock(); }
   return h;
 }
+// ---------------------------------------------------------------- Today: the brief and the one queue (19 Dec 2026)
+// The page does the chasing. A few plain sentences say what is this person's this week, and each one is a way in:
+// to their own list, to the steps nobody holds, to what is slipping. Under them, one queue holds everything that
+// waits for a yes from this person, soonest first: a decision that asks their voice, a roll call to finish, posts
+// on the content desk. Counts are spelled small and nothing is red.
+const NUMW = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
+const numWord = n => NUMW[n] || String(n);
+function asViewer(fn) { const keep = store.person; store.person = ''; try { return fn(); } finally { store.person = keep; } }   // the brief is always about the person reading
+function briefData() {
+  return asViewer(() => {
+    const c = cfg(), w = meOf();   // the same steps the list below shows: a crew's or the money's list, or this person's own with their groups'
+    const ts = c.me === 'crew' || c.me === 'money' ? myTasks() : w || viewerMine('').length ? scopedTasks().filter(t => ownsTask(t, w, true)) : [];
+    const open = ts.filter(t => !effDone(t)).sort((a, b) => (a.due || '9').localeCompare(b.due || '9'));
+    const over = open.filter(t => bucketOf(t) === 'over'), week = open.filter(t => bucketOf(t) === 'week');
+    const vs = store.voices;
+    const voice = scopedDecisions().filter(d => !d.done && (SITE ? vs && vs[d.task] && !vs[d.task].mine : true)).sort((a, b) => (a.by || '9').localeCompare(b.by || '9'));
+    const mine = new Set(over.map(t => t.id));
+    const slip = isCore() || ['camplead', 'crewlead'].includes(role) ? attentionRows().filter(r => !r.tid || !mine.has(r.tid)) : [];
+    const posts = isCore() && store.posts > 0 ? store.posts : 0;
+    return { open, over, week, voice, hands: handsWanted(), slip, rolls: rollsDue(), posts };
+  });
+}
+function briefBlock() {
+  if (isPublic()) return '';
+  const b = briefData(), c = cfg(), say = [];
+  const first = SITE && WHO && WHO.name ? String(WHO.name).split(' ')[0] : INDIV.includes(c.me) ? c.me : '';
+  const bl = (k, words, extra = '') => `<button type="button" class="bl" data-brief="${k}"${extra}>${words}</button>`;
+  const are = c.me === 'crew' ? 'your crew’s' : c.me === 'money' ? 'with the money' : 'yours';
+  const of = c.me === 'crew' ? 'of your crew’s' : c.me === 'money' ? 'with the money' : 'of yours';
+  const n = b.over.length + b.week.length, o = b.over.length, foldOf = o ? 'lb-over' : 'lb-week';
+  if (n && o === n) say.push(`${bl('yours', `${numWord(o)} ${o === 1 ? 'thing' : 'things'} ${of} ${o === 1 ? 'is past its date' : 'are past their date'}`, ` data-fold="${foldOf}"`)}.`);
+  else if (n) say.push(`${bl('yours', `${numWord(n)} ${n === 1 ? 'thing is' : 'things are'} ${are} this week`, ` data-fold="${foldOf}"`)}${o ? `, and ${numWord(o).toLowerCase()} ${o === 1 ? 'is past its date' : 'are past their date'}` : ''}.`);
+  else if (b.open.length) say.push(`Nothing ${of} falls this week. The next is “${esc(b.open[0].title)}”${b.open[0].due ? `, by ${day(b.open[0].due)}` : ''}.`);
+  else say.push('Nothing is waiting on you.');
+  const yes = b.voice.length + b.rolls.length + b.posts;
+  if (yes) { const parts = [], some = (k, a, z) => `${numWord(k).toLowerCase()} ${k === 1 ? a : z || a + 's'}`;
+    if (b.voice.length) parts.push(some(b.voice.length, 'decision'));
+    if (b.rolls.length) parts.push(some(b.rolls.length, 'roll call'));
+    if (b.posts) parts.push(`${some(b.posts, 'post')} on the content desk`);
+    say.push(`${bl('yes', `${numWord(yes)} ${yes === 1 ? 'thing waits' : 'things wait'} for your yes`)}${parts.length > 1 ? `: ${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : yes === 1 ? `, ${parts[0].replace(/^one/, 'a')}` : `, all ${parts[0].replace(/^\S+ /, '')}`}.`); }
+  const hw = b.hands.length;
+  if (hw) say.push(`${bl('hands', `${numWord(hw)} ${hw === 1 ? 'step has' : 'steps have'} nobody’s name on ${hw === 1 ? 'it' : 'them'} yet`, ` aria-expanded="${store.brief === 'hands'}"`)}.`);
+  const sl = b.slip.length;
+  if (sl) say.push(`${bl('slip', `${numWord(sl)} ${sl === 1 ? 'thing is' : 'things are'} slipping ${isCore() ? 'across the camp' : 'in your part of the plan'}`, ` aria-expanded="${store.brief === 'slip'}"`)}.`);
+  const nx = DATA.milestones.filter(m => D(m.date) >= NOW && daysFrom(m.date) <= 21).sort((x, y) => x.date.localeCompare(y.date))[0];
+  if (nx) say.push(`Next on the road: ${esc(nx.label)}, ${weekday(nx.date)} ${day(nx.date)}.`);
+  let open = '';
+  if (store.brief === 'hands' && hw) open = `<div class="brief-open" id="brief-open"><div class="head"><h2>Hands wanted</h2><button class="btn link" type="button" data-brief="hands">Close</button></div>
+    <p class="muted small">Steps the core team or the camp leads hold together, with nobody’s name on them yet. Offer a hand and they see it straight away.</p>
+    <div class="list">${b.hands.slice(0, 8).map(t => taskRow(t, { crumb: true })).join('')}</div>${hw > 8 ? `<p class="small"><a href="#camp-tasks">All ${hw} are in the task list</a></p>` : ''}</div>`;
+  if (store.brief === 'slip' && sl) open = `<div class="brief-open" id="brief-open"><div class="head"><h2>Slipping</h2><button class="btn link" type="button" data-brief="slip">Close</button></div>
+    <div class="list">${b.slip.slice(0, 8).map(attnRow).join('')}</div>${sl > 8 ? `<p class="small"><a href="#camp-board">${sl - 8} more on the board</a></p>` : ''}</div>`;
+  let h = `<section class="welcome today brief"><div class="hello">${greeting()}${first ? `, ${esc(first)}` : ''}.</div><div class="days">${daysFrom(DATA.burn)} days until we raise The Seed</div>
+    <p class="say">${say.join(' ')}</p>${open}</section>`;
+  if (yes) { const cards = [];
+    b.voice.forEach(d => cards.push({ at: d.by || '9', h: decCard(d) }));
+    b.rolls.forEach(({ r, e }) => cards.push({ at: e.date, h: `<article class="dec"><div class="by"><span class="tag">Roll calls to finish</span><span class="chip s-at-risk">${day(e.date)}</span></div>
+      <h3>${esc(e.title)}: ${r.waiting} to tick</h3><p class="small">${(r.people || []).map(esc).join(', ')}${(r.people || []).length ? '. ' : ''}They said yes and nobody has ticked whether they came. One tap each, and their badge finds them.</p>
+      <div><a class="btn" href="me.html#space">Open the roll call</a></div></article>` }));
+    if (b.posts) cards.push({ at: '9', h: `<article class="dec"><div class="by"><span class="tag">Content desk</span></div><h3>${plural(b.posts, 'post')} ${b.posts === 1 ? 'waits' : 'wait'} for a yes</h3>
+      <p class="small">Approve, hold or send back, one card at a time.</p><div><a class="btn" href="content.html">Open the content desk</a></div></article>` });
+    cards.sort((x, y) => x.at.localeCompare(y.at));
+    const all = store.allYes, shown = all ? cards : cards.slice(0, 2);
+    h += `<section class="block yesq" id="yesq"><div class="head"><h2>Waiting for your yes</h2>${cards.length > 2 ? `<button class="btn link" type="button" data-allyes>${all ? 'The first two' : `All ${cards.length}`}</button>` : '<span class="muted small">soonest first</span>'}</div>
+      <div class="decs">${shown.map(x => x.h).join('')}</div></section>`; }
+  return h;
+}
 function viewHome() {
   const c = cfg(), burnIn = daysFrom(DATA.burn);
   let h = `<section class="welcome"><div class="verse"><b>${burnIn}</b> days until we raise The Seed</div>`;
@@ -1035,6 +1116,15 @@ function viewHome() {
 // only, never a name. The names are the Mahalaverse's own (mahalaverse.js); every quest there has three steps.
 const QUEST_NAMES = { 'Q-07': 'Send the film', 'Q-01': 'Fund a ring of glass', 'Q-02': 'Cut the crown star', 'Q-03': 'Paint the Golden Seed of Life',
   'Q-04': 'Rig the lantern', 'Q-05': 'Host the build kitchen', 'Q-06': 'Make the first light box' };
+// Roll calls to finish (quests review, slice 5): after a gathering the host ticks who came, and that tick is what
+// brings a badge. For the core team and camp leads: each gathering whose day has passed with people still unticked,
+// by the name they go by (roll_to_check, never an address), and the way to the roll call in the member space.
+function rollsDue() {
+  const rs = store.rolls;
+  if (!SITE || !Array.isArray(rs) || !DATA.events) return [];
+  const byId = Object.fromEntries(DATA.events.items.map(e => [e.id, e]));
+  return rs.map(r => ({ r, e: byId[r.event] })).filter(x => x.e && D(x.e.end || x.e.date) < NOW && x.r.waiting > 0).sort((a, b) => a.e.date.localeCompare(b.e.date));
+}
 function questBlock() {
   const qs = store.quests;
   if (!Array.isArray(qs)) return '';
@@ -1055,7 +1145,7 @@ function startHere() {
   const fbs = fbItems(); if (fbs.length) acts.push(`<a class="btn" href="#feedback">Feedback · ${fbs.filter(f => f.status !== 'heard').length} of ${fbs.length} answered</a>`);
   if (c.audiences.length) acts.push(`<button class="btn" type="button" data-gen>Generate an update</button>`);
   const line = c.me === 'crew' ? `Your crew has ${plural(open.length, 'open task')}${wk ? `, ${wk} due this week` : ''}.`
-    : c.me === 'money' ? `${plural(open.length, 'task')} touch the money. Budget lines and partners are under Money.`
+    : c.me === 'money' ? `${plural(open.length, 'task')} touch the money. Budget lines and partners are under Campaign.`
     : `${me ? esc(me) + ', you' : 'You'} have ${plural(open.length, 'open task')}${wk ? `, ${wk} due this week` : ''}. Send an update from any task; ${SITE ? 'it goes into the task list within the hour' : 'the stewards write it into the record'}.`;
   return `<section class="start"><h2>Start here</h2><p>${line}</p><div class="acts">${acts.join('')}</div></section>`;
 }
@@ -1081,20 +1171,25 @@ function keyDocs() {
   const ls = DATA.library.filter(l => l.key && linkVisible(l));
   return ls.length ? `<section class="block"><div class="head"><h2>Key documents</h2><a href="#library">The whole library</a></div><div class="keydocs">${ls.map(linkChip).join('')}</div></section>` : '';
 }
-function attention() {
+function attentionRows() {
   const rows = [];
   const open = scopedTasks().filter(t => !t.done && myScope(t));
   open.filter(t => t.conflicts?.length).forEach(t => { const bs = t.conflicts.map(b => DATA.tasks.find(x => x.id === b)).filter(Boolean);
     rows.push({ k: 'bad', h: `<strong>${esc(t.title)}</strong> (${day(t.due)}) waits on ${bs.map(b => `${esc(b.title.charAt(0).toLowerCase() + b.title.slice(1))}, ${b.due === t.due ? 'due the same day' : 'due later, ' + day(b.due)}`).join('; ')}`, m: t.owner, pid: t.project }); });
   scopedPhases().filter(ph => ph.conflicts?.length && ph.p < 100 && (isCore() || isOwn(ph.project))).forEach(ph => rows.push({ k: 'bad', h: `<strong>${esc(ph.name)}</strong> is set to start on ${day(ph.start)}, before “${ph.conflicts.map(a => esc(PH[a].name)).join('”, “')}” ends on ${ph.conflicts.map(a => day(PH[a].end)).join(', ')}`, m: ph.owner, pid: ph.project, ph: ph.id }));
-  open.filter(t => t.due && daysFrom(t.due) < 0).forEach(t => rows.push({ k: 'bad', h: `<strong>${esc(t.title)}</strong> was due ${day(t.due)}`, m: t.owner, pid: t.project }));
+  open.filter(t => t.due && daysFrom(t.due) < 0).forEach(t => rows.push({ k: 'bad', h: `<strong>${esc(t.title)}</strong> was due ${day(t.due)}`, m: t.owner, pid: t.project, tid: t.id }));
   scopedPhases().filter(ph => ['late', 'at-risk'].includes(phState(ph)) && (isCore() || isOwn(ph.project))).forEach(ph => rows.push({ k: phState(ph) === 'late' ? 'bad' : 'warn', h: `<strong>${esc(ph.name)}</strong> ${phState(ph) === 'late' ? `was due to end ${day(ph.end)}` : `is ${ph.p}% done with ${elapsedPct(ph)}% of its time gone`}`, m: ph.owner, pid: ph.project, ph: ph.id }));
   open.filter(t => t.blocked && !t.conflicts?.length).forEach(t => rows.push({ k: 'warn', h: `<strong>${esc(t.title)}</strong> waits on ${t.open_blockers.map(b => esc(titleOf(b).toLowerCase())).join(' and ')}`, m: t.owner, pid: t.project }));
   if (isCore()) { const stale = DATA.projects.filter(isStale); if (stale.length) rows.push({ k: 'warn', h: `Not checked for ${DATA.stale_days} days or more: ${stale.map(p => esc(p.name)).join(', ')}` }); }
+  return rows;
+}
+function attnRow(r) { return `<div class="item k-${r.k}"><div class="t">${r.h}</div>${r.m || r.pid ? `<div class="meta">${r.pid ? `<span class="tag">${crumb(r.pid)}</span>` : ''}${r.m ? `<span class="who">${esc(pname(r.m))}</span>` : ''}${r.ph ? `<button class="btn link" data-show="${r.ph}">On the timeline</button>` : ''}</div>` : ''}</div>`; }
+function attention() {
+  const rows = attentionRows();
   if (!rows.length) return '';
   const all = store.allAttn, shown = all ? rows : rows.slice(0, 3);
   return `<section class="block"><div class="head"><h2>Needs attention</h2><span class="muted small">${isCore() ? 'worst first' : 'in your part of the plan'}</span></div><div class="list">` +
-    shown.map(r => `<div class="item k-${r.k}"><div class="t">${r.h}</div>${r.m || r.pid ? `<div class="meta">${r.pid ? `<span class="tag">${crumb(r.pid)}</span>` : ''}${r.m ? `<span class="who">${esc(pname(r.m))}</span>` : ''}${r.ph ? `<button class="btn link" data-show="${r.ph}">On the timeline</button>` : ''}</div>` : ''}</div>`).join('') +
+    shown.map(attnRow).join('') +
     (rows.length > 3 ? `<div class="more-row"><button class="btn link" type="button" data-allattn>${all ? 'Show the top three' : `Show all ${rows.length}`}</button></div>` : '') + `</div></section>`;
 }
 function fundCard(f) {
@@ -1123,10 +1218,10 @@ function viewList() {
   const shared = store.shared !== false && !isGroup, hubF = store.personHub;
   const inHub = pid => !hubF || P[pid]?.hub === hubF;
   const ts = scopedTasks().filter(t => ownsTask(t, who, shared) && inHub(t.project));
-  const open = ts.filter(t => !t.done);
+  const open = ts.filter(t => !effDone(t));   // a tick counts at once, before the hourly sync
   const phs = scopedPhases().filter(ph => ph.p < 100 && ownsPhase(ph, who, shared) && inHub(ph.project)).sort((a, b) => a.start.localeCompare(b.start));
   const decs = scopedDecisions().filter(d => !d.done && (d.who === who || (shared && groupsOf(who).includes(d.who))) && inHub(d.project));
-  const done = ts.filter(t => t.done && t.due && daysFrom(t.due) >= -14);
+  const done = ts.filter(t => effDone(t) && (!t.done || (t.due && daysFrom(t.due) >= -14)));
   const over = open.filter(t => bucketOf(t) === 'over').length, wk = open.filter(t => bucketOf(t) === 'week').length;
   let h = `<section class="block"><div class="head"><h2>${who === c.me && !store.person ? 'Your list' : esc(pname(who)) + '’s list'}</h2>
     <div class="filters">${over ? `<span class="chip s-late">${over} overdue</span>` : ''}${wk ? `<span class="chip s-at-risk">${wk} this week</span>` : ''}<span class="muted small">${plural(open.length, 'open task')}</span></div></div>`;
@@ -1237,7 +1332,7 @@ function nodeBody(p) {
   else if (!pub && !canSeeTasksOf(p.id)) h += `<div class="muted small">${plural(openTs.length, 'open task')}, visible to its crew and the leads.</div>`;
   if (!pub && hidden) h += `<div class="muted small">${plural(hidden, 'housekeeping task')} for the stewards (keeping the shared record tidy), shown to the core team only.</div>`;
   if (budgetVisible(p.id)) h += budgetTable(p);
-  if (parts.length || (meets.length && full)) h += `<div class="small" style="display:grid;gap:6px">${parts.length ? `<div><span class="muted">Partners:</span> ${parts.map(x => `<a href="#money" data-partner="${x.id}">${esc(x.name)}</a>`).join(', ')}</div>` : ''}
+  if (parts.length || (meets.length && full)) h += `<div class="small" style="display:grid;gap:6px">${parts.length ? `<div><span class="muted">Partners:</span> ${parts.map(x => `<a href="#campaign" data-partner="${x.id}">${esc(x.name)}</a>`).join(', ')}</div>` : ''}
     ${full ? meets.map(m => `<div><span class="muted">${day(m.date)}</span> ${m.u ? `<a href="${esc(m.u)}" target="_blank" rel="noopener">${esc(m.title)}</a>` : esc(m.title)}: ${esc(m.said)}</div>`).join('') : ''}</div>`;
   return h + `</div>`;
 }
@@ -1566,7 +1661,7 @@ function budgetTable(p) {
 function viewMoney() {
   const c = cfg(), fund = DATA.funding;
   const bud = DATA.library.find(l => /report and budget/i.test(l.t)), bab = DATA.library.find(l => /backabuddy/i.test(l.u));
-  let h = `<section class="block"><h2>Funding</h2><div class="two"><div style="display:grid;gap:8px">${fundCard(fund[0])}<div class="keydocs">${[bab, isPublic() ? null : bud].filter(Boolean).filter(linkVisible).map(linkChip).join('')}</div></div>`;
+  let h = `<section class="block" id="money"><h2>${campaignable() ? 'Money' : 'Funding'}</h2><div class="two"><div style="display:grid;gap:8px;align-content:start">${campaignable() ? '' : fundCard(fund[0])}<div class="keydocs">${[bab, isPublic() ? null : bud].filter(Boolean).filter(linkVisible).map(linkChip).join('')}</div></div>`;
   if (c.budget !== 'total') h += `<div class="tablecard scroll"><table><thead><tr><th>Other sources</th><th class="r">Amount</th><th>Status</th></tr></thead><tbody>` +
     fund.slice(1).map(f => `<tr><td>${esc(f.source)}<div class="src">${esc(f.note)}. ${esc(f.from)}, ${day(f.checked)}</div></td><td class="r">${rand(f.amount)}</td><td>${esc(f.status || 'available')}</td></tr>`).join('') +
     `</tbody></table><div class="src" style="padding:6px 10px">Only money received counts as raised.</div></div>`;
@@ -1683,10 +1778,10 @@ function composeUpdate(g) {
   if (DATA.events && inScope('events')) DATA.events.items.filter(e => D(e.date) >= NOW && D(e.date) <= soon && !['meeting', 'comms', 'pause'].includes(e.kind) && (core || aud === 'leads' || e.public) && !DATA.milestones.some(m => m.project === 'events' && m.date === e.date))
     .forEach(e => dates.push([e.date, `${day(e.date)}: ${aud === 'members' && e.public_title ? e.public_title : e.title}${e.status === 'proposed' ? ' (proposed)' : ''}`]));
   block(`*Coming up to ${day(isoOf(soon))}*`, dates);
-  if (aud !== 'members') block('*Due this week*', DATA.tasks.filter(t => !t.done && t.project && inScope(t.project) && t.due && D(t.due) >= NOW && D(t.due) <= NOW + 7 * DAY).map(t => [t.due, `${day(t.due)}: ${T(t)}`]));
+  if (aud !== 'members') block('*Due this week*', DATA.tasks.filter(t => !effDone(t) && t.project && inScope(t.project) && t.due && D(t.due) >= NOW && D(t.due) <= NOW + 7 * DAY).map(t => [t.due, `${day(t.due)}: ${T(t)}`]));
   if (aud !== 'members') {
     const stuck = [
-      ...DATA.tasks.filter(t => !t.done && t.project && inScope(t.project) && t.due && D(t.due) < NOW).map(t => [t.due, `Overdue: ${T(t)}`]),
+      ...DATA.tasks.filter(t => !effDone(t) && t.project && inScope(t.project) && t.due && D(t.due) < NOW).map(t => [t.due, `Overdue: ${T(t)}`]),
       ...DATA.phases.filter(ph => inScope(ph.project) && ['late', 'at-risk'].includes(phState(ph))).map(ph => [ph.end, `${ph.name} is ${phState(ph) === 'late' ? 'late' : 'behind'}`]),
       ...DATA.phases.filter(ph => inScope(ph.project) && ph.p < 100 && ph.conflicts?.length).map(ph => [ph.start, `${ph.name} is set to start before “${ph.conflicts.map(a => PH[a].name).join('”, “')}” ends`]),
     ];
@@ -1778,7 +1873,7 @@ function campaignTribe() {
   if (!SITE || !WHO || !window.MahalaMembers) return '';
   if (store.cdash === undefined) {
     store.cdash = null;
-    window.MahalaMembers.rpc('community_dashboard').then(d => { store.cdash = d || false; if (current() === 'campaign') render(); }, () => { store.cdash = false; if (current() === 'campaign') render(); });
+    window.MahalaMembers.rpc('community_dashboard').then(d => { store.cdash = d || false; if (current() === 'campaign') { reland(); render(); } }, () => { store.cdash = false; if (current() === 'campaign') { reland(); render(); } });
   }
   if (store.cdash === null) return `<section class="block"><h2>The people</h2><div class="empty">Reading the tribe…</div></section>`;
   if (!store.cdash) return '';
@@ -1788,7 +1883,9 @@ function campaignTribe() {
     <div><b>${t.month ?? 0}</b><span>joined in 30 days</span></div><div><b>${a.total ?? 0}</b><span>applied of ${store.cdash.places || 50} camp places</span></div></div>
     <p class="src">The tribe and applications from the member database and the sheet. Email subscribers, opens and clicks join here once the letters have a sender (T-361).</p></section>`;
 }
-function viewCampaign() {
+// The Campaign place: the letters and channels for the people who run it, then Money and Partners for everyone.
+function viewCampaign() { return (campaignable() ? viewLetters() : '') + (moneyable() ? viewMoney() : ''); }
+function viewLetters() {
   const C = DATA.campaign;
   if (!C) return `<section class="block"><div class="empty">No campaign data yet.</div></section>`;
   const r = campaignRaised(), ms = C.milestones || [], target = ms.length ? ms[ms.length - 1].amount : 718875;
@@ -1816,10 +1913,11 @@ function viewCampaign() {
     <p class="src">Letters and channels from Mahala OS, as of ${day(C.as_of)}. Posts for each fortnight show here once the content engine is on.</p></section>`;
   return h;
 }
-const VIEWS = { mine: () => isPublic() ? viewToday() : viewList() + (isCore() ? (SITE ? questBlock() : '') + (store.updates.length ? feedBlock() : '') : ''), list: viewList, camp: viewPlan, gather: viewEvents, campaign: viewCampaign, library: () => viewLibrary() + contentDoor() };
+const VIEWS = { mine: () => isPublic() ? viewToday() : briefBlock() + viewList() + (isCore() ? (SITE ? questBlock() : '') + (store.updates.length ? feedBlock() : '') : ''), list: viewList, camp: viewPlan, gather: viewEvents, campaign: viewCampaign, library: () => viewLibrary() + contentDoor() };
 function current() {
   let h = location.hash.slice(1);
   if (h.startsWith('as-') && ROLES[h.slice(3)]) { role = h.slice(3); try { localStorage.setItem('basecamp.role', role); } catch (e) {} history.replaceState(null, '', '#mine'); h = 'mine'; }
+  if (h === 'money' || h === 'budget' || h === 'partners') { store.jump = store.jump || (h === 'partners' ? 'partners' : 'money'); history.replaceState(null, '', '#campaign'); }
   h = ALIAS[h] || h;
   if (h.startsWith('people-')) h = 'list-' + h.slice(7);
   if (h.startsWith('list-')) { const w = [...INDIV, ...GROUPS_ORDER].find(x => slug(x) === h.slice(5)); store.person = w && w !== cfg().me ? w : ''; h = 'list'; }
@@ -1836,6 +1934,7 @@ function render() {
   const place = tab === 'list' ? 'mine' : tab;
   $('#tabs').innerHTML = tabsFor().map(([k, l]) => `<a href="#${k}" ${k === place ? 'aria-current="page"' : ''}>${l}${badge(k)}</a>`).join('') + (isPublic() ? '' : `<a href="community.html" class="tab-out">Community map</a>`);
   $('#bottombar').hidden = false;
+  $('#bottombar').style.setProperty('--n', tabsFor().length);   // one row, however many places this person has
   $('#bottombar').innerHTML = tabsFor().map(([k, l]) => `<a href="#${k}" ${k === place ? 'aria-current="page"' : ''}>${PLACE_ICON[k]}<span>${l}</span></a>`).join('');
   $('#roleline').hidden = false;
   $('#roleline').innerHTML = `<span>Viewing as <strong>${esc(c.label)}</strong></span><button class="btn link" type="button" data-rolewhy>${store.roleWhy ? 'Hide' : 'What this role sees'}</button>${store.roleWhy ? `<span class="why">${esc(c.label)}: ${esc(c.who)}. Sees ${esc(c.sees)} <a href="#library" data-flipopen="ab-access">Who sees what</a></span>` : ''}`;
@@ -1851,8 +1950,14 @@ function render() {
     else if (scrollX != null) g.scrollLeft = scrollX;
     else { const now = g.querySelector('.g-now'); if (now && store.zoom === 'season') g.scrollLeft = Math.max(0, now.offsetLeft - 80); } }
   store.scrollTo = null;
-  if (store.jump) { const el = document.getElementById(store.jump); store.jump = null; if (el) el.scrollIntoView({ block: 'start' }); }
+  if (store.jump) { const el = document.getElementById(store.jump); store.landed = el ? { id: store.jump, y: 0, t: Date.now() } : null; store.jump = null; if (el) { el.scrollIntoView({ block: 'start' }); store.landed.y = window.scrollY; } }
 }
+// A section someone was sent to stays under their eyes when the page above it changes height (the people block loads late).
+function reland() { const L = store.landed; if (L && Math.abs(window.scrollY - L.y) < 4) store.jump = L.id; }
+// The same on first arrival, while fonts and the header settle: for three seconds, if the page changes height and the
+// person has not scrolled, put the section back where it was.
+if (window.ResizeObserver) new ResizeObserver(() => { const L = store.landed; if (!L || Date.now() - (L.t || 0) > 3000 || Math.abs(window.scrollY - L.y) > 3) return;
+  const el = document.getElementById(L.id); if (el) { el.scrollIntoView({ block: 'start' }); L.y = window.scrollY; } }).observe(document.body);
 
 // events
 document.addEventListener('click', e => {
@@ -1891,6 +1996,12 @@ document.addEventListener('click', e => {
   const ba = t.closest('[data-ball]'); if (ba) { const k = ba.dataset.ball; if (store.bAll.has(k)) store.bAll.delete(k); else store.bAll.add(k); render(); return; }
   const pl = t.closest('[data-plan]'); if (pl) { location.hash = pl.dataset.plan === 'nodes' ? 'camp' : 'camp-' + pl.dataset.plan; return; }
   const cx = t.closest('.ttl[data-ctx]'); if (cx) { const dd = cx.closest('.item')?.querySelector(`details[data-ctxk="${cx.dataset.ctx}"]`); if (dd) dd.open = !dd.open; return; }
+  { const bf = t.closest('[data-brief]'); if (bf) { const k = bf.dataset.brief;
+    if (k === 'yours') { store.person = ''; store.personHub = ''; store.shared = true; store.flip.delete(bf.dataset.fold); store.jump = 'fold-' + bf.dataset.fold; }
+    else if (k === 'yes') store.jump = 'yesq';
+    else { store.brief = store.brief === k ? '' : k; if (store.brief) store.jump = 'brief-open'; }
+    render(); return; } }
+  if (t.closest('[data-allyes]')) { store.allYes = !store.allYes; render(); return; }
   if (t.closest('[data-allhands]')) { store.allHands = !store.allHands; render(); return; }
   const tk1 = t.closest('[data-tick]'); if (tk1) { siteTick(tk1); return; }
   const hd = t.closest('[data-hand]'); if (hd) { store.openHand = store.openHand === hd.dataset.hand ? null : hd.dataset.hand; render(); if (store.openHand) setTimeout(() => document.getElementById('h-' + store.openHand)?.focus(), 0); return; }
@@ -2114,6 +2225,10 @@ async function siteLoad() {
   $('#toCommunity').hidden = !(WHO.view === 'core' || ['camplead', 'crewlead'].includes(WHO.role));   // the community map opens for them too
   store.dbState = 'waiting';
   if (WHO.view === 'core') { try { store.quests = await M.rpc('basecamp_quests'); } catch (e) { store.quests = null; } }
+  // the hosts only; until the member database has roll_to_check() the call fails quietly and the block stays away
+  if (WHO.view === 'core' || WHO.role === 'camplead') { try { store.rolls = await M.rpc('roll_to_check'); } catch (e) { store.rolls = null; } }
+  if (WHO.view === 'core') M.rpc('content_desk').then(d => { const n = ((d && d.posts) || []).filter(p => ['waiting', 'held'].includes(p.status) || (p.status === 'approved' && p.stale)).length;
+    if (n !== store.posts) { store.posts = n; if (current() === 'mine' && !document.querySelector('#view textarea:focus, #view input:focus')) render(); } }).catch(() => { store.posts = null; });
   await siteFeed();
   if (!store.polling) {
     store.polling = setInterval(() => { if (!document.hidden && WHO) siteFeed(); }, 20000);

@@ -35,16 +35,53 @@ window.MAHALA_SITE = {
     var b = S.buildWeek, t = new Date(b[0], b[1], b[2]), now = new Date(); now.setHours(0, 0, 0, 0);
     return Math.max(0, Math.round((t - now) / 864e5));
   };
-  // a row for the sheet: a sign-up for the list (path "list") or a camp application (path "camp"). The sheet answers
-  // opaquely (no-cors), so a send that reaches Google counts as sent; a copy stays in this browser in case it needs
-  // sending again.
+  // a row for the sheet: a sign-up for the list (path "list") or a camp application (path "camp"). The sheet's answer is
+  // read (audit of 18 Dec 2026): only { ok: true } counts as sent, so a full sheet, a busy lock or a broken deployment
+  // shows the visitor "that did not go through" instead of a thank-you. A copy stays in this browser (the outbox). One
+  // the sheet never answered is sent again by itself on a later visit (S.resend); `sub` names the submission, so the
+  // sheet can drop a second copy of a row it already has.
+  var BOX = 'mahala.outbox';
+  function boxRead() { try { return JSON.parse(localStorage.getItem(BOX) || '[]') || []; } catch (e) { return []; } }
+  function boxWrite(box) { try { localStorage.setItem(BOX, JSON.stringify(box.slice(-5))); } catch (e) { /* storage blocked */ } }
+  function boxMark(sub, state) {
+    var box = boxRead(), hit = box.filter(function (r) { return r && r.sub === sub; })[0];
+    if (!hit) return;
+    hit._state = state; hit._tries = (hit._tries || 0) + 1;
+    // sent at last: an earlier try of the same form by the same person no longer needs sending
+    if (state === 'sent') box.forEach(function (r) { if (r && r !== hit && r._state === 'pending' && r.type === hit.type && r.path === hit.path && r.email === hit.email) r._state = 'replaced'; });
+    boxWrite(box);
+  }
+  function wire(body) {
+    var out = {}; Object.keys(body).forEach(function (k) { if (k.charAt(0) !== '_') out[k] = body[k]; });
+    return fetch(S.sheet, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(out) })
+      .then(function (r) { if (!r.ok) throw new Error('sheet ' + r.status); return r.json(); })
+      .then(function (j) {
+        if (j && j.ok) { boxMark(body.sub, 'sent'); return j; }
+        // the sheet read it and said no (a missing answer): sending the same row again would not help, unless it says so
+        boxMark(body.sub, j && j.retry ? 'pending' : 'refused');
+        throw new Error('sheet said no');
+      });
+  }
   S.post = function (row) {
     var id = '';
     try { id = localStorage.getItem('mahala.id') || ''; if (!id) { id = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)).slice(0, 36); localStorage.setItem('mahala.id', id); } } catch (e) { /* storage blocked */ }
-    var body = Object.assign({ type: 'application', path: 'list', source: 'website', page: location.pathname.split('/').pop() || 'index.html', id: id, sentAt: new Date().toISOString() }, row);
-    try { var box = JSON.parse(localStorage.getItem('mahala.outbox') || '[]'); box.push(body); localStorage.setItem('mahala.outbox', JSON.stringify(box.slice(-5))); } catch (e) { /* storage blocked */ }
-    return fetch(S.sheet, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
+    var sub = 'S' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+    var body = Object.assign({ type: 'application', path: 'list', source: 'website', page: location.pathname.split('/').pop() || 'index.html', id: id, sentAt: new Date().toISOString() }, row, { sub: sub, _state: 'pending', _tries: 0 });
+    var box = boxRead(); box.push(body); boxWrite(box);
+    return wire(body);
   };
+  // rows the sheet never answered (the connection dropped, Google was busy): one more try each, quietly, on a later
+  // visit. Never a row from before this change (no state), one the sheet refused, or one older than two weeks.
+  S.resend = function () {
+    var now = Date.now();
+    boxRead().forEach(function (r) {
+      if (!r || r._state !== 'pending' || !r.sub || (r._tries || 0) >= 4) return;
+      var age = now - Date.parse(r.sentAt || '');
+      if (!(age > 60000) || age > 14 * 864e5) return;
+      wire(r).catch(function () { /* still not through: the next visit tries again */ });
+    });
+  };
+  try { if (S.sheet) setTimeout(S.resend, 4000); } catch (e) { /* fine */ }
   S.joinList = function (row) { return S.post(Object.assign({ path: 'list', keepPosted: 'yes' }, row)); };
 
   // Money in both currencies. The visitor's side decides which comes first: rand for South Africa, dollars for everyone

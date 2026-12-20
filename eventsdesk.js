@@ -9,13 +9,25 @@
   'use strict';
   var SITE = window.MAHALA_SITE || {};
   var KINDS = [['gathering', 'Gathering'], ['talk', 'Online talk'], ['build', 'Build day'], ['burn', 'The burn'], ['scouting', 'Scouting'],
-    ['meeting', 'Leads meeting'], ['deadline', 'Deadline'], ['comms', 'Comms'], ['pause', 'Pause']];
+    ['meeting', 'Leads meeting'], ['letter', 'Campaign letter'], ['deadline', 'Deadline'], ['comms', 'Comms'], ['pause', 'Pause']];
   var STATUS = [['proposed', 'Proposed'], ['sounding', 'Sounding out'], ['agreed', 'Agreed'], ['fixed', 'Fixed'], ['cancelled', 'Cancelled']];
+  // the checklist for each kind of event, as the backend's EV_CHECKS (the events assistant reminds the lead of what is open)
+  var CHECKS = {
+    gathering: [['venue', 'Venue confirmed'], ['tickets', 'Tickets or RSVP live'], ['post', 'Posted on socials'], ['crew', 'Crew briefed'], ['gear', 'Gear and sound packed']],
+    talk: [['guest', 'Guest confirmed'], ['link', 'Join link set'], ['post', 'Posted on socials'], ['questions', 'Questions gathered']],
+    build: [['site', 'Site confirmed'], ['tools', 'Tools and materials ready'], ['crew', 'Crew briefed'], ['food', 'Food sorted'], ['post', 'Posted on socials']],
+    scouting: [['route', 'Route and timing set'], ['transport', 'Transport sorted'], ['crew', 'Crew briefed']],
+    meeting: [['agenda', 'Agenda shared'], ['link', 'Join link set']],
+    burn: [['crew', 'Crew briefed'], ['gear', 'Gear packed'], ['transport', 'Transport sorted']],
+    letter: [['pack', 'Fortnight pack drafted'], ['approved', 'Pack approved'], ['scheduled', 'Letter scheduled'], ['posts', 'Posts scheduled'],
+      ['whatsapp', 'WhatsApp community message sent'], ['backabuddy', 'BackaBuddy update posted']]
+  };
   var ERR = {
     signin: 'Your sign-in has run out, or this is for camp leads and the core team only. Sign in again and try once more.',
     date: 'Pick the day it happens.', end: 'The last day has to be on or after the first.', title: 'Give it a name (the internal title).',
     time: 'Time is a clock time like 19:00, or morning, afternoon or evening.', kind: 'Choose what kind of event it is.',
     status: 'Choose a status.', tickets: 'The tickets or join link has to start with https://', gone: 'That event is no longer in the calendar. Refresh the list.',
+    leademail: 'The lead\u2019s email does not look right.', crewemails: 'One of the crew emails does not look right. Separate them with commas.',
     quota: 'That is a lot of changes for one day. Try again tomorrow, or ask a steward.', network: 'The calendar could not be reached. Check your connection and try again.'
   };
   var S = { host: null, list: null, err: '', open: null, showAll: false, busy: false };
@@ -53,8 +65,16 @@
       + '<span class="evwhen">' + esc(when(e)) + '</span>'
       + '<span class="evtitle">' + esc(e.title || e.ptitle || 'Untitled') + '</span>'
       + '<span class="evtags"><span class="evtag">' + esc(label(KINDS, e.kind)) + '</span><span class="evtag s-' + esc(e.status || 'proposed') + '">' + esc(label(STATUS, e.status || 'proposed')) + '</span>'
-      + (e.pub ? '<span class="evtag pub">On the site</span>' : '') + '</span></button>'
+      + (e.pub ? '<span class="evtag pub">On the site</span>' : '') + tracker(e) + '</span></button>'
       + (S.open === e.id ? form(e) : '') + '</li>';
+  }
+
+  // who leads it and how far the checklist is, on the list row (the events assistant, 18 Dec 2026)
+  function tracker(e) {
+    if (e.status === 'cancelled' || ['pause', 'deadline', 'comms'].indexOf(e.kind) >= 0) return '';
+    var list = CHECKS[e.kind] || [], done = list.filter(function (c) { return (e.checks || []).indexOf(c[0]) >= 0; }).length;
+    return (e.lead ? '<span class="evtag">Led by ' + esc(String(e.lead).split(' ')[0]) + '</span>' : '<span class="evtag warn">No lead yet</span>')
+      + (list.length ? '<span class="evtag' + (done === list.length ? ' s-fixed' : '') + '">' + done + ' of ' + list.length + ' done</span>' : '');
   }
 
   function draw() {
@@ -83,6 +103,14 @@
     return '<label class="evf' + (o.wide ? ' wide' : '') + '" for="' + id + '"><span>' + lab + '</span>' + input + (o.hint ? '<small>' + o.hint + '</small>' : '') + '</label>';
   }
 
+  function checklist(e) {
+    var list = CHECKS[e.kind] || [];
+    if (!list.length) return '';
+    return '<div class="evchecks" data-ev-checks><span class="evf"><span>Checklist</span></span>' + list.map(function (c) {
+      return '<label><input type="checkbox" name="check" value="' + c[0] + '"' + ((e.checks || []).indexOf(c[0]) >= 0 ? ' checked' : '') + '> ' + esc(c[1]) + '</label>';
+    }).join('') + '</div>';
+  }
+
   function form(e) {
     var isNew = !e.id;
     return '<form class="evform" data-ev-form="' + esc(e.id || 'new') + '" novalidate>'
@@ -91,9 +119,14 @@
       + field('date', 'Date', e, { type: 'date', req: true }) + field('end', 'Last day, if longer', e, { type: 'date' })
       + field('time', 'Time', e, { max: 10, ph: '19:00 or morning' })
       + field('kind', 'Kind', e, { select: KINDS }) + field('status', 'Status', e, { select: STATUS })
-      + field('where', 'Where (internal)', e, { max: 200, wide: true }) + field('lead', 'Lead', e, { max: 120 })
+      + field('where', 'Where (internal)', e, { max: 200, wide: true })
       + field('notes', 'Notes', e, { area: true, rows: 2, max: 2000, wide: true })
       + '</div></fieldset>'
+      + '<fieldset><legend>Who holds it</legend><p class="fine">The events assistant writes to the lead 14, 7 and 2 days before with what is still open, to the crew 2 days before, and to the lead the day after. Emails stay with the leads and the core team.</p><div class="evgrid">'
+      + field('lead', 'Lead', e, { max: 120 }) + field('leademail', 'Lead\u2019s email', e, { type: 'email', max: 120 })
+      + field('crew', 'Support crew', e, { max: 300, wide: true, ph: 'Names, comma separated' })
+      + field('crewemails', 'Crew emails', e, { max: 600, wide: true, ph: 'Comma separated' })
+      + '</div>' + checklist(e) + '</fieldset>'
       + '<fieldset><legend><label><input type="checkbox" name="pub"' + (e.pub ? ' checked' : '') + '> Show on the website</label></legend>'
       + '<p class="fine">These words are public. Leave out email addresses, phone numbers and names of people outside the core team; the site holds back any event that carries them.</p><div class="evgrid">'
       + field('ptitle', 'Public title', e, { max: 120, wide: true, hint: 'Left empty, the internal title is used.' })
@@ -114,7 +147,9 @@
     var g = function (k) { var x = f.elements[k]; return x ? x.value : ''; };
     return { id: f.dataset.evForm === 'new' ? '' : f.dataset.evForm, title: g('title'), date: g('date'), end: g('end'), time: g('time').trim().toLowerCase(),
       kind: g('kind'), status: g('status'), where: g('where'), lead: g('lead'), notes: g('notes'), pub: !!(f.elements.pub && f.elements.pub.checked),
-      ptitle: g('ptitle'), pwhere: g('pwhere'), blurb: g('blurb'), question: g('question'), tickets: g('tickets').trim() };
+      ptitle: g('ptitle'), pwhere: g('pwhere'), blurb: g('blurb'), question: g('question'), tickets: g('tickets').trim(),
+      leademail: g('leademail').trim(), crew: g('crew'), crewemails: g('crewemails'),
+      checks: Array.prototype.filter.call(f.querySelectorAll('input[name=check]'), function (x) { return x.checked; }).map(function (x) { return x.value; }) };
   }
 
   function busy(f, on, msg) {
@@ -130,7 +165,7 @@
     if (e.pub && /[\u2013\u2014]/.test([e.ptitle, e.pwhere, e.blurb, e.question].join(' '))) return busy(f, false, 'Swap the long dash in the public words for a comma or a full stop; the site holds back events that carry one.');
     busy(f, true, 'Saving\u2026');
     call({ action: 'save', event: e }).then(function (r) {
-      S.list = r.events || S.list; S.open = null; S.err = ''; draw();
+      S.busy = false; S.list = r.events || S.list; S.open = null; S.err = ''; draw();
       flash(r.id, e.pub ? 'Saved. It shows on the website within the hour.' : 'Saved.');
     }, function (x) { busy(f, false, ERR[x.error] || ERR.network); });
   }
@@ -141,7 +176,7 @@
     if (btn.dataset.sure !== '1') { btn.dataset.sure = '1'; btn.textContent = 'Tap again to cancel it'; return; }
     busy(f, true, 'Cancelling\u2026');
     call({ action: 'cancel', id: id }).then(function (r) {
-      S.list = r.events || S.list; S.open = null; draw(); flash(null, 'Cancelled. It leaves the website within the hour; set its status again to bring it back.');
+      S.busy = false; S.list = r.events || S.list; S.open = null; draw(); flash(null, 'Cancelled. It leaves the website within the hour; set its status again to bring it back.');
     }, function (x) { busy(f, false, ERR[x.error] || ERR.network); });
   }
 
@@ -163,6 +198,11 @@
     else if (t.hasAttribute('data-ev-cancel')) cancel(t.dataset.evCancel, t);
   });
   document.addEventListener('change', function (ev) {
+    var t = ev.target;
+    if (t && t.name === 'kind' && t.form && t.form.dataset.evForm) {
+      var box = t.form.querySelector('[data-ev-checks]'), html = checklist({ kind: t.value, checks: [] }), tmp = document.createElement('div'); tmp.innerHTML = html;
+      if (box) box.replaceWith(tmp.firstChild || document.createTextNode('')); else if (html) { var fs = t.form.querySelectorAll('fieldset')[1]; if (fs) fs.insertAdjacentHTML('beforeend', html); }
+    }
     if (ev.target && ev.target.hasAttribute && ev.target.hasAttribute('data-ev-all')) { S.showAll = ev.target.checked; draw(); }
   });
   document.addEventListener('submit', function (ev) {

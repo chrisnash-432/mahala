@@ -26,8 +26,11 @@ Static files, no build step. Preview with `python3 -m http.server` and check at 
 | `index.html` | Front page: The Seed's story one line at a time, then the Mahalaverse |
 | `seed.html`, `camp.html` | The Seed and The camp. They open over the front page; Close returns to the same place. `camp.html` holds the four-step Join the camp application |
 | `mahalaverse.js` | The public edition of the Mahalaverse (no accounts; members' features hidden) |
+| `walk.html`, `walk/` | A prototype of the Mahalaverse in first person (Dec 2026): you walk the way as an avatar. Not linked from any page until the stewards say so. Its words come from `mahalaverse.js` through `walk/content.js` |
+| `walk/inworld.js` | The first-person switch inside the Mahalaverse (live Dec 2026): one button changes the view, and you walk the same world as your character. It rebuilds nothing; it drives `mahalaverse.js` through `window.__mahala`. Loaded by one line in `index.html` |
 | `join.js` | The application form logic |
 | `site.js` | Settings every page shares: `donateUrl`, `target`, `buildWeek`, `sheet`, `fx`, `raised`, `members` |
+| `shell.js` | The shared shell: signed in, the account chip on every page opens one menu of the places that person can go; the public pages get a foot row of doors. Loaded on every page after the accounts script |
 | `assets/shim/claude-shim.js` | Accounts: sign-in, "claim your thread", and the game's data on the member database. Built from Mahala OS `platform/shim/`; never edit this copy. It does nothing until `site.js` `members` has the project's address |
 | `apps-script-standalone.gs` | A copy of the applications backend that runs in Google Apps Script. Change the live script first, then this copy, so they always match |
 | `assets/`, `camp-media/`, `seed-media/`, `seed/` | Images, audio, films and the 3D model. `seed/model/` holds vendor code |

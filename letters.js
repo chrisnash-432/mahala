@@ -50,7 +50,7 @@
   function b64u(buf) { var s = '', b = new Uint8Array(buf); for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
 
   // ---------------------------------------------------------------- the letter, as build_letters.py's page()
-  function cta(L) { return HOME + '?' + new URLSearchParams({ ref: L.ref, by: L.by }).toString(); }
+  function cta(L) { return HOME + 'camp.html?' + new URLSearchParams({ ref: L.ref, by: L.by }).toString() + '#apply'; }   // straight to their own door on the camp page
   function letterHtml(L) {
     var mine = paras(L.words), seen = L.signs.length ? '\n    <p class="label">What ' + esc(L.by) + ' sees in you</p>\n    <ul class="signs">' + L.signs.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ul>' : '';
     var card = '';

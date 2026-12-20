@@ -6,7 +6,6 @@
 <title>Mahala · The Seed</title>
 <meta name="description" content="The Seed is an architectural exploration in sacred geometry, synergising sound, light, and space. A temple open to all, rising with Mahala at AfrikaBurn 2027.">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Mahala"><meta property="og:title" content="Mahala · The Seed"><meta property="og:description" content="The Seed is an architectural exploration in sacred geometry, synergising sound, light, and space. A temple open to all, rising with Mahala at AfrikaBurn 2027."><meta property="og:url" content="https://wearemahala.com/seed.html"><meta property="og:image" content="https://wearemahala.com/seed/img/m0_wide.jpg"><meta property="og:image:width" content="1600"><meta property="og:image:height" content="1000"><meta property="og:image:alt" content="The Seed at first light, a concept visualisation"><meta name="twitter:card" content="summary_large_image">
-<meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#F7F2EA">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Jost:wght@300;400;500&family=Marcellus&family=Pinyon+Script&display=swap">
@@ -44,7 +43,7 @@ button { -webkit-tap-highlight-color: transparent; }
 img { max-width: 100%; }
 [hidden] { display: none !important; }
 .vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-:focus-visible { outline: 2px solid var(--warm); outline-offset: 3px; border-radius: 6px; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 6px; box-shadow: 0 0 0 3px var(--warm); }   /* ink ring with a pale halo: seen on paper and on the night scenes */
 
 /* ------------------------------------------------------------------ the scene: live 3D, or the renders until it is ready */
 #gl { position: fixed; inset: 0; width: 100vw; height: 100lvh; display: block; z-index: 0; touch-action: pan-y; opacity: 0; transition: opacity 1.4s ease; }
@@ -666,8 +665,9 @@ html.join-open, html.join-open body { overflow: hidden; }
     <div class="page-acts seed-close"><button class="secondary" type="button" data-page-close>Close</button></div>
   </div>
 </div>
-<script src="site.js?v=12"></script>
+<script src="site.js?v=13"></script>
 <script src="assets/shim/claude-shim.js?v=22"></script>
+<script src="shell.js?v=1" defer></script>
 <script>
 (function () {
   var SITE = window.MAHALA_SITE || {};
@@ -708,7 +708,7 @@ html.join-open, html.join-open body { overflow: hidden; }
   var playIt = function () { ours = true; var p = SND ? SND.play(film) : film.play().catch(function () {}); Promise.resolve(p).then(function () { setTimeout(function () { ours = false; }, 0); }); };
   film.addEventListener('volumechange', function () { if (!ours && SND && film.played.length) SND.set(!film.muted); });
   // Data Saver or reduced motion: the poster waits for a tap on play, and nothing downloads before it
-  var quiet = (navigator.connection && navigator.connection.saveData) || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var quiet = (navigator.connection && (navigator.connection.saveData || /(^|-)(2g|3g)$/.test(String(navigator.connection.effectiveType || '')))) || matchMedia('(prefers-reduced-motion: reduce)').matches;
   film.muted = true; film.loop = true; film.setAttribute('playsinline', ''); film.preload = quiet ? 'none' : 'auto';
   shape(); (phone.addEventListener ? phone.addEventListener('change', shape) : phone.addListener(shape));
   // it plays, without sound, while it is on screen; the controls give the sound
