@@ -16,7 +16,7 @@ window.MAHALA_SITE = {
   // Raised so far for The Seed, one total every page shows: the camp reserves carried from 2026 (Mahala OS T-005),
   // grants received (the AfrikaBurn art grant of R 50 000), and the BackaBuddy total. carried and grants are entered by a
   // steward; backabuddy, donors and enteredOn are updated every hour by .github/sync_raised.py from BackaBuddy's own data.
-  raised: { carried: 70000, grants: 50000, backabuddy: 18606, donors: 5, enteredOn: '2026-12-18' },
+  raised: { carried: 70000, grants: 50000, backabuddy: 28606, donors: 6, enteredOn: '2026-12-23' },
   // Accounts ("claim your thread"): the member database's address and its public anon key, from the Supabase project's
   // API settings (Mahala OS platform/docs/SETUP.md). Both are public by design: the database's own rules decide what
   // anyone may read or write. Left empty, there are no accounts and the site runs exactly as before.
