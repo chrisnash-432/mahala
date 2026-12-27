@@ -1357,6 +1357,7 @@ function taskWords_(t, full) {
   else if (!t.why && t.part) out.push('Part of ' + t.part + '.');
   return out;
 }
+function taskGroupOf_(p, id) { var t = (p.tasks || []).filter(function (x) { return x.id === id; })[0]; return t && t.group ? 1 : 0; }
 function taskMail_(p, parts, week) {
   var first = String(p.name || '').split(' ')[0] || 'there', title = function (t) { return t.title + (t.priority === 'essential' ? ' (essential)' : ''); };
   var words = function (t, full, pad) { return taskWords_(t, full).map(function (w) { return '\n' + pad + w; }).join(''); };
@@ -1367,9 +1368,12 @@ function taskMail_(p, parts, week) {
     if (week.soon.length) out.push('Coming into bloom this week:\n' + week.soon.map(function (t) { return '  - ' + title(t) + ', ' + taskWhen_(t.due) + (t.group ? ' (with your circle)' : '') + words(t, false, '    '); }).join('\n'));
     if (week.late.length) out.push('Past their date, waiting for a word' + (week.late.length > 8 ? ' (the first eight of ' + week.late.length + ')' : '') + ':\n' +
       week.late.slice(0, 8).map(function (t) { return '  - ' + title(t) + ', was ' + taskWhen_(t.due) + '.' + words(t, false, '    ') + '\n    Done or a new date: ' + TASKS_HOME + '#do=' + t.id + ':date'; }).join('\n'));
-    if (week.asks.length) out.push('The steward has a hunch these may already be done. One tap each:\n' + week.asks.map(function (a) {
+    // five at most, own steps before the group's, so a long backlog stays a few taps (dry week, 21 Dec: one email held 15)
+    var asks = week.asks.slice().sort(function (a, b) { return taskGroupOf_(p, a.id) - taskGroupOf_(p, b.id); });
+    if (asks.length) out.push('The steward has a hunch these may already be done. One tap each:\n' + asks.slice(0, 5).map(function (a) {
       var t = (p.tasks || []).filter(function (x) { return x.id === a.id; })[0];
-      return '  - ' + (t ? t.title : a.id) + (a.why ? ' (' + a.why + ')' : '') + '\n' + taskLinks_(a.id); }).join('\n'));
+      return '  - ' + (t ? t.title : a.id) + (a.why ? ' (' + a.why + ')' : '') + '\n' + taskLinks_(a.id); }).join('\n') +
+      (asks.length > 5 ? '\n  ...and ' + (asks.length - 5) + ' more waiting in Basecamp, under Waiting for your yes.' : ''));
   }
   out.push('Everything lives in Basecamp: ' + TASKS_HOME + '#mine\nToo many of these? Pause them or stop them under Email reminders, at the foot of Your tasks.');
   out.push('With you in the dust and the dance,\nMahala');
