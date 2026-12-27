@@ -1134,48 +1134,48 @@ function assistLeadMail_(e, n, tz) {
   var name = e.title || e.ptitle, first = String(e.lead || '').split(' ')[0] || 'there';
   var wa = name + ': ' + when + ' at ' + (e.pwhere || where) + '. ' + (e.blurb || '') + (e.tickets ? ' ' + e.tickets : '');
   var lines = [
-    'Hi ' + first + ',',
-    name + ' is ' + (n <= 0 ? 'today' : n === 1 ? 'tomorrow' : 'in ' + n + ' days') + ': ' + when + ', ' + where + '.',
-    e.crew ? 'Your crew: ' + e.crew + '.' : 'There is no support crew on it yet. If you would like a hand, say so in the leads group.',
-    open.length ? 'Still open on the checklist:\n' + open.map(function (x) { return '  - ' + x; }).join('\n') : 'Everything on the checklist is done. Beautiful.',
+    'Hello ' + first + ',',
+    name + (n <= 0 ? ' is today' : n === 1 ? ' arrives tomorrow' : ' arrives in ' + n + ' days') + ': ' + when + ', ' + where + '.',
+    e.crew ? 'Walking beside you: ' + e.crew + '.' : 'Nobody has joined you on the crew yet. If you would like a hand, call out in the leads group: someone always answers.',
+    open.length ? 'Still waiting on the checklist:\n' + open.map(function (x) { return '  - ' + x; }).join('\n') : 'Every item on the checklist is done. The stage is set.',
     'Tick things off or change the details in the events calendar: ' + ASSIST_HOME,
-    'A WhatsApp line you can paste:\n' + wa.trim(),
-    'Thank you for holding this one.\nMahala'
+    'A line to share on WhatsApp, ready to paste:\n' + wa.trim(),
+    'Thank you for holding this one with care.\nMahala'
   ];
-  return { subject: name + ': ' + (n <= 0 ? 'today' : n === 1 ? 'tomorrow' : n + ' days to go'), body: lines.join('\n\n') };
+  return { subject: name + (n <= 0 ? ' is today' : n === 1 ? ' arrives tomorrow' : ': ' + n + ' days to go'), body: lines.join('\n\n') };
 }
 // The letter reminders: what to do at each stage, what is still open, and where to tick it off
 function assistLetterMail_(e, stage, n, tz) {
   var open = assistOpen_(e), name = e.title || e.ptitle, first = String(e.lead || '').split(' ')[0] || 'there';
   var when = Utilities.formatDate(Utilities.parseDate(e.date, tz, 'yyyy-MM-dd'), tz, 'EEEE d MMMM');
   var todo = {
-    10: 'This week the fortnight pack gets drafted: the letter (about 400 words), four or five posts, the WhatsApp texts and the BackaBuddy update, each with the latest total from the website. Ask Claude in the Mahala project for the pack if it has not arrived.',
-    3: 'Today or tomorrow: read the pack, change any words, approve it, and schedule the letter for ' + when + ' morning.' + (e.crew ? ' ' + e.crew + ' will read it too.' : ''),
-    1: 'Tomorrow it goes out. Check the letter is scheduled, the posts are scheduled for the fortnight, and the WhatsApp text is ready to paste.',
-    0: 'The letter goes out this morning. Once it is out, paste the WhatsApp message in the Mahala community and post the same news as a BackaBuddy update.'
+    10: 'This week the fortnight pack takes shape: the letter (about 400 words), four or five posts, the WhatsApp texts and the BackaBuddy update, each with the latest total from the website. If the pack has not found you yet, ask Claude in the Mahala project for it.',
+    3: 'Today or tomorrow: read the pack, change any words that want changing, give it your yes, and schedule the letter for ' + when + ' morning.' + (e.crew ? ' ' + e.crew + ' will read it too.' : ''),
+    1: 'Tomorrow it takes flight. Check the letter is scheduled, the posts are lined up for the fortnight, and the WhatsApp text is ready to paste.',
+    0: 'The letter takes flight this morning. Once it is out, share the WhatsApp message in the Mahala community and post the same news as a BackaBuddy update.'
   }[stage];
   var lines = [
-    'Hi ' + first + ',',
-    name + (n <= 0 ? ' goes out today.' : ' goes out ' + (n === 1 ? 'tomorrow' : 'on ' + when + ', in ' + n + ' days') + '.'),
+    'Hello ' + first + ',',
+    name + (n <= 0 ? ' sets off today.' : ' sets off ' + (n === 1 ? 'tomorrow' : 'on ' + when + ', in ' + n + ' days') + '.'),
     todo,
-    open.length ? 'Still open:\n' + open.map(function (x) { return '  - ' + x; }).join('\n') : 'Everything on the list is done. Beautiful.',
+    open.length ? 'Still waiting:\n' + open.map(function (x) { return '  - ' + x; }).join('\n') : 'Every item on the list is done. The stage is set.',
     'Tick things off in the events calendar: ' + ASSIST_HOME + '\nThe whole campaign at a glance: ' + CAMPAIGN_HOME,
     'Mahala'
   ];
-  return { subject: name + ': ' + (n <= 0 ? 'out today' : n === 1 ? 'out tomorrow' : stage === 10 ? 'time to draft the pack' : 'approve the pack'), body: lines.join('\n\n') };
+  return { subject: name + ': ' + (n <= 0 ? 'it sets off today' : n === 1 ? 'it sets off tomorrow' : stage === 10 ? 'time to gather the pack' : 'the pack is waiting for your yes'), body: lines.join('\n\n') };
 }
 function assistLetterCrewMail_(e, n, tz) {
   var name = e.title || e.ptitle, when = Utilities.formatDate(Utilities.parseDate(e.date, tz, 'yyyy-MM-dd'), tz, 'EEEE d MMMM');
-  return { subject: 'Please read the pack for ' + name, body: ['Hello,',
-    name + ' goes out on ' + when + '. ' + (e.lead ? e.lead + ' has' : 'The core team has') + ' the fortnight pack ready to read: the letter, the posts and the WhatsApp texts.',
-    'A quick read and a yes, or a change, by tomorrow keeps it on time. Reply to ' + (e.leademail || 'love@wearemahala.com') + '.',
-    'Thank you.\nMahala'].join('\n\n') };
+  return { subject: 'A pack to read for ' + name, body: ['Hello, fellow temple builder,',
+    name + ' sets off on ' + when + '. ' + (e.lead ? e.lead + ' has' : 'The core team has') + ' the fortnight pack ready for your eyes: the letter, the posts and the WhatsApp texts.',
+    'A quick read and a yes, or a change, by tomorrow keeps it on its path. Reply to ' + (e.leademail || 'love@wearemahala.com') + '.',
+    'Thank you for lending your eyes.\nMahala'].join('\n\n') };
 }
 function assistLetterAfterMail_(e) {
   var name = e.title || e.ptitle, first = String(e.lead || '').split(' ')[0] || 'there';
-  return { subject: name + ': replies and numbers', body: ['Hi ' + first + ',',
-    name + ' went out yesterday. Two small things today: answer any replies in love@, and note how it landed (opens and clicks if the sender shows them, new sign-ups, gifts on BackaBuddy).',
-    'If anything in the letter sparked a conversation, it can seed the next one. The campaign at a glance: ' + CAMPAIGN_HOME,
+  return { subject: name + ': how it landed', body: ['Hello ' + first + ',',
+    name + ' went out into the world yesterday. Two small things today: answer any replies in love@, and note how it landed (opens and clicks if the sender shows them, new sign-ups, gifts on BackaBuddy).',
+    'If anything in the letter sparked a conversation, let it seed the next one. The campaign at a glance: ' + CAMPAIGN_HOME,
     'Mahala'].join('\n\n') };
 }
 function assistCrewMail_(e, tz) {
@@ -1183,13 +1183,13 @@ function assistCrewMail_(e, tz) {
   return { subject: name + ' is almost here', body: ['Hello crew,',
     name + ': ' + assistWhen_(e, tz) + ', ' + (e.where || e.pwhere || 'place to be confirmed') + '.',
     e.lead ? e.lead + ' is leading it' + (e.leademail ? ' (' + e.leademail + ')' : '') + ', so any questions go to them.' : '',
-    e.blurb || '', 'Thank you for showing up for this.\nMahala'].filter(String).join('\n\n') };
+    e.blurb || '', 'Thank you for showing up for this. See you there.\nMahala'].filter(String).join('\n\n') };
 }
 function assistAfterMail_(e) {
   var name = e.title || e.ptitle, first = String(e.lead || '').split(' ')[0] || 'there';
-  return { subject: 'How did ' + name + ' go?', body: ['Hi ' + first + ',',
-    'Thank you for leading ' + name + '. How did it go? Reply with a few lines: what worked, what to change next time, and roughly how many came.',
-    'If you have photos or clips, reply with them or share a folder. They help the next letter and the socials a lot.',
+  return { subject: 'How did ' + name + ' go?', body: ['Hello ' + first + ',',
+    'Thank you for leading ' + name + '. How did it go? Reply with a few lines: what sparkled, what to change next time, and roughly how many came.',
+    'If you caught any photos or clips, reply with them or share a folder. They feed the next letter and the socials.',
     'Mahala'].join('\n\n') };
 }
 function assistDigest_(events, days) {
@@ -1202,7 +1202,7 @@ function assistDigest_(events, days) {
     var open = assistOpen_(e); if (open.length && days(e.date) <= 7) gaps.push(open.length + ' checklist item' + (open.length > 1 ? 's' : '') + ' open');
     return '- ' + e.date + '  ' + (e.title || e.ptitle) + ' (' + (e.status || 'proposed') + ')' + (e.lead ? ', led by ' + e.lead : '') + (gaps.length ? '  >> ' + gaps.join(', ') : '');
   });
-  return { subject: 'Mahala events: the next four weeks', body: ['The next four weeks, from the events calendar:', rows.join('\n'),
+  return { subject: 'Mahala events: the next four weeks', body: ['What is coming over the next four weeks, from the events calendar:', rows.join('\n'),
     'Fix gaps in the events calendar: ' + ASSIST_HOME, 'Mahala events assistant'].join('\n\n') };
 }
 
@@ -1297,7 +1297,7 @@ function taskNudges_(key) {
 function taskDays_(due, today) { return due ? Math.round((Date.parse(due + 'T00:00:00Z') - Date.parse(today + 'T00:00:00Z')) / 864e5) : null; }
 function taskWhen_(due) { var d = new Date(due + 'T00:00:00Z'); return d.getUTCDate() + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getUTCMonth()]; }
 function taskLinks_(id) {
-  return '    Done: ' + TASKS_HOME + '#do=' + id + ':done\n    Still going: ' + TASKS_HOME + '#do=' + id + ':going\n    New date: ' + TASKS_HOME + '#do=' + id + ':date';
+  return '    Done: ' + TASKS_HOME + '#do=' + id + ':done\n    Still growing: ' + TASKS_HOME + '#do=' + id + ':going\n    New date: ' + TASKS_HOME + '#do=' + id + ':date';
 }
 
 /** What goes to one person today, or null. Pure: the tests and the preview call it without sending anything. */
@@ -1308,8 +1308,8 @@ function taskPlan_(p, today, monday, sent) {
   (p.tasks || []).forEach(function (t) {
     if (t.group || t.priority === 'nice' || !t.due) return;
     var n = taskDays_(t.due, today), k;
-    if (t.priority === 'essential' && n >= 1 && n <= 2 && fresh(k = t.id + '|B2|' + t.due)) { keys.push(k); parts.push({ t: t, say: 'is due ' + (n === 1 ? 'tomorrow' : 'in two days') + ', ' + taskWhen_(t.due) }); }
-    if (n <= -1 && n >= -3 && fresh(k = t.id + '|A1|' + t.due)) { keys.push(k); parts.push({ t: t, say: 'was due ' + taskWhen_(t.due) + '. Is it done, still going, or does it need a new date?' }); }
+    if (t.priority === 'essential' && n >= 1 && n <= 2 && fresh(k = t.id + '|B2|' + t.due)) { keys.push(k); parts.push({ t: t, kind: 'before', soon: n === 1 ? 'tomorrow' : 'in two days', say: 'is nearly here: due ' + (n === 1 ? 'tomorrow' : 'in two days') + ', ' + taskWhen_(t.due) + '.' }); }
+    if (n <= -1 && n >= -3 && fresh(k = t.id + '|A1|' + t.due)) { keys.push(k); parts.push({ t: t, kind: 'after', say: 'slipped past its date, ' + taskWhen_(t.due) + '. Is it done, still growing, or ready for a new date?' }); }
   });
   var week = null;
   if (monday && fresh(k = p.person + '|MON|' + today)) {
@@ -1327,15 +1327,15 @@ function taskPlan_(p, today, monday, sent) {
 function taskPush_(parts, week) {
   if (parts.length === 1 && !week) {
     var x = parts[0];
-    return { title: x.t.title, body: x.say.indexOf('was due') === 0 ? 'Was due ' + taskWhen_(x.t.due) + '. Done, still going, or a new date?' : 'Due ' + (x.say.indexOf('tomorrow') > 0 ? 'tomorrow' : 'in two days') + ', ' + taskWhen_(x.t.due) + '.',
+    return { title: x.t.title, body: x.kind === 'after' ? 'Slipped past ' + taskWhen_(x.t.due) + '. Done, still growing, or a new date?' : 'Nearly here: due ' + x.soon + ', ' + taskWhen_(x.t.due) + '.',
       url: TASKS_HOME + '#do=' + x.t.id + ':going', tag: 'mahala-tasks' };
   }
   var bits = [];
-  if (parts.length) bits.push(parts.length + (parts.length === 1 ? ' step needs' : ' steps need') + ' a word today');
+  if (parts.length) bits.push(parts.length + (parts.length === 1 ? ' step would love' : ' steps would love') + ' a word today');
   if (week && week.soon.length) bits.push(week.soon.length + ' due this week');
   if (week && week.late.length) bits.push(week.late.length + ' past their date');
-  if (week && week.asks.length) bits.push(week.asks.length + ' the steward thinks may be done');
-  return { title: parts.length ? 'Basecamp today' : 'Your week in Basecamp', body: bits.join(', ') + '.', url: TASKS_HOME + '#mine', tag: 'mahala-tasks' };
+  if (week && week.asks.length) bits.push(week.asks.length + ' the steward has a hunch are done');
+  return { title: parts.length ? 'A word from Basecamp' : 'Your week in Basecamp', body: bits.join(', ') + '.', url: TASKS_HOME + '#mine', tag: 'mahala-tasks' };
 }
 /** Phone notifications through the push function, with the reminders key. dry: count the phones, send nothing. */
 function taskPushSend_(key, items, dry) {
@@ -1347,23 +1347,38 @@ function taskPushSend_(key, items, dry) {
   if (code !== 200) { console.log('Phone notifications: the push function answered ' + code + ' ' + (j.error || '')); return { sent: 0, browsers: 0, error: j.error || String(code) }; }
   return j;
 }
+/** What a step is and why it matters (Chris, 27 Dec 2026), from the plan: its description, why, what it opens. */
+function taskWords_(t, full) {
+  var out = [];
+  if (full && t.detail) out.push(t.detail);
+  if (t.why) out.push('Why it matters: ' + t.why);
+  if (t.unlocks && t.unlocks.length) out.push('It unlocks: ' + t.unlocks.join('; ') + '.');
+  else if (!t.why && t.towards) out.push('It moves ' + (t.part || 'the camp') + ' toward: ' + t.towards + '.');
+  else if (!t.why && t.part) out.push('Part of ' + t.part + '.');
+  return out;
+}
+function taskGroupOf_(p, id) { var t = (p.tasks || []).filter(function (x) { return x.id === id; })[0]; return t && t.group ? 1 : 0; }
 function taskMail_(p, parts, week) {
   var first = String(p.name || '').split(' ')[0] || 'there', title = function (t) { return t.title + (t.priority === 'essential' ? ' (essential)' : ''); };
-  var out = ['Hi ' + first + ','];
-  parts.forEach(function (x) { out.push(title(x.t) + ' ' + x.say + '\n' + taskLinks_(x.t.id)); });
+  var words = function (t, full, pad) { return taskWords_(t, full).map(function (w) { return '\n' + pad + w; }).join(''); };
+  var out = ['Hello ' + first + ',', 'A small breeze from Basecamp. The Seed grows one step at a time, and a few of those steps are in your hands.'];
+  parts.forEach(function (x) { out.push(title(x.t) + ' ' + x.say + words(x.t, true, '    ') + '\n' + taskLinks_(x.t.id)); });
   if (week) {
-    out.push(parts.length ? 'And your week in Basecamp:' : 'Your week in Basecamp:');
-    if (week.soon.length) out.push('Due this week:\n' + week.soon.map(function (t) { return '  - ' + title(t) + ', ' + taskWhen_(t.due) + (t.group ? ' (with the group)' : ''); }).join('\n'));
-    if (week.late.length) out.push('Past their date' + (week.late.length > 8 ? ' (the first eight of ' + week.late.length + ')' : '') + ':\n' +
-      week.late.slice(0, 8).map(function (t) { return '  - ' + title(t) + ', was ' + taskWhen_(t.due) + '. New date or done: ' + TASKS_HOME + '#do=' + t.id + ':date'; }).join('\n'));
-    if (week.asks.length) out.push('The steward thinks these may be done. One tap each:\n' + week.asks.map(function (a) {
+    out.push(parts.length ? 'And the shape of your week:' : 'The shape of your week:');
+    if (week.soon.length) out.push('Coming into bloom this week:\n' + week.soon.map(function (t) { return '  - ' + title(t) + ', ' + taskWhen_(t.due) + (t.group ? ' (with your circle)' : '') + words(t, false, '    '); }).join('\n'));
+    if (week.late.length) out.push('Past their date, waiting for a word' + (week.late.length > 8 ? ' (the first eight of ' + week.late.length + ')' : '') + ':\n' +
+      week.late.slice(0, 8).map(function (t) { return '  - ' + title(t) + ', was ' + taskWhen_(t.due) + '.' + words(t, false, '    ') + '\n    Done or a new date: ' + TASKS_HOME + '#do=' + t.id + ':date'; }).join('\n'));
+    // five at most, own steps before the group's, so a long backlog stays a few taps (dry week, 21 Dec: one email held 15)
+    var asks = week.asks.slice().sort(function (a, b) { return taskGroupOf_(p, a.id) - taskGroupOf_(p, b.id); });
+    if (asks.length) out.push('The steward has a hunch these may already be done. One tap each:\n' + asks.slice(0, 5).map(function (a) {
       var t = (p.tasks || []).filter(function (x) { return x.id === a.id; })[0];
-      return '  - ' + (t ? t.title : a.id) + (a.why ? ' (' + a.why + ')' : '') + '\n' + taskLinks_(a.id); }).join('\n'));
+      return '  - ' + (t ? t.title : a.id) + (a.why ? ' (' + a.why + ')' : '') + '\n' + taskLinks_(a.id); }).join('\n') +
+      (asks.length > 5 ? '\n  ...and ' + (asks.length - 5) + ' more waiting in Basecamp, under Waiting for your yes.' : ''));
   }
-  out.push('Everything is in Basecamp: ' + TASKS_HOME + '#mine\nTo pause these or stop them, use Email reminders at the foot of Your tasks.');
-  out.push('Mahala');
-  var subject = !parts.length ? 'Your week in Basecamp' : parts.length > 1 ? parts.length + ' things in Basecamp today'
-    : parts[0].t.title + (parts[0].say.indexOf('was due') === 0 ? ': done, still going, or a new date?' : ': coming up');
+  out.push('Everything lives in Basecamp: ' + TASKS_HOME + '#mine\nToo many of these? Pause them or stop them under Email reminders, at the foot of Your tasks.');
+  out.push('With you in the dust and the dance,\nMahala');
+  var subject = !parts.length ? 'Your week in Basecamp' : parts.length > 1 ? parts.length + ' seeds to tend in Basecamp today'
+    : parts[0].t.title + (parts[0].kind === 'after' ? ': done, still growing, or a new date?' : ': nearly here');
   return { subject: subject, body: out.join('\n\n') };
 }
 
