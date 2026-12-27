@@ -11,7 +11,8 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,400&family=Jost:wght@300;400;500&family=Marcellus&display=swap">
 <script src="site.js?v=15"></script>
 <script src="assets/shim/claude-shim.js?v=23"></script>
-<script src="shell.js?v=5" defer></script>
+<link rel="stylesheet" href="assets/logo/logo.css?v=1">
+<script src="shell.js?v=6" defer></script>
 <style>
 /* Your Mahala, prototype 2 (4 Nov 2026). One page about you, the same on the site and in the Mahalaverse.
    The people here are made up; nothing is read from or saved to the member database.
@@ -692,7 +693,7 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <a class="mark" href="./">MAHALA</a><span class="sp"></span>
+  <a class="mark mlogo" href="./" aria-label="Mahala, the front page"><i></i><i></i></a><span class="sp"></span>
   <span data-mahala-doors></span>
   <span class="fbwrap"><button type="button" class="tellbtn" id="tellBtn" aria-haspopup="dialog" aria-describedby="fbCard">Feedback</button>
   <span class="fbcard" id="fbCard" role="tooltip"><b>Help us make this together</b>Test it, tell us about glitches, share your creative ideas, and co-create a better platform with us. Take a screenshot and share it here.</span></span>
@@ -1629,7 +1630,7 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
         + '<div class="row"><button type="button" class="btn small" id="soulSave">Tell us</button><span class="sub">Only you and the stewards see it.</span></div><p class="said" id="soulSaid" aria-live="polite"></p></div>';
     }
     // the door to correct the record sits at the very end: under your profile when there is one, else here
-    return '<div class="soul" id="soul">' + h + '<p class="sig">MAHALA</p>' + soulYears() + (P.known ? '' : FIXIT) + '</div>';
+    return '<div class="soul" id="soul">' + h + '<p class="sig"><span class="mlogo" role="img" aria-label="Mahala"><i></i><i></i></span></p>' + soulYears() + (P.known ? '' : FIXIT) + '</div>';
   }
   var FIXIT = '<details class="fixit"><summary>Something missing or not quite right?</summary><textarea id="fixText" aria-label="What is missing or not quite right" rows="2" maxlength="1000" placeholder="A year you camped, a hat you wore, a name, a word that is not yours"></textarea><div class="row" style="margin-top:6px"><button type="button" class="btn small ghost" id="fixSend">Send to the stewards</button></div><p class="said" id="fixSaid" aria-live="polite"></p></details>';
 

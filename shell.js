@@ -209,8 +209,8 @@
       Object.keys(attrs).forEach(function (k) { el.setAttribute(k, attrs[k]); }); h.appendChild(el);
     };
     add('link', 'rel', 'manifest', { href: 'manifest.webmanifest' });
-    if (!h.querySelector('link[rel~="icon"]')) add('link', 'rel', 'icon', { type: 'image/png', href: APP + 'favicon-48.png' });
-    add('link', 'rel', 'apple-touch-icon', { href: APP + 'apple-touch-icon.png' });
+    if (!h.querySelector('link[rel~="icon"]')) add('link', 'rel', 'icon', { type: 'image/png', href: APP + 'favicon-48.png?v=2' });
+    add('link', 'rel', 'apple-touch-icon', { href: APP + 'apple-touch-icon.png?v=2' });
     add('meta', 'name', 'mobile-web-app-capable', { content: 'yes' });
     add('meta', 'name', 'apple-mobile-web-app-title', { content: 'Mahala' });
     // The bar above the page takes the page's own ground, so dark pages (the front page, The Seed) stay dark
@@ -250,7 +250,7 @@
   }
   function openSheet(title, inner) {
     sheet = document.createElement('div'); sheet.className = 'msh-app'; sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true'); sheet.setAttribute('aria-labelledby', 'msh-app-h');
-    sheet.innerHTML = '<div><img src="' + APP + 'icon-192.png" alt=""><h2 id="msh-app-h">' + esc(title) + '</h2>' + inner + '</div>';
+    sheet.innerHTML = '<div><img src="' + APP + 'icon-192.png?v=2" alt=""><h2 id="msh-app-h">' + esc(title) + '</h2>' + inner + '</div>';
     document.body.appendChild(sheet);
     sheet.addEventListener('click', function (e) { if (e.target === sheet || (e.target.closest && e.target.closest('[data-close]'))) closeApp(); });
     sheet.addEventListener('keydown', function (e) {

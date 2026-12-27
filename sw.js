@@ -6,9 +6,9 @@
    - It keeps no one's data: sign-in, the member database, the forms and the sheets are on other addresses and are never
      touched here. Letters (letter/), films, sound and the 3D models are never kept either.
    Change KEEP when the rules change, so old copies are cleared. */
-const KEEP = 'mahala-v1';
+const KEEP = 'mahala-v2';
 const WAIT = 8000;
-const FIRST = ['offline.html', 'me.html', 'site.js', 'shell.js', 'assets/app/icon-192.png'];
+const FIRST = ['offline.html', 'me.html', 'site.js', 'shell.js', 'assets/app/icon-192.png?v=2'];
 const FRESH = /\.(?:html|js|mjs|css|json|webmanifest)$/i;
 const STILL = /\.(?:png|jpe?g|webp|avif|gif|svg|ico|woff2?)$/i;
 const NEVER = /\.(?:mp4|webm|mov|m4v|mp3|m4a|ogg|wav|glb|gltf|bin|hdr|ktx2|wasm|pdf|zip)$/i;
@@ -79,8 +79,8 @@ self.addEventListener('push', (e) => {
   const title = String(m.title || 'Mahala').slice(0, 80);
   e.waitUntil(self.registration.showNotification(title, {
     body: String(m.body || '').slice(0, 240),
-    icon: 'assets/app/icon-192.png',
-    badge: 'assets/app/badge-96.png',
+    icon: 'assets/app/icon-192.png?v=2',
+    badge: 'assets/app/badge-96.png?v=2',
     tag: String(m.tag || 'mahala'),
     renotify: !!m.tag,
     data: { url: String(m.url || 'me.html') }
