@@ -1347,15 +1347,26 @@ function taskPushSend_(key, items, dry) {
   if (code !== 200) { console.log('Phone notifications: the push function answered ' + code + ' ' + (j.error || '')); return { sent: 0, browsers: 0, error: j.error || String(code) }; }
   return j;
 }
+/** What a step is and why it matters (Chris, 27 Dec 2026), from the plan: its description, why, what it opens. */
+function taskWords_(t, full) {
+  var out = [];
+  if (full && t.detail) out.push(t.detail);
+  if (t.why) out.push('Why it matters: ' + t.why);
+  if (t.unlocks && t.unlocks.length) out.push('It unlocks: ' + t.unlocks.join('; ') + '.');
+  else if (!t.why && t.towards) out.push('It moves ' + (t.part || 'the camp') + ' toward: ' + t.towards + '.');
+  else if (!t.why && t.part) out.push('Part of ' + t.part + '.');
+  return out;
+}
 function taskMail_(p, parts, week) {
   var first = String(p.name || '').split(' ')[0] || 'there', title = function (t) { return t.title + (t.priority === 'essential' ? ' (essential)' : ''); };
+  var words = function (t, full, pad) { return taskWords_(t, full).map(function (w) { return '\n' + pad + w; }).join(''); };
   var out = ['Hello ' + first + ',', 'A small breeze from Basecamp. The Seed grows one step at a time, and a few of those steps are in your hands.'];
-  parts.forEach(function (x) { out.push(title(x.t) + ' ' + x.say + '\n' + taskLinks_(x.t.id)); });
+  parts.forEach(function (x) { out.push(title(x.t) + ' ' + x.say + words(x.t, true, '    ') + '\n' + taskLinks_(x.t.id)); });
   if (week) {
     out.push(parts.length ? 'And the shape of your week:' : 'The shape of your week:');
-    if (week.soon.length) out.push('Coming into bloom this week:\n' + week.soon.map(function (t) { return '  - ' + title(t) + ', ' + taskWhen_(t.due) + (t.group ? ' (with your circle)' : ''); }).join('\n'));
+    if (week.soon.length) out.push('Coming into bloom this week:\n' + week.soon.map(function (t) { return '  - ' + title(t) + ', ' + taskWhen_(t.due) + (t.group ? ' (with your circle)' : '') + words(t, false, '    '); }).join('\n'));
     if (week.late.length) out.push('Past their date, waiting for a word' + (week.late.length > 8 ? ' (the first eight of ' + week.late.length + ')' : '') + ':\n' +
-      week.late.slice(0, 8).map(function (t) { return '  - ' + title(t) + ', was ' + taskWhen_(t.due) + '. Done or a new date: ' + TASKS_HOME + '#do=' + t.id + ':date'; }).join('\n'));
+      week.late.slice(0, 8).map(function (t) { return '  - ' + title(t) + ', was ' + taskWhen_(t.due) + '.' + words(t, false, '    ') + '\n    Done or a new date: ' + TASKS_HOME + '#do=' + t.id + ':date'; }).join('\n'));
     if (week.asks.length) out.push('The steward has a hunch these may already be done. One tap each:\n' + week.asks.map(function (a) {
       var t = (p.tasks || []).filter(function (x) { return x.id === a.id; })[0];
       return '  - ' + (t ? t.title : a.id) + (a.why ? ' (' + a.why + ')' : '') + '\n' + taskLinks_(a.id); }).join('\n'));
