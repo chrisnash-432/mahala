@@ -660,7 +660,7 @@ footer:empty { display: none; }
   <div class="toprow">
     <a class="brand" href="#mine" aria-label="Basecamp, your tasks">
       <div>
-        <h1><span class="wm">Mahala</span><span class="bc">Basecamp</span></h1>
+        <h1><span class="wm mlogo" role="img" aria-label="Mahala"><i></i><i></i></span><span class="bc">Basecamp</span></h1>
         <div class="sub" id="asof">The Seed, AfrikaBurn 2027</div>
       </div>
     </a>
@@ -686,7 +686,8 @@ footer:empty { display: none; }
 <script>window.BASECAMP_SITE = true;</script>
 <script src="site.js?v=15"></script>
 <script src="assets/shim/claude-shim.js?v=23"></script>
-<script src="shell.js?v=5" defer></script>
+<link rel="stylesheet" href="assets/logo/logo.css?v=1">
+<script src="shell.js?v=6" defer></script>
 <script>
 const ROLES = {
   core:      { label: 'Core team', me: '', who: 'the core team', sees: 'everything: every hub, node, task, budget line and partner, and anyone’s list. Can update any task.', projects: 'all', tasks: 'all', edit: 'all', budget: 'lines', partners: 'full', team: true, pick: true, audiences: ['core', 'leads', 'members'] },

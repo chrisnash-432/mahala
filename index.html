@@ -8,7 +8,8 @@ try { if (/[?&]ref=[A-Za-z0-9_.~-]{8,200}(&|$)/.test(location.search) && !locati
 try { if (/\/index\.html$/.test(location.pathname)) history.replaceState(history.state, '', location.pathname.replace(/index\.html$/, '') + location.search + location.hash); } catch (e) { }</script>
 <script src="site.js?v=15"></script>
 <script src="assets/shim/claude-shim.js?v=23"></script>
-<script src="shell.js?v=5" defer></script>
+<link rel="stylesheet" href="assets/logo/logo.css?v=1">
+<script src="shell.js?v=6" defer></script>
 <style>
 /* No letter on the website, for anyone (F-023): invitations go out as their own link by email, to a clean landing page. */
 #envRest, #envStage { display: none !important; }
@@ -146,11 +147,8 @@ button { font: inherit; color: inherit; }
 .moment.arrive.sunrise.on > :nth-child(2) { transition-delay: 3.9s, 3.9s; }
 .moment.arrive.sunrise.on > :nth-child(3) { transition-delay: 5.5s, 5.5s; }
 .moment.arrive.sunrise.on > :nth-child(4) { transition-delay: 6.3s, 6.3s; }
-.moment.arrive > .big { transition-duration: 2.4s, 2.4s; }
-.big span { display: inline-block; transition: transform 3.6s var(--ease); }
-.moment.arrive:not(.on) .big span { transform: translateX(calc(var(--i) * .2em)); }
-.moment.arrive.on .big span { transition-delay: 1.3s; }
-.moment.arrive.sunrise.on .big span { transition-delay: 3.9s; }
+.moment.arrive.on > :nth-child(5) { transition-delay: 4.4s, 4.4s; } .moment.arrive.sunrise.on > :nth-child(5) { transition-delay: 6.9s, 6.9s; }
+.moment.arrive > .big-logo, .moment.arrive > .seed-name { transition-duration: 2.4s, 2.4s; }
 .cue { position: fixed; left: 50%; bottom: calc(64px + env(safe-area-inset-bottom, 0px)); width: 1px; height: 34px; z-index: 3; pointer-events: none; overflow: hidden; opacity: 0; transition: opacity .8s ease; }
 .cue.on { opacity: .8; }
 .cue::after { content: ""; position: absolute; left: 0; top: -34px; width: 1px; height: 34px; background: var(--warm); animation: cue 2.4s var(--ease) infinite; }
@@ -175,6 +173,14 @@ button { font: inherit; color: inherit; }
 .moment.low-band { bottom: calc(62px + env(safe-area-inset-bottom, 0px)); }
 #callWords[hidden] { display: none; }
 .kicker { font: 300 clamp(14px, 1.6vw, 17px)/1.4 var(--text); letter-spacing: .08em; margin: 0 0 1.4em; }
+/* the first screen: the logo, the lotus temple over its own lettering */
+.big-logo { margin: 0; line-height: 0; }
+.big-logo .mlogo { --logo: clamp(56px, 10svh, 124px); }
+.presents.kicker { margin: .5em 0 .35em; }
+.seed-name.big { font-size: clamp(38px, min(5.4vw, 7.6svh), 76px); text-transform: uppercase; }
+.seed-name + .sub.v { margin-top: .6em; max-width: 24em; } .seed-name ~ .first-acts { margin-top: 1.1em; }
+@media (min-width: 761px) and (orientation: landscape) { .seed-name + .sub.v { max-width: none; font-size: clamp(18px, 1.7vw, 23px); } }
+.moment.top-band[data-m="0"] { top: max(8.5svh, 62px); }
 .big { font: 400 clamp(40px, 8.4vw, 104px)/1 var(--name); letter-spacing: .3em; padding-left: .3em; margin: 0; }
 .sub { font: 300 clamp(15px, 1.7vw, 19px)/1.5 var(--text); letter-spacing: .03em; margin: 1.1em auto 0; max-width: 34em; text-wrap: balance; }
 .act { margin-top: 1.6em; display: inline-flex; align-items: center; gap: 10px; background: rgba(20, 14, 10, .22); border: 1px solid var(--line); border-radius: 999px;
@@ -460,6 +466,7 @@ a.act { color: inherit; text-decoration: none; }
   .moment.top-band { top: 13svh; }
   .moment.low-band { bottom: calc(176px + env(safe-area-inset-bottom, 0px)); }
   .big { letter-spacing: .24em; padding-left: .24em; }
+  .big-logo .mlogo { --logo: clamp(52px, 8.4svh, 84px); } .moment.top-band[data-m="0"] { top: max(8svh, 56px); }
   .way { width: 86px; } .way svg { width: 42px; height: 60px; } .way span { font-size: 10px; letter-spacing: .06em; }
   .ways { gap: 6px; }
   .marks button { width: 26px; }
@@ -475,6 +482,7 @@ a.act { color: inherit; text-decoration: none; }
   .way { gap: 6px; } .way svg { width: 32px; height: 45px; } .way span { font-size: 9.5px; letter-spacing: .1em; }
   .moment.low-band { width: min(96vw, 980px); } .ways { justify-content: space-between; } .ways .way:nth-child(2) { margin-right: auto; }
   .big { font-size: clamp(34px, 7vw, 76px); }
+  .big-logo .mlogo { --logo: 38px; } .presents.kicker { margin: .1em 0; } .seed-name.big { font-size: 28px; } .moment.top-band[data-m="0"] { top: calc(12px + env(safe-area-inset-top, 0px)); }
   .kicker { margin-bottom: .8em; } .sub { margin-top: .6em; } .act { margin-top: 1em; }
   .foot { padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
   .dial { width: min(260px, 50vw); }
@@ -1196,6 +1204,7 @@ body.inside .inspector { max-height: calc(100% - 76px - 96px); }
 .lobby .lb-bg::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 40%, rgba(7,8,15,.15), rgba(7,8,15,.92) 75%); }
 .lobby .in { position: relative; max-width: 560px; gap: 12px; }
 .lobby h1 { color: #F2EEE8; font-size: 46px; }
+.lobby h1 .mlogo { --logo: clamp(96px, 26vw, 132px); }
 .lobby .eyebrow { color: #CA973F; }
 .lobby .spine-l { font-family: var(--display); font-size: 21px; line-height: 1.4; color: #F2EEE8; text-wrap: balance; margin: 0; }
 .lobby .hint, .lobby p { color: #BAB6C8; }
@@ -1628,7 +1637,7 @@ iframe.spotify { display: block; width: 100%; height: 152px; border: 0; border-r
 <div id="grain" aria-hidden="true"></div>
 
 <header class="ui top">
-  <span class="top-left"><button class="mark" type="button" id="toTop" aria-label="Mahala, back to the start">MAHALA</button><button type="button" class="acct" data-mahala-account data-count="Sign in" data-count-where="top bar" hidden></button><button type="button" class="acct-x" data-mahala-signout data-count="Sign out" data-count-where="top bar" hidden>Sign out</button></span>
+  <span class="top-left"><button class="mark" type="button" id="toTop" aria-label="Mahala, back to the start"><span class="mlogo mlogo-ink" aria-hidden="true"><i></i><i></i></span></button><button type="button" class="acct" data-mahala-account data-count="Sign in" data-count-where="top bar" hidden></button><button type="button" class="acct-x" data-mahala-signout data-count="Sign out" data-count-where="top bar" hidden>Sign out</button></span>
   <button type="button" class="menu-open" id="menuOpen" aria-expanded="false" aria-controls="menu"><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span><span class="vh">Menu</span></button>
   <nav class="menu" id="menu" aria-label="Menu">
     <a class="menu-door" href="tribe.html" data-pane="tribe" data-count="The tribe" data-count-where="top bar"><span class="the">The </span>tribe</a>
@@ -1642,7 +1651,7 @@ iframe.spotify { display: block; width: 100%; height: 152px; border: 0; border-r
 
 <main id="track">
   <article class="vh" aria-label="The invitation">
-    <p>An invitation for you, dearest soul. Reviving the art of temple building, through reverential play.</p>
+    <p>Mahala presents The Seed. An architectural exploration in sacred geometry, synergising sound, light, and space.</p>
     <p>There is a calling as old as time. To gather. To offer hearts and hands in service. To build something beautiful, together.</p>
     <p>Do you recall it whispering your name? Beckoning you to join in unity. Inviting you to make real the feeling held deep in the core of your being, the remembering that Love always lights the way.</p>
     <p>This is that call. To step into your role as a temple builder, and raise a temple in celebration of life, of love, of freedom, and of all that is possible. To fill it with song and dance, so that it shines as a beacon, inspiring others to remember for themselves. To plant the Seed of Hope, the beginnings of a great new garden.</p>
@@ -1673,11 +1682,12 @@ iframe.spotify { display: block; width: 100%; height: 152px; border: 0; border-r
   <template data-after="6"><p>It is a role you have been preparing for your whole life,<br>and perhaps for many lifetimes before.<br>For how often in a lifetime<br>are we called to be a temple builder?</p><p>This is an entirely non-profit offering.<br>We give of ourselves freely,<br>just as Unconditional Love is offered to us freely,</p><p>and we gift this experience<br>to all who wander into our ambitious tale.<br>The Mahalaverse is open, an evolving world<br>that welcomes you into the story of this temple,<br>and lets you craft your own part in it.</p></template>
 </div>
 
-<noscript><style>.moment[data-m="0"], .moment[data-m="0"] > *, .moment[data-m="0"] .big span { opacity: 1; filter: none; transform: none; }</style></noscript>
+<noscript><style>.moment[data-m="0"], .moment[data-m="0"] > *, .moment[data-m="0"] .big-logo { opacity: 1; filter: none; transform: none; }</style></noscript>
 <div class="moment top-band inked arrive sunrise" data-m="0" inert>
-  <p class="kicker v">An invitation for you, dearest soul.</p>
-  <h1 class="big" id="m0h" aria-label="MAHALA"><span aria-hidden="true" style="--i:-2.5">M</span><span aria-hidden="true" style="--i:-1.5">A</span><span aria-hidden="true" style="--i:-0.5">H</span><span aria-hidden="true" style="--i:0.5">A</span><span aria-hidden="true" style="--i:1.5">L</span><span aria-hidden="true" style="--i:2.5">A</span></h1>
-  <p class="sub v">Reviving the art of temple building, through reverential play</p>
+  <h1 class="big-logo" id="m0h"><span class="mlogo mlogo-tall" role="img" aria-label="Mahala"><i></i><i></i></span></h1>
+  <p class="kicker v presents">presents</p>
+  <p class="big seed-name">The Seed</p>
+  <p class="sub v">An architectural exploration in sacred geometry, synergising sound, light, and space.</p>
   <div class="acts first-acts"><a class="act lead" href="tribe.html#join" data-pane="tribe" data-hash="join" data-count="Subscribe" data-count-where="first screen">Subscribe</a><a class="act" href="https://www.backabuddy.co.za/campaign/the-seed" target="_blank" rel="noopener" data-give data-count="Donate" data-count-where="first screen">Donate to The Seed</a></div>
   <p class="vh">The Seed at first light: a dome of coloured panes on the open clay, the sun coming up behind it.</p>
 </div>
@@ -2195,7 +2205,7 @@ iframe.spotify { display: block; width: 100%; height: 152px; border: 0; border-r
   <div class="lb-bg" aria-hidden="true"></div>
   <div class="in" role="dialog" aria-labelledby="lobbyTitle">
     <span class="eyebrow">An invitation</span>
-    <h1 id="lobbyTitle">MAHALA</h1>
+    <h1 id="lobbyTitle"><span class="mlogo mlogo-tall" role="img" aria-label="Mahala"><i></i><i></i></span></h1>
     <p class="spine-l" id="lobbyLine">You were chosen to become a temple builder: of a temple on the playa, and of the temple within.</p>
     <p class="hint">From the draft script of the Seed of Hope film</p>
     <div class="lobby-acts">

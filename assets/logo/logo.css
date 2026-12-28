@@ -1,0 +1,17 @@
+/* The Mahala logo (Dec 2026): the lotus temple in colour with its own lettering beside or under it.
+   <span class="mlogo"><i></i><i></i></span> is the small one for bars; add .mlogo-tall for the stacked one.
+   The size follows --logo (the height of the emblem). The lettering takes the colour of the text around it. */
+.mlogo { --logo: 30px; display: inline-flex; align-items: center; gap: calc(var(--logo) * .24); vertical-align: middle; line-height: 0; letter-spacing: 0; text-indent: 0; }
+.mlogo i { display: block; flex: none; }
+.mlogo i:first-child { height: var(--logo); aspect-ratio: 816 / 382; background: url(emblem-small.webp) 50% 50% / contain no-repeat; }
+.mlogo i:last-child { height: calc(var(--logo) * .72); aspect-ratio: 428 / 103; background: currentColor;
+  -webkit-mask: url(wordmark.svg) 50% 50% / contain no-repeat; mask: url(wordmark.svg) 50% 50% / contain no-repeat; }
+/* One colour, the colour of the text around it: for small sizes over film and dark ground */
+.mlogo-ink i:first-child { background: currentColor; -webkit-mask: url(emblem.svg) 50% 50% / contain no-repeat; mask: url(emblem.svg) 50% 50% / contain no-repeat; }
+/* In the working pages' bars the page's own name follows, so the bar keeps its height, and phones show the emblem alone */
+.brand .mlogo { --logo: 26px; margin-block: -4px; }
+@media (max-width: 560px) { .brand .mlogo { --logo: 24px; } .brand .mlogo i:last-child { display: none; } }
+.mlogo-tall { flex-direction: column; gap: calc(var(--logo) * .06); }
+.mlogo-tall i:first-child { background-image: url(emblem.webp); }
+.mlogo-tall i:last-child { height: calc(var(--logo) * .36); }
+@media (forced-colors: active) { .mlogo i { forced-color-adjust: none; } .mlogo i:last-child { background: CanvasText; } }
