@@ -577,50 +577,52 @@ html.join-open, html.join-open body { overflow: hidden; }
 /* Mik's review, 26 Nov 2026 (F-133): the one line under the title, large, before the film */
 .seed-tag { max-width: 760px; margin: clamp(14px, 2vw, 22px) auto clamp(22px, 3vw, 32px); padding: 0 20px; text-align: center; font: 400 clamp(22px, 3vw, 34px)/1.3 var(--name); color: var(--ink); }
 .seed-close { margin-top: clamp(30px, 5vw, 48px); }
-/* Five milestones: the build in stages, each unlocked by the fund (camp lead feedback, Nov 2026) */
-.stages { margin-top: clamp(40px, 6vw, 64px); }
-.stages-lead { font: 400 clamp(19px, 2.3vw, 23px)/1.4 var(--verse); text-align: center; max-width: 30em; margin: 0 auto 22px; text-wrap: balance; }
-.meter-line { font: 400 14px/1.4 var(--text); letter-spacing: .02em; color: var(--ink-2); text-align: center; margin: 10px auto 18px; }
-.meter-line b { color: var(--ink); font-weight: 600; }
-.sc { max-width: 860px; margin: 0 auto; }
-.sc-segs { display: flex; gap: 3px; max-width: 680px; margin: 0 auto; }
-.sc-seg { position: relative; flex-basis: 0; min-width: 34px; height: 26px; padding: 0; border: 0; border-radius: 6px; background: var(--rule); cursor: pointer; overflow: hidden; }
-.sc-segfill { position: absolute; inset: 0 auto 0 0; width: 0; background: linear-gradient(90deg, var(--yellow), var(--magenta)); transition: width 1.2s var(--ease); }
-.sc-segn { position: relative; font: 600 12px/26px var(--text); color: var(--ink); }
-.sc-seg[aria-current="true"] { box-shadow: 0 0 0 2px var(--ink); }
-.sc-seg:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
-.sc-frame { position: relative; }
-.sc-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; scrollbar-width: none; overscroll-behavior-x: contain; border-radius: 10px; }
-.sc-track::-webkit-scrollbar { display: none; }
-.sc-track:focus-visible { outline: 2px solid var(--cyan); outline-offset: 4px; }
-.sc-slide { flex: 0 0 100%; scroll-snap-align: start; display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: clamp(16px, 3vw, 32px); align-items: center; padding: 4px 2px 8px; }
-.st-img { margin: 0; } .st-img img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; box-shadow: 0 10px 26px rgba(40, 25, 12, .18); }
-.st-text { min-width: 0; }
-.st-n { display: flex; align-items: center; gap: 9px; font: 500 12px/1.2 var(--text); letter-spacing: .2em; text-transform: uppercase; color: var(--ink-2); margin: 0 0 6px; }
-.st-dot { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--ink-2); flex: none; }
-.st-state { margin-left: 4px; color: #A3105E; }   /* the magenta ink Your Mahala uses: 12 px text needs 4.5:1 on the warm ground */
-.stage.reached .st-dot { background: var(--ink); border-color: var(--ink); }
-.stage.reached .st-state { color: var(--ok); }
-.stage.next .st-dot { border-color: var(--magenta); box-shadow: 0 0 0 4px rgba(216, 25, 127, .14); }
-.stage h3 { font: 400 clamp(24px, 3vw, 30px)/1.15 var(--name); letter-spacing: .06em; margin: 0 0 6px; }
-.stage p { margin: 0; font-size: 16px; line-height: 1.5; }
-.sc-money { display: flex; gap: 28px; margin: 14px 0 10px; }
-.sc-money div { display: grid; gap: 2px; }
-.sc-money dt { font: 500 11px/1.2 var(--text); letter-spacing: .18em; text-transform: uppercase; color: var(--ink-2); }
-.sc-money dd { margin: 0; font: 400 22px/1.1 var(--name); color: var(--ink); white-space: nowrap; }
-.sc-bar { height: 6px; border-radius: 999px; background: var(--rule); overflow: hidden; }
-.sc-barfill { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--yellow), var(--magenta)); border-radius: 999px; transition: width 1s var(--ease); }
-.sc-left { margin-top: 8px !important; font-size: 14px !important; color: var(--ink-2); }
-.sc-arrow { position: absolute; top: calc(50% - 22px); z-index: 2; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); display: grid; place-items: center; cursor: pointer; box-shadow: 0 6px 16px rgba(40, 25, 12, .16); }
-.sc-arrow svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.sc-arrow.prev { left: -22px; } .sc-arrow.next { right: -22px; }
-.sc-arrow[disabled] { opacity: .3; cursor: default; }
-.sc-hint { font: 400 12.5px/1.4 var(--text); color: var(--ink-3); text-align: center; margin: 10px 0 0; }
-@media (max-width: 900px) { .sc-arrow.prev { left: 6px; } .sc-arrow.next { right: 6px; } .sc-arrow { top: calc(28vw - 22px); } }
-@media (max-width: 620px) { .sc-slide { grid-template-columns: 1fr; gap: 12px; } .sc-arrow { top: calc((100vw - 32px) * 9 / 32 - 22px); } }
-@media (prefers-reduced-motion: reduce) { .sc-track { scroll-behavior: auto; } }
-.stages-note { font: 400 13px/1.5 var(--text); color: var(--ink-3, var(--ink-2)); max-width: 46em; margin: 24px auto 0; text-align: center; text-wrap: pretty; }
-@media (max-width: 620px) { .stage { grid-template-columns: 1fr; gap: 10px; } }
+/* The phases: the build in stages, each unfolding when the fund fills the one before (Chris, 29 Dec 2026) */
+.phases { max-width: 680px; margin: clamp(34px, 5vw, 52px) auto 0; scroll-margin-top: 70px; }
+.phases .h-sec { margin-top: 0; margin-bottom: 12px; }
+.ph-lead { font: 400 clamp(19px, 2.3vw, 23px)/1.4 var(--verse); text-align: center; max-width: 27em; margin: 0 auto 22px; text-wrap: balance; }
+.ph-total { font: 400 16px/1.4 var(--text); color: var(--ink-2); text-align: center; margin: 0 0 14px; }
+.ph-total b { font: 400 clamp(26px, 5vw, 34px)/1 var(--name); color: var(--ink); margin-right: .2em; white-space: nowrap; }
+.ph-total:empty { display: none; }
+.ph-way { position: relative; height: 12px; margin: 0 12px 40px; border-radius: 999px; background: var(--rule); }
+.ph-way > .ph-fill { min-width: 12px; }
+.ph-fill { display: block; height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg, var(--yellow), var(--magenta)); }
+.ph-tick { position: absolute; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: var(--paper); border: 1.5px solid var(--ink-3); display: grid; place-items: center; font: 500 12px/1 var(--text); color: var(--ink-2); transition: background .5s, color .5s, border-color .5s, box-shadow .5s; }
+.ph-tick.done { background: var(--ink); border-color: var(--ink); color: var(--warm); }
+.ph-tick.now { border-color: #A3105E; color: #A3105E; box-shadow: 0 0 0 4px rgba(216, 25, 127, .16); }
+.ph-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.ph { border: 1px solid var(--rule); border-radius: 20px; overflow: hidden; transition: background .6s, border-color .6s, box-shadow .6s; }
+.ph.now { background: #FFFDF9; border-color: rgba(163, 16, 94, .5); box-shadow: 0 14px 34px rgba(60, 30, 12, .13); }
+.ph h3 { margin: 0; font: inherit; }
+.ph-head { width: 100%; min-height: 60px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 4px 14px; padding: 12px 16px; border: 0; background: none; color: var(--ink); text-align: left; cursor: pointer; }
+.ph-head:focus-visible { outline-offset: -4px; border-radius: 18px; box-shadow: none; }
+.ph-name { display: grid; gap: 3px; min-width: 0; }
+.ph-name b { font: 400 clamp(19px, 2.6vw, 23px)/1.15 var(--name); letter-spacing: .04em; }
+.ph-state { font: 400 14px/1.3 var(--text); color: var(--ink-2); }
+.ph-state:empty { display: none; }
+.ph.now .ph-state { color: #A3105E; font-weight: 500; }   /* the magenta ink Your Mahala uses: small text needs 4.5:1 */
+.ph.done .ph-state { color: var(--ok); font-weight: 500; }
+.ph-n { width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid var(--ink-3); display: grid; place-items: center; font: 500 14px/1 var(--text); color: var(--ink-2); transition: background .5s, color .5s; }
+.ph.now .ph-n { border-color: #A3105E; color: #A3105E; }
+.ph.done .ph-n { background: var(--ink); border-color: var(--ink); color: var(--warm); }
+.ph-at { font: 400 17px/1.2 var(--name); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ph-chev { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: transform .4s var(--ease); }
+.ph-head[aria-expanded="true"] .ph-chev { transform: rotate(180deg); }
+.ph-bar { height: 4px; margin: 0 16px 12px; border-radius: 999px; background: var(--rule); overflow: hidden; }
+.ph.now .ph-bar { height: 10px; }
+.ph-fold { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .6s var(--ease), visibility 0s; }
+.ph-fold > div { min-height: 0; overflow: hidden; }
+.ph-fold.shut { grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .6s var(--ease), visibility 0s .6s; }
+.ph-in { padding: 2px 16px 18px; display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 18px; align-items: center; }
+.ph-in img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 12px; }
+.ph-in p { margin: 0; font-size: 16px; line-height: 1.5; }
+.ph-in p + p { margin-top: 8px; font-size: 15px; color: var(--ink-2); }
+.ph-give { padding: 0 16px 20px; text-align: center; }
+.ph-give .primary { text-decoration: none; }
+.ph-note { font: 400 13.5px/1.5 var(--text); color: var(--ink-2); max-width: 46em; margin: 20px auto 0; text-align: center; text-wrap: pretty; }
+@media (max-width: 560px) { .ph-in { grid-template-columns: 1fr; gap: 12px; } .ph-head { gap: 4px 10px; padding-inline: 12px; } .ph-bar { margin-inline: 12px; } .ph-in { padding-inline: 12px; } }
+@media (max-width: 360px) { .ph-give .primary { letter-spacing: .1em; padding-inline: 16px; } }
+@media (prefers-reduced-motion: reduce) { .phases * { transition: none !important; } }
 /* The Seed in one minute: for someone who wants the short version before the film (camp lead feedback, Nov 2026) */
 .minute { max-width: 34em; margin: 4px auto clamp(34px, 5vw, 52px); }
 .minute h2 { display: flex; align-items: center; justify-content: center; gap: 12px; font: 400 13px/1.2 var(--text); letter-spacing: .24em; text-transform: uppercase; color: var(--ink-2); margin: 0 0 14px; padding-left: .24em; }
@@ -661,6 +663,41 @@ html.join-open, html.join-open body { overflow: hidden; }
         <a class="secondary" id="minuteJoin" href="tribe.html#join" data-count="Subscribe" data-count-where="The Seed in one minute">Subscribe</a>
         <a class="secondary" href="./#mahalaverse" data-go-verse data-count="Mahalaverse" data-count-where="The Seed in one minute">Step into the Mahalaverse</a>
       </div>
+    </section>
+    <section class="phases" id="phases" aria-labelledby="phasesH">
+      <h2 class="h-sec" id="phasesH">The Seed, phase by phase</h2>
+      <p class="ph-lead">The Seed grows in five phases. When one is filled, the next unfolds.</p>
+      <p class="ph-total" id="phTotal"></p>
+      <div class="ph-way" id="phWay" aria-hidden="true"><span class="ph-fill"></span><span class="ph-tick" style="left:40.79%">1</span><span class="ph-tick" style="left:48.26%">2</span><span class="ph-tick" style="left:69.19%">3</span><span class="ph-tick" style="left:80.86%">4</span><span class="ph-tick" style="left:100.00%">5</span></div>
+      <ol class="ph-list" id="phList">
+        <li class="ph" data-from="0" data-at="293235">
+          <h3><button class="ph-head" type="button" aria-expanded="true" aria-controls="ph1"><span class="ph-n" aria-hidden="true">1</span><span class="ph-name"><b>Frame</b><span class="ph-state"></span></span><span class="ph-at"><span class="vh">Reached at </span>R&nbsp;293&nbsp;235</span><svg class="ph-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg></button></h3>
+          <div class="ph-bar" aria-hidden="true"><span class="ph-fill"></span></div>
+          <div class="ph-fold" id="ph1"><div><div class="ph-in"><img src="seed-media/img/stages/stage-a.jpg" width="720" height="405" alt="The timber frame and gold cap, plain panels round the base, at golden hour" loading="lazy"><div><p>The timber shell, the low doorway and the gold cap, open above, with plain panels round the base against wind and dust.</p></div></div></div></div>
+        </li>
+        <li class="ph" data-from="293235" data-at="346913">
+          <h3><button class="ph-head" type="button" aria-expanded="true" aria-controls="ph2"><span class="ph-n" aria-hidden="true">2</span><span class="ph-name"><b>Shelter</b><span class="ph-state"></span></span><span class="ph-at"><span class="vh">Reached at </span>R&nbsp;346&nbsp;913</span><svg class="ph-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg></button></h3>
+          <div class="ph-bar" aria-hidden="true"><span class="ph-fill"></span></div>
+          <div class="ph-fold" id="ph2"><div><div class="ph-in"><img src="seed-media/img/stages/stage-b.jpg" width="720" height="405" alt="The frame with its three lowest rings glazed in colour, casting coloured light on the ground" loading="lazy"><div><p>The three lowest rings glazed in colour: a coloured wind break at seated head height, open to the sky above.</p><p>This phase adds R&nbsp;53&nbsp;678.</p></div></div></div></div>
+        </li>
+        <li class="ph" data-from="346913" data-at="497356">
+          <h3><button class="ph-head" type="button" aria-expanded="true" aria-controls="ph3"><span class="ph-n" aria-hidden="true">3</span><span class="ph-name"><b>Lantern</b><span class="ph-state"></span></span><span class="ph-at"><span class="vh">Reached at </span>R&nbsp;497&nbsp;356</span><svg class="ph-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg></button></h3>
+          <div class="ph-bar" aria-hidden="true"><span class="ph-fill"></span></div>
+          <div class="ph-fold" id="ph3"><div><div class="ph-in"><img src="seed-media/img/stages/stage-c.jpg" width="720" height="405" alt="Every ring glazed in colour, a coloured shadow across the clay" loading="lazy"><div><p>Every ring glazed in colour, and the heart: the egg of clear water on its carved column. A coloured shell by day, a lantern by night.</p><p>This phase adds R&nbsp;150&nbsp;443.</p></div></div></div></div>
+        </li>
+        <li class="ph" data-from="497356" data-at="581278">
+          <h3><button class="ph-head" type="button" aria-expanded="true" aria-controls="ph4"><span class="ph-n" aria-hidden="true">4</span><span class="ph-name"><b>The full Seed</b><span class="ph-state"></span></span><span class="ph-at"><span class="vh">Reached at </span>R&nbsp;581&nbsp;278</span><svg class="ph-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg></button></h3>
+          <div class="ph-bar" aria-hidden="true"><span class="ph-fill"></span></div>
+          <div class="ph-fold" id="ph4"><div><div class="ph-in"><img src="seed-media/img/stages/stage-d.jpg" width="720" height="405" alt="The glazed Seed with twelve fretwork petals opened around its base" loading="lazy"><div><p>Twelve fretwork petals open around its base. The Seed itself, complete.</p><p>This phase adds R&nbsp;83&nbsp;922.</p></div></div></div></div>
+        </li>
+        <li class="ph" data-from="581278" data-at="718875">
+          <h3><button class="ph-head" type="button" aria-expanded="true" aria-controls="ph5"><span class="ph-n" aria-hidden="true">5</span><span class="ph-name"><b>Copper and grid</b><span class="ph-state"></span></span><span class="ph-at"><span class="vh">Reached at </span>R&nbsp;718&nbsp;875</span><svg class="ph-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg></button></h3>
+          <div class="ph-bar" aria-hidden="true"><span class="ph-fill"></span></div>
+          <div class="ph-fold" id="ph5"><div><div class="ph-in"><img src="seed-media/img/stages/stage-e.jpg" width="720" height="405" alt="From the air: The Seed at the centre of a grid of circles, six copper forms on the outer circles" loading="lazy"><div><p>Six copper forms stand around it on a floor grid of interlocking circles: everything in the design.</p><p>This phase adds R&nbsp;137&nbsp;597.</p></div></div></div></div>
+        </li>
+      </ol>
+      <div class="ph-give" id="phGive" hidden><a class="primary" data-donate href="https://www.backabuddy.co.za/campaign/the-seed" target="_blank" rel="noopener" data-count="Donate" data-count-where="The phases">Water The Seed (Donate)</a></div>
+      <p class="ph-note">Every phase includes making it and getting it there: the workshop, tools, transport to the Tankwa, lighting and the build crew, about R&nbsp;205&nbsp;000 of the first. That is why the first is the biggest step. Rand, including VAT, from the build budget of October 2026. Pictures are concept visualisations, rendered from the 3D model.</p>
     </section>
     <div class="page-acts seed-close"><button class="secondary" type="button" data-page-close>Close</button></div>
   </div>
@@ -717,51 +754,62 @@ html.join-open, html.join-open body { overflow: hidden; }
   if (SND && !quiet) SND.first(function () { if (!SND.on()) return true; if (film.paused) return false; if (film.muted) { ours = true; film.muted = false; setTimeout(function () { ours = false; }, 0); } return true; });
   // Donate: straight to the crowdfunding page on BackaBuddy (site.js can point it elsewhere)
   if (SITE.donateUrl) document.querySelectorAll('[data-donate]').forEach(function (d) { d.href = SITE.donateUrl; });
-  // Five milestones, one frame: a slide per milestone, the segments above show raised so far against each phase
+  // The phases (Chris, 29 Dec 2026): the bar fills to what is raised (site.js). As it crosses a phase's target, that
+  // card folds away with its tick and the next one opens. Anyone can open or fold any card; after that, none moves by itself.
   (function () {
-    var r = SITE.raised || {}, raised = SITE.raisedTotal ? SITE.raisedTotal() : (r.carried || 0) + (r.grants || 0) + (r.backabuddy || 0), top = SITE.target || 718875;
-    var money = SITE.money || function (n) { return 'R ' + n; };
-    var slides = [].slice.call(document.querySelectorAll('.sc-slide')), segs = [].slice.call(document.querySelectorAll('.sc-seg'));
-    var track = document.getElementById('scTrack'), prevB = document.getElementById('scPrev'), nextB = document.getElementById('scNext');
-    if (!track || !slides.length) return;
-    var nextI = -1;
-    slides.forEach(function (sl, i) {
-      var at = +sl.getAttribute('data-at'), from = +sl.getAttribute('data-from'), part = Math.max(0, Math.min(1, (raised - from) / (at - from)));
-      var st = sl.querySelector('.st-state'), left = sl.querySelector('.sc-left');
-      sl.querySelector('.sc-barfill').style.width = (part * 100).toFixed(1) + '%';
-      if (segs[i]) segs[i].querySelector('.sc-segfill').style.width = (part * 100).toFixed(1) + '%';
-      if (raised >= at) { sl.classList.add('reached'); st.textContent = '· reached'; left.textContent = 'Reached. Thank you.'; }
-      else if (nextI < 0) { nextI = i; sl.classList.add('next'); st.textContent = '· next'; left.textContent = money(Math.max(0, raised - from)) + ' of ' + money(at - from) + ' raised for this phase. ' + money(at - raised) + ' to go.'; }
-      else left.textContent = 'Opens once milestone ' + i + ', ' + slides[i - 1].querySelector('h3').textContent + ', is reached.';
+    var sec = document.getElementById('phases'); if (!sec) return;
+    var raised = SITE.raisedTotal ? SITE.raisedTotal() : 0, money = SITE.money || function (n) { return 'R ' + n; };
+    var cards = [].slice.call(sec.querySelectorAll('.ph')), ticks = [].slice.call(sec.querySelectorAll('.ph-tick'));
+    var at = cards.map(function (c) { return +c.getAttribute('data-at'); }), from = cards.map(function (c) { return +c.getAttribute('data-from'); });
+    var top = at[at.length - 1], give = document.getElementById('phGive'), now = -1, touched = false;
+    function fold(i, open) {
+      cards[i].querySelector('.ph-head').setAttribute('aria-expanded', String(open));
+      cards[i].querySelector('.ph-fold').classList.toggle('shut', !open);
+    }
+    // how the block looks with n rand in: a phase is done, the one being filled, or still to come
+    function show(n) {
+      sec.querySelector('.ph-way > .ph-fill').style.width = Math.min(100, n / top * 100) + '%';
+      cards.forEach(function (c, i) { c.querySelector('.ph-bar > .ph-fill').style.width = Math.max(0, Math.min(1, (n - from[i]) / (at[i] - from[i]))) * 100 + '%'; });
+      var cur = 0; while (cur < at.length && n >= at[cur]) cur++;
+      if (cur === now) return;
+      now = cur;
+      cards.forEach(function (c, i) {
+        c.classList.toggle('done', i < cur); c.classList.toggle('now', i === cur); ticks[i].classList.toggle('done', i < cur); ticks[i].classList.toggle('now', i === cur);
+        c.querySelector('.ph-n').textContent = i < cur ? '\u2713' : String(i + 1);
+        c.querySelector('.ph-state').textContent = i < cur ? 'Phase ' + (i + 1) + ' is filled. Thank you.' : i > cur ? 'Phase ' + (i + 1) + ', unfolds after phase ' + i
+          : 'Phase ' + (i + 1) + (raised < at[i] ? ', ' + money(at[i] - raised).replace(/ /g, '\u00a0') + ' to go' : '');
+        if (!touched) fold(i, i === cur);
+      });
+      give.hidden = cur === at.length;
+      if (cur < at.length) cards[cur].querySelector('.ph-fold > div').appendChild(give);
+    }
+    cards.forEach(function (c, i) {
+      c.querySelector('.ph-head').addEventListener('click', function () {
+        var open = this.getAttribute('aria-expanded') !== 'true'; touched = true; fold(i, open);
+        if (open && window.mahalaCount) window.mahalaCount('Milestone viewed', { milestone: String(i + 1) });
+      });
     });
-    var line = document.getElementById('stageLine');
-    if (line) { line.textContent = ''; var b = document.createElement('b'); b.textContent = money(raised); line.appendChild(b); line.appendChild(document.createTextNode(' raised so far, of ' + money(top) + ' for the whole Seed.')); }
-    var cur = 0;
-    function mark(i) {
-      cur = i;
-      segs.forEach(function (g, k) { g.setAttribute('aria-current', String(k === i)); });
-      slides.forEach(function (sl, k) { sl.setAttribute('aria-hidden', String(k !== i)); });
-      prevB.disabled = i === 0; nextB.disabled = i === slides.length - 1;
+    var line = document.getElementById('phTotal'), b = document.createElement('b');
+    b.textContent = money(raised); line.appendChild(b); line.appendChild(document.createTextNode(' raised so far, of ' + money(top).replace(/ /g, '\u00a0') + ' for the whole Seed'));
+    if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) { show(raised); }
+    else {
+      show(0);
+      var io = new IntersectionObserver(function (es) {
+        if (!es[es.length - 1].isIntersecting) return;
+        io.disconnect();
+        var t0 = null, ms = 1600 + 900 * at.filter(function (a) { return raised >= a; }).length;
+        requestAnimationFrame(function step(t) {
+          if (t0 === null) t0 = t;
+          var k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 2);
+          show(k < 1 ? raised * e : raised);
+          if (k < 1) requestAnimationFrame(step);
+        });
+      }, { threshold: 0.6 });
+      io.observe(document.getElementById('phWay'));
     }
-    function go(i, instant) {
-      i = Math.max(0, Math.min(slides.length - 1, i));
-      track.scrollTo({ left: i * track.clientWidth, behavior: instant ? 'auto' : 'smooth' }); mark(i);
-      if (!instant && window.mahalaCount) window.mahalaCount('Milestone viewed', { milestone: String(i + 1) });
-    }
-    var t = null;
-    var settle = function () { var i = Math.round(track.scrollLeft / Math.max(1, track.clientWidth)); if (i !== cur) mark(i); };
-    track.addEventListener('scroll', function () { clearTimeout(t); t = setTimeout(settle, 60); }, { passive: true });
-    track.addEventListener('scrollend', settle);
-    prevB.addEventListener('click', function () { go(cur - 1); });
-    nextB.addEventListener('click', function () { go(cur + 1); });
-    segs.forEach(function (g, k) { g.addEventListener('click', function () { go(k); }); });
-    track.addEventListener('keydown', function (e) { if (e.key === 'ArrowRight') { e.preventDefault(); go(cur + 1); } else if (e.key === 'ArrowLeft') { e.preventDefault(); go(cur - 1); } });
-    addEventListener('resize', function () { go(cur, true); });
-    // open on the milestone the fund is working towards
-    requestAnimationFrame(function () { go(nextI < 0 ? slides.length - 1 : nextI, true); });
     if ('IntersectionObserver' in window && window.mahalaCount) {
-      var io = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { window.mahalaCount('Seed milestones seen'); io.disconnect(); } }, { threshold: 0.25 });
-      var sec = document.getElementById('stages'); if (sec) io.observe(sec);
+      var seen = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { window.mahalaCount('Seed milestones seen'); seen.disconnect(); } }, { threshold: 0.25 });
+      seen.observe(sec);
     }
   })();
   // a door into the Mahalaverse: over the front page it asks the front page to open it; on its own it goes there
@@ -775,7 +823,7 @@ html.join-open, html.join-open body { overflow: hidden; }
     try { if (window.parent.location.origin !== location.origin) return; } catch (x) { return; }
     e.preventDefault(); parent.postMessage({ mahala: 'open', pane: 'tribe', hash: 'join' }, location.origin);
   });
-  if (location.hash === '#give') setTimeout(function () { document.getElementById('give').scrollIntoView(); }, 120);
+  if (location.hash === '#give' || location.hash === '#phases') setTimeout(function () { document.getElementById(location.hash.slice(1)).scrollIntoView(); }, 120);
 })();
 </script>
 <script src="analytics.js?v=3"></script>
