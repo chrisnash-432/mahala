@@ -15,12 +15,12 @@
   var CHECKS = {
     gathering: [['venue', 'Venue confirmed'], ['tickets', 'Tickets or RSVP live'], ['post', 'Posted on socials'], ['crew', 'Crew briefed'], ['gear', 'Gear and sound packed']],
     talk: [['guest', 'Guest confirmed'], ['link', 'Join link set'], ['post', 'Posted on socials'], ['questions', 'Questions gathered']],
-    build: [['site', 'Site confirmed'], ['tools', 'Tools and materials ready'], ['crew', 'Crew briefed'], ['food', 'Food sorted'], ['post', 'Posted on socials']],
+    build: [['site', 'Site confirmed'], ['tools', 'Tools and materials ready'], ['crew', 'Crew briefed'], ['food', 'Food sorted'], ['filmed', 'Filmed, with everyone\'s yes'], ['post', 'Posted on socials']],
     scouting: [['route', 'Route and timing set'], ['transport', 'Transport sorted'], ['crew', 'Crew briefed']],
     meeting: [['agenda', 'Agenda shared'], ['link', 'Join link set']],
     burn: [['crew', 'Crew briefed'], ['gear', 'Gear packed'], ['transport', 'Transport sorted']],
     letter: [['pack', 'Fortnight pack drafted'], ['approved', 'Pack approved'], ['scheduled', 'Letter scheduled'], ['posts', 'Posts scheduled'],
-      ['whatsapp', 'WhatsApp community message sent'], ['backabuddy', 'BackaBuddy update posted']]
+      ['whatsapp', 'WhatsApp community message sent'], ['backabuddy', 'BackaBuddy update posted'], ['film', 'YouTube film up (or none this time)']]
   };
   var ERR = {
     signin: 'Your sign-in has run out, or this is for camp leads and the core team only. Sign in again and try once more.',
