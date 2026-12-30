@@ -601,6 +601,7 @@ footer:empty { display: none; }
 .evkind i { width: 8px; height: 8px; border-radius: 50%; }
 .evrow details p { margin: 4px 0 0; font-size: 0.84rem; color: var(--muted); }
 .evrow .blurb { font-size: 0.9rem; }
+.evrow .evedit { display: inline-block; padding: 6px 0; font-size: 0.84rem; }
 @media (max-width: 560px) { .evrow { grid-template-columns: 1fr; } .evrow .when { grid-auto-flow: column; justify-content: start; gap: 8px; align-items: baseline; } }
 @media (max-width: 560px) { .evstats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .evstat { padding: 10px 12px; } .evstat .v { font-size: 1.05rem; } .evstat .s { font-size: 0.76rem; } }
 /* on a phone the drawer is the site's bottom sheet */
@@ -807,7 +808,7 @@ function scopedPhases() { return DATA.phases.filter(ph => isPublic() ? PUBLIC_PR
 function scopedDecisions() { return DATA.decisions.filter(d => !isPublic() && (cfg().projects !== 'summary' || canSeeTasksOf(d.project))); }
 function tabsFor() { return TABS.filter(([k]) => (!isPublic() || PUBLIC_TABS.includes(k)) && (k !== 'campaign' || campaignable() || moneyable() || contentRole()) && (k !== 'finance' || moneyable())); }
 // The Campaign place (18 Dec 2026, T-364): the core team, camp leads and the treasurer, when the data carries campaign.yaml
-// Money and Partners live under Campaign (Chris, 19 Dec 2026). Everyone who saw the old Money tab sees this part of the
+// Money and Partners live under Campaign (a steward asked, 19 Dec 2026). Everyone who saw the old Money tab sees this part of the
 // place, each at their own depth (cfg().budget and cfg().partners); the letters and channels stay with campaignable().
 function moneyable() { return !!(DATA && DATA.funding && DATA.funding.length); }
 function campaignable() { return !!(DATA && DATA.campaign) && ['core', 'camplead', 'treasurer'].includes(role); }
@@ -1877,8 +1878,8 @@ function composeUpdate(g) {
   return L.join('\n');
 }
 
-// ---------------------------------------------------------------- events (operations/2027/events.yaml)
-const EVK = { gathering: ['In person', 'var(--accent)'], talk: ['Online talk', 'var(--cyan)'], build: ['Build day', 'var(--brass)'], burn: ['The burn', 'var(--accent-hi)'],
+// ---------------------------------------------------------------- events (the member space calendar, events_calendar.py)
+const EVK = { letter: ['Campaign letter', 'var(--good)'], gathering: ['In person', 'var(--accent)'], talk: ['Online talk', 'var(--cyan)'], build: ['Build day', 'var(--brass)'], burn: ['The burn', 'var(--accent-hi)'],
   deadline: ['Deadline', 'var(--bad)'], meeting: ['Leads meeting', 'var(--idle)'], comms: ['Comms', 'var(--good)'], pause: ['Pause', 'var(--idle)'], scouting: ['Scouting', 'var(--warn)'] };
 const EVF = [['all', 'Everything'], ['events', 'Events'], ['deadlines', 'Deadlines and comms'], ['meetings', 'Leads meetings']];
 const EV_EVENT = ['gathering', 'talk', 'build', 'burn', 'scouting'];
@@ -1889,7 +1890,11 @@ function evWhen(e) {
   const t = e.time === 'morning' ? 'Morning' : e.time || '';
   return `<div class="when"><b>${esc(a)}</b>${b ? `<span>${esc(b.trim())}</span>` : ''}${t ? `<span>${esc(t)}</span>` : ''}</div>`;
 }
-function evStatus(e) { return e.status === 'agreed' ? '<span class="chip s-on-track">Agreed</span>' : e.status === 'fixed' ? '<span class="chip s-done">Fixed</span>' : '<span class="chip s-at-risk">Proposed</span>'; }
+function evStatus(e) { return e.status === 'agreed' ? '<span class="chip s-on-track">Agreed</span>' : e.status === 'fixed' ? '<span class="chip s-done">Fixed</span>' : e.status === 'sounding' ? '<span class="chip s-at-risk">Sounding out</span>' : '<span class="chip s-at-risk">Proposed</span>'; }
+// One calendar (T-345, 30 Dec 2026): events are kept in the member space, and Gather reads them every hour. The camp leads
+// and the core team, who may change them there, get a link straight to that event's form.
+function evEdits() { return !!(DATA.events && DATA.events.calendar) && !isPublic() && (SITE ? !!WHO && role === WHO.role && (WHO.view === 'core' || WHO.role === 'camplead') : ['core', 'camplead'].includes(role)); }
+function evEditLink(id, text, cls) { return `<a class="${cls}" href="${SITE ? '' : 'https://wearemahala.com/'}me.html?event=${encodeURIComponent(id)}#space">${text}</a>`; }
 function evTasks(e) {
   if (isPublic() || !canSeeTasksOf('events')) return '';
   const ts = e.tasks.map(id => DATA.tasks.find(t => t.id === id)).filter(Boolean);
@@ -1900,14 +1905,15 @@ function evTasks(e) {
 function evRow(e) {
   const pub = isPublic(), k = EVK[e.kind] || EVK.gathering, n = evDays(e), past = D(e.end || e.date) < NOW;
   const title = pub ? (e.public_title || e.title) : e.title, where = pub ? (e.public_where || '') : e.where;
-  const sub = [where, !pub && e.lead ? e.lead : ''].filter(Boolean).map(esc).join(' · ');
+  const sub = [where, !pub && e.lead ? e.lead : '', !pub && e.crew ? 'with ' + e.crew : '', !pub && !past && e.of ? `${e.done} of ${e.of} on the checklist` : ''].filter(Boolean).map(esc).join(' · ');
   const soon = !past && n >= 0 && n <= 21 ? `<span class="tag">${inDays(n)}</span>` : '';
   return `<div class="evrow k-${esc(e.kind)}${past ? ' past' : ''}">${evWhen(e)}<div class="what">
     <div class="chips"><span class="evkind"><i style="background:${k[1]}"></i>${k[0]}</span>${evStatus(e)}${soon}${!pub && e.public ? '<span class="tag">On the tribe page</span>' : ''}${e.tickets ? `<a class="tag" href="${esc(e.tickets)}" target="_blank" rel="noopener">Tickets</a>` : ''}</div>
     <div class="ttl">${esc(title)}</div>${sub ? `<div class="sub">${sub}</div>` : ''}
     ${pub && e.blurb ? `<div class="blurb">${esc(e.blurb)}</div>` : ''}
     ${evTasks(e)}
-    ${!pub && e.note && cfg().projects !== 'summary' ? `<details><summary class="small">Notes from the calls</summary><p>${esc(e.note)}</p></details>` : ''}
+    ${!pub && e.note && cfg().projects !== 'summary' ? `<details><summary class="small">${DATA.events.calendar ? 'Notes' : 'Notes from the calls'}</summary><p>${esc(e.note)}</p></details>` : ''}
+    ${evEdits() ? `<div>${evEditLink(e.id, 'Edit this event', 'evedit')}</div>` : ''}
   </div></div>`;
 }
 function viewEvents() {
@@ -1921,11 +1927,12 @@ function viewEvents() {
   const ts = pub ? [] : DATA.tasks.filter(t => t.project === 'events' && canSeeTasksOf('events'));
   const open = ts.filter(t => !t.done), late = open.filter(t => t.due && D(t.due) < NOW);
   let h = '';   // Gather is the calendar only (the website review of 26 Nov 2026, F-164): no summary above it, nothing below it
-  const f = store.evf, pass = e => pub || f === 'all' || (f === 'events' ? EV_EVENT.includes(e.kind) : f === 'meetings' ? e.kind === 'meeting' : ['deadline', 'comms', 'pause'].includes(e.kind));
+  const f = store.evf, pass = e => pub || f === 'all' || (f === 'events' ? EV_EVENT.includes(e.kind) : f === 'meetings' ? e.kind === 'meeting' : ['deadline', 'comms', 'pause', 'letter'].includes(e.kind));
   const shown = (store.evPast ? items : up).filter(pass);
   h += `<section class="block"><div class="head"><h2>The calendar</h2><span class="muted small">Cape Town time</span></div>
     <div class="filters" style="margin-bottom:10px">${pub ? '' : `<div class="seg" role="group" aria-label="Show">${EVF.map(([k, l]) => `<button type="button" data-evf="${k}" aria-pressed="${f === k}">${l}</button>`).join('')}</div>`}
-    <button class="btn link" type="button" data-evpast>${store.evPast ? 'Hide what has passed' : 'Show what has passed'}</button></div>`;
+    <button class="btn link" type="button" data-evpast>${store.evPast ? 'Hide what has passed' : 'Show what has passed'}</button>${evEdits() ? evEditLink('new', 'Add an event', 'btn') : ''}</div>`;
+  if (evEdits()) h += `<p class="muted small" style="margin:0 0 10px">${E.stale ? 'The calendar could not be read just now, so this is the last copy.' : 'The same calendar as in the member space. A change there shows here within the hour.'}</p>`;
   if (!shown.length) h += `<div class="list"><div class="empty">Nothing here yet.</div></div>`;
   else {
     const months = [...new Set(shown.map(e => e.date.slice(0, 7)))];
@@ -1963,7 +1970,7 @@ function campaignTribe() {
     <p class="src">The tribe and applications from the member database and the sheet. Email subscribers, opens and clicks join here once the letters have a sender (T-361).</p></section>`;
 }
 // The Campaign place: the letters and channels for the people who run it, then Money and Partners for everyone.
-// Communications (Chris, 20 Dec 2026): the place is renamed and holds what goes out to people: the crowdfunding campaign
+// Communications (a steward asked, 20 Dec 2026): the place is renamed and holds what goes out to people: the crowdfunding campaign
 // and its letters, the content engine and the footage, and the papers behind them. Money and Partners have their own place, Finance,
 // for the same roles as before.
 function viewCampaign() { return (campaignable() ? viewLetters() : moneyable() ? `<section class="block">${fundCard(DATA.funding[0])}</section>` : '') + contentDoor() + commsDocs(); }
