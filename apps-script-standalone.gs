@@ -1569,9 +1569,13 @@ function removeGoogleCalendarTrigger() {
 function googleCalendarHourly() {
   var cal = gcalId_('GCAL_EVENTS') && CalendarApp.getCalendarById(gcalId_('GCAL_EVENTS'));
   if (!cal) { console.log('Google Calendar is not set up: run installGoogleCalendar() once.'); return; }
-  var lock = LockService.getScriptLock(); lock.waitLock(30000);
+  // Google Calendar is slow, and the script lock is what the site's forms wait for: hold it for the reading only. The
+  // writing has the user lock to itself, which nothing else uses.
+  var rows, read = LockService.getScriptLock(); read.waitLock(30000);
+  try { rows = evRows_(evTable_()); } finally { read.releaseLock(); }
+  var lock = LockService.getUserLock(); lock.waitLock(30000);
   try {
-    var items = evRows_(evTable_()).filter(function (e) { return e.date && e.status !== 'cancelled'; }).map(function (e) {
+    var items = rows.filter(function (e) { return e.date && e.status !== 'cancelled'; }).map(function (e) {
       var soft = e.status === 'agreed' || e.status === 'fixed' ? '' : e.status === 'sounding' ? ' (sounding out)' : ' (proposed)';
       var about = [e.time && !gcalClock_(e) ? 'Time: ' + e.time : '', e.lead ? 'Led by ' + e.lead : '', e.crew ? 'With ' + e.crew : '', e.blurb, e.tickets].filter(String).join('\n');
       return { id: e.id, date: e.date, end: e.end, time: e.time, title: (e.title || e.ptitle) + soft, where: e.where || e.pwhere,
@@ -1590,7 +1594,7 @@ function gcalTasks_(p) {
   var today = Utilities.formatDate(new Date(), CAMP_TZ, 'yyyy-MM-dd');
   var items = p.tasks.filter(function (t) { return t && /^[A-Za-z0-9_-]{2,60}$/.test(t.id) && /^\d{4}-\d{2}-\d{2}$/.test(t.date) && t.date >= today && t.title; })
     .map(function (t) { return { id: String(t.id), date: t.date, title: String(t.title).slice(0, 200), desc: String(t.desc || '').slice(0, 600) }; });
-  var lock = LockService.getScriptLock(); lock.waitLock(30000);
+  var lock = LockService.getUserLock(); lock.waitLock(30000);
   try { var r = gcalPut_(cal, items, today); r.ok = true; return r; } finally { lock.releaseLock(); }
 }
 
