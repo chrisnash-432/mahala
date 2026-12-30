@@ -1188,7 +1188,7 @@ function eventsAssistantDaily() {
       [14, 7, 2].forEach(function (d) { if (n <= d && n > (d === 14 ? 7 : d === 7 ? 2 : -1)) want('L' + d, e.leademail, assistLeadMail_(e, n, tz)); });
       if (n <= 2 && n >= 0 && e.crewemails) want('C2', e.crewemails, assistCrewMail_(e, tz));
       if (after === -1) want('A1', e.leademail, assistAfterMail_(e));
-      if (cfg.calendar && cfg.mode === 'on' && !gcalId_('GCAL_EVENTS') &&   // the shared Google calendar takes the place of the invites
+      if (cfg.calendar && cfg.mode === 'on' && !gcalCal_('GCAL_EVENTS') &&   // the shared Google calendar takes the place of the invites
         n >= 0 && (e.leademail || e.crewemails)) assistCalendar_(t, e);
     });
     var monday = Utilities.formatDate(new Date(), tz, 'u') === '1';
@@ -1547,13 +1547,23 @@ function installTaskReminders() {
 var GCAL_BASECAMP = 'https://wearemahala.com/basecamp.html';
 var GCAL_WRITES = 150;   // the most changes in one run; the rest follow an hour later
 
-function gcalId_(prop) { return String(PropertiesService.getScriptProperties().getProperty(prop) || ''); }
+var GCAL_NAMES = { GCAL_EVENTS: 'Mahala events', GCAL_TASKS: 'Mahala tasks' };
+
+/** One of the two calendars, or null. The script property holds its id; if that is lost (saving an old settings page drops
+    newer properties, 30 Dec 2026), the calendar love@ owns under that name is found and noted again. */
+function gcalCal_(prop) {
+  var props = PropertiesService.getScriptProperties(), id = String(props.getProperty(prop) || ''), cal = id ? CalendarApp.getCalendarById(id) : null;
+  if (cal) return cal;
+  cal = CalendarApp.getOwnedCalendarsByName(GCAL_NAMES[prop])[0] || null;
+  if (cal) props.setProperty(prop, cal.getId());
+  return cal;
+}
 
 function installGoogleCalendar() {
   var props = PropertiesService.getScriptProperties();
   [['GCAL_EVENTS', 'Mahala events', 'Mahala\u2019s events on the road to the burn. Kept in the member space: ' + ASSIST_HOME, '#8E24AA'],
     ['GCAL_TASKS', 'Mahala tasks', 'Steps and milestones with a date, from Basecamp: ' + GCAL_BASECAMP, '#7CB342']].forEach(function (c) {
-    if (gcalId_(c[0]) && CalendarApp.getCalendarById(gcalId_(c[0]))) return;
+    if (gcalCal_(c[0])) return;
     var cal = CalendarApp.createCalendar(c[1], { summary: c[2], color: c[3], timeZone: CAMP_TZ });
     props.setProperty(c[0], cal.getId());
   });
@@ -1567,7 +1577,7 @@ function removeGoogleCalendarTrigger() {
 
 /** The hourly run: "Mahala events" follows the member space calendar. */
 function googleCalendarHourly() {
-  var cal = gcalId_('GCAL_EVENTS') && CalendarApp.getCalendarById(gcalId_('GCAL_EVENTS'));
+  var cal = gcalCal_('GCAL_EVENTS');
   if (!cal) { console.log('Google Calendar is not set up: run installGoogleCalendar() once.'); return; }
   // Google Calendar is slow, and the script lock is what the site's forms wait for: hold it for the reading only. The
   // writing has the user lock to itself, which nothing else uses.
@@ -1588,7 +1598,7 @@ function googleCalendarHourly() {
 /** Basecamp's dated steps, from the private repo's hourly job. Each: { id, title, date, desc }. */
 function gcalTasks_(p) {
   if (!syncKey_(p.key)) return { ok: false, error: 'key' };
-  var cal = gcalId_('GCAL_TASKS') && CalendarApp.getCalendarById(gcalId_('GCAL_TASKS'));
+  var cal = gcalCal_('GCAL_TASKS');
   if (!cal) return { ok: false, error: 'off' };
   if (!Array.isArray(p.tasks) || !p.tasks.length || p.tasks.length > 600) return { ok: false, error: 'tasks' };
   var today = Utilities.formatDate(new Date(), CAMP_TZ, 'yyyy-MM-dd');
