@@ -28,9 +28,16 @@ body.reading .scene::after { background: rgba(16, 11, 8, .55); }
 .grain { position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: .09; mix-blend-mode: overlay; background: var(--grain) repeat; background-size: 160px; }
 
 /* the line above the envelope */
-.intro { position: fixed; left: 0; right: 0; top: max(9svh, 44px); z-index: 3; text-align: center; padding: 0 22px; pointer-events: none; opacity: 0; transform: translateY(10px); transition: opacity 1.2s ease .6s, transform 1.2s var(--ease) .6s; text-shadow: 0 0 18px rgba(18, 12, 8, .7); }
+.intro { position: fixed; left: 0; right: 0; top: max(5svh, 24px); z-index: 3; text-align: center; padding: 0 22px; pointer-events: none; opacity: 0; transform: translateY(10px); transition: opacity 1.2s ease .6s, transform 1.2s var(--ease) .6s; text-shadow: 0 0 18px rgba(18, 12, 8, .7); }
 .intro.on { opacity: 1; transform: none; }
-.intro .mark { font: 400 13px/1 var(--name); letter-spacing: .4em; padding-left: .4em; margin: 0 0 14px; }
+/* the Mahala logo: the lotus temple in colour over its own lettering, which takes the colour of the text around it */
+.mlogo { --logo: 60px; display: inline-flex; flex-direction: column; align-items: center; gap: calc(var(--logo) * .08); line-height: 0; letter-spacing: 0; }
+.mlogo i { display: block; flex: none; }
+.mlogo i:first-child { height: var(--logo); aspect-ratio: 816 / 382; background: url(logo/emblem.webp) 50% 50% / contain no-repeat; }
+.mlogo i:last-child { height: calc(var(--logo) * .38); aspect-ratio: 428 / 103; background: currentColor; -webkit-mask: url(logo/wordmark.svg) 50% 50% / contain no-repeat; mask: url(logo/wordmark.svg) 50% 50% / contain no-repeat; }
+@media (forced-colors: active) { .mlogo i { forced-color-adjust: none; } .mlogo i:last-child { background: CanvasText; } }
+.intro .mark { margin: 0 0 12px; line-height: 0; }
+.intro .mlogo { --logo: clamp(34px, 7.6svh, 76px); filter: drop-shadow(0 0 14px rgba(18, 12, 8, .45)); }
 .intro .for { font: italic 400 clamp(19px, 2.4vw, 25px)/1.35 var(--verse); margin: 0; }
 body.reading .intro { opacity: 0; transition-delay: 0s; }
 
@@ -49,7 +56,7 @@ body.reading .intro { opacity: 0; transition-delay: 0s; }
 .env-pocket::after, .flap-out::after { content: ""; position: absolute; inset: 0; background: var(--grain); background-size: 160px; opacity: .12; mix-blend-mode: multiply; pointer-events: none; }
 .env-pocket::after { clip-path: inset(0 round 3px); }
 .flap-out::after { clip-path: polygon(0 0, 100% 0, 53.3% 55%, 50% 59%, 46.7% 55%); }
-.env-to { position: absolute; left: 0; right: 0; top: 66%; text-align: center; font: 400 calc(var(--w) * .135)/1 var(--script); color: #3a281c; letter-spacing: 0; white-space: nowrap; }
+.env-to { position: absolute; left: 0; right: 0; top: 73%; text-align: center; font: 400 calc(var(--w) * .135)/1 var(--script); color: #3a281c; letter-spacing: 0; white-space: nowrap; }
 .env-flap { z-index: 4; transform-origin: 50% 0; transform: perspective(calc(var(--w) * 3.4)) rotateX(var(--flap, 0deg)); transform-style: preserve-3d; }
 .env-flap > span { position: absolute; inset: 0; display: block; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .flap-in { transform: rotateX(180deg); }
@@ -59,7 +66,7 @@ body.reading .intro { opacity: 0; transition-delay: 0s; }
 
 .env-stage { position: fixed; inset: 0; z-index: 4; }
 .env-stage[hidden] { display: none; }
-.env-stage .env { cursor: pointer; position: absolute; left: 0; top: 0; --w: min(84vw, 520px, 110svh); transform-origin: 0 0; will-change: transform; opacity: 0;
+.env-stage .env { cursor: pointer; position: absolute; left: 0; top: 0; --w: min(84vw, 520px, 80svh); transform-origin: 0 0; will-change: transform; opacity: 0;
   filter: drop-shadow(0 30px 40px rgba(10, 6, 3, .45)) drop-shadow(0 3px 6px rgba(10, 6, 3, .3)); }
 .seal-btn { position: absolute; left: 50%; bottom: max(9svh, 40px); transform: translateX(-50%); background: rgba(247, 242, 234, .1); border: 1px solid rgba(244, 239, 230, .55); border-radius: 999px; color: var(--warm);
   font: 400 12px/1 var(--text); letter-spacing: .24em; text-transform: uppercase; padding: 14px 24px 13px; cursor: pointer; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
@@ -70,6 +77,8 @@ body.reading .intro { opacity: 0; transition-delay: 0s; }
 @keyframes sealglow { 0%, 100% { filter: drop-shadow(0 3px 5px rgba(40, 8, 20, .45)); } 50% { filter: drop-shadow(0 3px 5px rgba(40, 8, 20, .45)) drop-shadow(0 0 10px rgba(255, 190, 140, .55)); } }
 @media (prefers-reduced-motion: no-preference) { .env.ready { animation: bob 6s ease-in-out infinite 1.5s; } }
 @keyframes bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -4px; } }
+
+@media (max-height: 480px) { .intro .mlogo { --logo: 30px; } .intro .mark { margin-bottom: 4px; } .intro { top: 10px; } .intro .for { font-size: 16px; } .env-stage .env { --w: min(84vw, 66svh); } .seal-btn { bottom: 12px; padding: 11px 20px 10px; } }
 
 /* the letter: warm laid paper, a hand for the greeting and the name */
 .sheet { position: fixed; inset: 0; z-index: 3; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-items: start; padding: 24px 16px calc(24px + env(safe-area-inset-bottom, 0px));
@@ -83,8 +92,8 @@ body.reading .letter-paper { visibility: visible; }
 .letter-paper::after { content: ""; position: absolute; left: 0; right: 0; top: 33%; height: 34%; border-top: 1px solid rgba(140, 105, 70, .1); border-bottom: 1px solid rgba(140, 105, 70, .1); pointer-events: none;
   background: linear-gradient(rgba(120, 90, 60, .045), rgba(120, 90, 60, 0) 6%, rgba(120, 90, 60, 0) 94%, rgba(120, 90, 60, .045)); }
 .letter-paper > * { position: relative; z-index: 1; }
-.crest { display: block; width: 46px; margin: 0 auto 26px; }
-.crest path { fill: var(--wax); opacity: .82; }
+.crest { display: block; margin: 0 auto 28px; text-align: center; line-height: 0; color: #3a1d24; }
+.crest .mlogo { --logo: clamp(58px, 11vw, 74px); }
 .letter-paper p { margin: 0 0 1em; font: 400 clamp(17px, 2.1vw, 18.5px)/1.64 var(--verse); color: #2c221a; max-width: 34em; }
 .letter-paper .dear { font: 400 clamp(32px, 5vw, 38px)/1.2 var(--script); letter-spacing: 0; margin: 0 0 .7em; }
 .letter-paper blockquote { margin: 0 0 1em; }
