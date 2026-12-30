@@ -1036,6 +1036,48 @@ function testEventsDesk() {
 }
 
 
+/* ---------------------------------------------------------------- The look of the assistants' emails
+   Chris, 30 Dec 2026: every Mahala email opens and closes with the lotus logo. The assistants write plain text; mailHtml_()
+   turns that same text into the version with the logo, so the two never say different things. "Words: https://..." at the
+   end of a line becomes a link on the words. */
+var MAIL_LOGO = 'https://wearemahala.com/assets/letter-2/card-foot.jpg', MAIL_SITE = 'https://wearemahala.com/';
+
+function mailEsc_(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function mailLine_(line) {
+  var a = function (u, words) { return '<a href="' + u + '" style="color:#8a1f4d">' + words + '</a>'; };
+  var m = line.match(/^(.*?)([^.:?!]+): (https?:\/\/\S+)$/);
+  if (m) return mailEsc_(m[1]) + (/^\s/.test(m[2]) ? ' ' : '') + a(mailEsc_(m[3]), mailEsc_(m[2].trim()));
+  return mailEsc_(line).replace(/https?:\/\/[^\s<]*[^\s<.,;:!?)]/g, function (u) { return a(u, u); });
+}
+function mailBody_(text) {
+  return String(text).split('\n\n').map(function (para) {
+    var share = para.indexOf(ASSIST_SHARE) === 0;   // the WhatsApp text sits in its own box, easy to copy
+    var html = para.split('\n').map(function (line, i) {
+      var pad = line.match(/^ */)[0].length, item = line.match(/^ *- (.*)$/), out = mailLine_(item ? item[1] : line.trim());
+      if (share && i) return '<div style="margin:8px 0 0;padding:14px 18px;background-color:#f3ede4;border-radius:14px">' + out + '</div>';
+      if (item) return '<div style="margin:6px 0 0;padding-left:20px;text-indent:-14px"><span style="color:#8a1f4d">&#8226;</span>&nbsp; ' + out + '</div>';
+      return '<div' + (pad ? ' style="padding-left:20px"' : '') + '>' + out + '</div>';
+    }).join('');
+    return '<div style="margin:0 0 18px">' + html + '</div>';
+  }).join('');
+}
+function mailFrame_(inner) {
+  var logo = '<tr><td bgcolor="#F3EDE4" style="background-color:#F3EDE4;padding:0;line-height:0"><a href="' + MAIL_SITE + '"><img src="' + MAIL_LOGO +
+    '" width="600" alt="Mahala" style="display:block;width:100%;max-width:600px;height:auto;border:0"></a></td></tr>';
+  return '<table role="presentation" width="600" align="center" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;margin:0 auto;border-collapse:collapse"><tbody>' + logo +
+    '<tr><td bgcolor="#fffdf8" style="background-color:#fffdf8;padding:32px 32px 16px;font-family:Georgia,serif;font-size:17px;line-height:1.6;color:#2a211a">' + inner + '</td></tr>' + logo +
+    '<tr><td bgcolor="#F3EDE4" align="center" style="background-color:#F3EDE4;padding:0 32px 26px;text-align:center;font-family:Jost,Avenir,Helvetica,Arial,sans-serif;font-size:13px"><a href="' + MAIL_SITE + '" style="color:#8a1f4d">wearemahala.com</a></td></tr></tbody></table>';
+}
+function mailHtml_(text) { return mailFrame_(mailBody_(text)); }
+/** The dry run's one email to love@: every message that would have gone, looking as it would look. */
+function mailDryHtml_(intro, items, end) {
+  return mailFrame_(mailBody_(intro) + items.map(function (x) {
+    return '<div style="margin:26px 0 16px;padding:12px 0 0;border-top:2px solid #8a1f4d;font-family:Jost,Avenir,Helvetica,Arial,sans-serif;font-size:14px;line-height:1.5;color:#6b5d50">To: ' +
+      mailEsc_(x.to) + '<br>Subject: <b style="color:#15110e">' + mailEsc_(x.mail.subject) + '</b></div>' + mailBody_(x.mail.body);
+  }).join('') + '<div style="margin:26px 0 0;padding:16px 0 0;border-top:2px solid #8a1f4d"></div>' + mailBody_(end));
+}
+
+
 /* ================================================================ The events assistant (added 18 Dec 2026)
    Chris, 18 Dec: an assistant that keeps each event's lead and support crew on track, as automatic as it can be.
    Each event in the calendar (eventsdesk.js) can carry a lead and their email, the support crew and their emails,
@@ -1075,8 +1117,11 @@ var EV_CHECKS = {   // the checklist for each kind of event; the page (eventsdes
    nothing sent twice) is the same as for events. */
 var LETTER_DAYS = [10, 3, 1, 0];
 var CAMPAIGN_HOME = 'https://wearemahala.com/basecamp.html#campaign';
+var CAMP_TZ = 'Africa/Johannesburg';   // the assistant's days and hours, whatever time zone the events sheet is set to
 var ASSIST_SKIP = ['pause', 'deadline', 'comms'];
 var ASSIST_HOME = 'https://wearemahala.com/me.html#space';
+var ASSIST_SHARE = 'A line to share on WhatsApp, ready to paste:';
+var ASSIST_BYE = 'With you in the dust and the dance,\nMahala';
 
 function assistProps_() {
   var p = PropertiesService.getScriptProperties();
@@ -1091,7 +1136,7 @@ function eventsAssistantDaily() {
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
-    var t = evTable_(), events = evRows_(t), tz = t.tz;
+    var t = evTable_(), events = evRows_(t), tz = CAMP_TZ;
     var today = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
     var days = function (d) { return Math.round((Utilities.parseDate(d, tz, 'yyyy-MM-dd') - Utilities.parseDate(today, tz, 'yyyy-MM-dd')) / 864e5); };
     var sentCol = t.head.indexOf('Reminders sent'), outbox = [];
@@ -1135,12 +1180,14 @@ function assistLeadMail_(e, n, tz) {
   var wa = name + ': ' + when + ' at ' + (e.pwhere || where) + '. ' + (e.blurb || '') + (e.tickets ? ' ' + e.tickets : '');
   var lines = [
     'Hello ' + first + ',',
-    name + (n <= 0 ? ' is today' : n === 1 ? ' arrives tomorrow' : ' arrives in ' + n + ' days') + ': ' + when + ', ' + where + '.',
-    e.crew ? 'Walking beside you: ' + e.crew + '.' : 'Nobody has joined you on the crew yet. If you would like a hand, call out in the leads group: someone always answers.',
-    open.length ? 'Still waiting on the checklist:\n' + open.map(function (x) { return '  - ' + x; }).join('\n') : 'Every item on the checklist is done. The stage is set.',
+    (n <= 0 ? 'The day is here. ' : n <= 2 ? 'Can you hear the drums? They are close now. ' : n <= 7 ? 'A small wind from the events calendar: something is stirring. ' : 'A seed you planted in the events calendar has begun to stir. ') +
+      name + (n <= 0 ? ' is today' : n === 1 ? ' arrives tomorrow' : ' arrives in ' + n + ' days') + ': ' + when + ', ' + where + '.',
+    e.crew ? 'Walking beside you: ' + e.crew + '.' : 'No one is walking beside you on the crew yet. If you would like a hand, send a call out in the leads group.',
+    open.length ? 'A few things still want tending before the magic can happen:\n' + open.map(function (x) { return '  - ' + x; }).join('\n') : 'Everything on the checklist is done. The stage is set, and the stars can do the rest.',
     'Tick things off or change the details in the events calendar: ' + ASSIST_HOME,
-    'A line to share on WhatsApp, ready to paste:\n' + wa.trim(),
-    'Thank you for holding this one with care.\nMahala'
+    ASSIST_SHARE + '\n' + wa.trim(),
+    'Thank you for holding this one with care.',
+    ASSIST_BYE
   ];
   return { subject: name + (n <= 0 ? ' is today' : n === 1 ? ' arrives tomorrow' : ': ' + n + ' days to go'), body: lines.join('\n\n') };
 }
@@ -1156,11 +1203,11 @@ function assistLetterMail_(e, stage, n, tz) {
   }[stage];
   var lines = [
     'Hello ' + first + ',',
-    name + (n <= 0 ? ' sets off today.' : ' sets off ' + (n === 1 ? 'tomorrow' : 'on ' + when + ', in ' + n + ' days') + '.'),
+    (n <= 0 ? 'Open the window. ' : n === 1 ? 'Its wings are nearly dry. ' : stage === 10 ? 'A new letter is asking to be written. ' : 'The ink is settling. ') + name + (n <= 0 ? ' sets off today.' : ' sets off ' + (n === 1 ? 'tomorrow' : 'on ' + when + ', in ' + n + ' days') + '.'),
     todo,
-    open.length ? 'Still waiting:\n' + open.map(function (x) { return '  - ' + x; }).join('\n') : 'Every item on the list is done. The stage is set.',
+    open.length ? 'Still wanting a little tending:\n' + open.map(function (x) { return '  - ' + x; }).join('\n') : 'Everything on the list is done. The wind can have it.',
     'Tick things off in the events calendar: ' + ASSIST_HOME + '\nThe whole campaign at a glance: ' + CAMPAIGN_HOME,
-    'Mahala'
+    ASSIST_BYE
   ];
   return { subject: name + ': ' + (n <= 0 ? 'it sets off today' : n === 1 ? 'it sets off tomorrow' : stage === 10 ? 'time to gather the pack' : 'the pack is waiting for your yes'), body: lines.join('\n\n') };
 }
@@ -1169,28 +1216,28 @@ function assistLetterCrewMail_(e, n, tz) {
   return { subject: 'A pack to read for ' + name, body: ['Hello, fellow temple builder,',
     name + ' sets off on ' + when + '. ' + (e.lead ? e.lead + ' has' : 'The core team has') + ' the fortnight pack ready for your eyes: the letter, the posts and the WhatsApp texts.',
     'A quick read and a yes, or a change, by tomorrow keeps it on its path. Reply to ' + (e.leademail || 'love@wearemahala.com') + '.',
-    'Thank you for lending your eyes.\nMahala'].join('\n\n') };
+    'Thank you for lending your eyes.', ASSIST_BYE].join('\n\n') };
 }
 function assistLetterAfterMail_(e) {
   var name = e.title || e.ptitle, first = String(e.lead || '').split(' ')[0] || 'there';
   return { subject: name + ': how it landed', body: ['Hello ' + first + ',',
     name + ' went out into the world yesterday. Two small things today: answer any replies in love@, and note how it landed (opens and clicks if the sender shows them, new sign-ups, gifts on BackaBuddy).',
     'If anything in the letter sparked a conversation, let it seed the next one. The campaign at a glance: ' + CAMPAIGN_HOME,
-    'Mahala'].join('\n\n') };
+    ASSIST_BYE].join('\n\n') };
 }
 function assistCrewMail_(e, tz) {
   var name = e.title || e.ptitle;
-  return { subject: name + ' is almost here', body: ['Hello crew,',
-    name + ': ' + assistWhen_(e, tz) + ', ' + (e.where || e.pwhere || 'place to be confirmed') + '.',
-    e.lead ? e.lead + ' is leading it' + (e.leademail ? ' (' + e.leademail + ')' : '') + ', so any questions go to them.' : '',
-    e.blurb || '', 'Thank you for showing up for this. See you there.\nMahala'].filter(String).join('\n\n') };
+  return { subject: name + ' is almost here', body: ['Hello, bright crew,',
+    'The moment is almost upon us. ' + name + ': ' + assistWhen_(e, tz) + ', ' + (e.where || e.pwhere || 'place to be confirmed') + '.',
+    e.lead ? e.lead + ' is holding the lantern for this one' + (e.leademail ? ' (' + e.leademail + ')' : '') + ', so any questions go to them.' : '',
+    e.blurb || '', 'Bring your hands, your heart and a little mischief. Thank you for showing up for this. See you there.', ASSIST_BYE].filter(String).join('\n\n') };
 }
 function assistAfterMail_(e) {
   var name = e.title || e.ptitle, first = String(e.lead || '').split(' ')[0] || 'there';
   return { subject: 'How did ' + name + ' go?', body: ['Hello ' + first + ',',
-    'Thank you for leading ' + name + '. How did it go? Reply with a few lines: what sparkled, what to change next time, and roughly how many came.',
-    'If you caught any photos or clips, reply with them or share a folder. They feed the next letter and the socials.',
-    'Mahala'].join('\n\n') };
+    'The dust has settled, and ' + name + ' is a story now. Thank you for leading it. How did it go? Reply with a few lines: what sparkled, what to change next time, and roughly how many came.',
+    'If you caught any of the light, in photos or clips, reply with them or share a folder. They feed the next letter and the socials.',
+    ASSIST_BYE].join('\n\n') };
 }
 function assistDigest_(events, days) {
   var ahead = events.filter(function (e) { return e.date && e.status !== 'cancelled' && ASSIST_SKIP.indexOf(e.kind) < 0 && days(e.date) >= 0 && days(e.date) <= 28; });
@@ -1199,27 +1246,27 @@ function assistDigest_(events, days) {
     var gaps = [];
     if (!e.lead) gaps.push('no lead'); else if (!e.leademail) gaps.push('no lead email');
     if (!e.crew) gaps.push('no crew');
-    var open = assistOpen_(e); if (open.length && days(e.date) <= 7) gaps.push(open.length + ' checklist item' + (open.length > 1 ? 's' : '') + ' open');
-    return '- ' + e.date + '  ' + (e.title || e.ptitle) + ' (' + (e.status || 'proposed') + ')' + (e.lead ? ', led by ' + e.lead : '') + (gaps.length ? '  >> ' + gaps.join(', ') : '');
+    var open = assistOpen_(e); if (open.length && days(e.date) <= 7) gaps.push(open.length + ' checklist item' + (open.length > 1 ? 's' : ''));
+    return '- ' + taskWhen_(e.date) + ': ' + (e.title || e.ptitle) + ' (' + (e.status || 'proposed') + ')' + (e.lead ? ', led by ' + e.lead : '') + (gaps.length ? '. Still to tend: ' + gaps.join(', ') : '');
   });
-  return { subject: 'Mahala events: the next four weeks', body: ['What is coming over the next four weeks, from the events calendar:', rows.join('\n'),
-    'Fix gaps in the events calendar: ' + ASSIST_HOME, 'Mahala events assistant'].join('\n\n') };
+  return { subject: 'Mahala events: the next four weeks', body: ['We looked into the events calendar, and here is what the next four weeks are bringing:', rows.join('\n'),
+    'Where something is missing, you can fill it in the events calendar: ' + ASSIST_HOME, ASSIST_BYE].join('\n\n') };
 }
 
 function assistCalendar_(t, e) {
   var col = t.head.indexOf('Calendar event');
   if (col < 0) return;
   var guests = [e.leademail].concat(String(e.crewemails || '').split(', ')).filter(String).join(',');
-  var start = Utilities.parseDate(e.date + ' ' + (/^\d{2}:\d{2}$/.test(e.time) ? e.time : '09:00'), t.tz, 'yyyy-MM-dd HH:mm');
-  var allDay = !/^\d{2}:\d{2}$/.test(e.time), endDay = Utilities.parseDate(e.end || e.date, t.tz, 'yyyy-MM-dd');
+  var start = Utilities.parseDate(e.date + ' ' + (/^\d{2}:\d{2}$/.test(e.time) ? e.time : '09:00'), CAMP_TZ, 'yyyy-MM-dd HH:mm');
+  var allDay = !/^\d{2}:\d{2}$/.test(e.time), endDay = Utilities.parseDate(e.end || e.date, CAMP_TZ, 'yyyy-MM-dd');
   var cal = CalendarApp.getDefaultCalendar(), id = String(t.sh.getRange(e.row, col + 1).getValue() || ''), ev = id ? cal.getEventById(id) : null;
   var title = 'Mahala: ' + (e.title || e.ptitle), desc = (e.blurb || '') + '\n\nThe events calendar: ' + ASSIST_HOME;
   if (!ev) {
-    ev = allDay ? cal.createAllDayEvent(title, Utilities.parseDate(e.date, t.tz, 'yyyy-MM-dd'), new Date(endDay.getTime() + 864e5), { guests: guests, sendInvites: true, description: desc, location: e.where || e.pwhere || '' })
+    ev = allDay ? cal.createAllDayEvent(title, Utilities.parseDate(e.date, CAMP_TZ, 'yyyy-MM-dd'), new Date(endDay.getTime() + 864e5), { guests: guests, sendInvites: true, description: desc, location: e.where || e.pwhere || '' })
       : cal.createEvent(title, start, new Date(start.getTime() + 3 * 36e5), { guests: guests, sendInvites: true, description: desc, location: e.where || e.pwhere || '' });
     t.sh.getRange(e.row, col + 1).setValue(ev.getId());
   } else {
-    if (allDay) ev.setAllDayDates(Utilities.parseDate(e.date, t.tz, 'yyyy-MM-dd'), new Date(endDay.getTime() + 864e5)); else ev.setTime(start, new Date(start.getTime() + 3 * 36e5));
+    if (allDay) ev.setAllDayDates(Utilities.parseDate(e.date, CAMP_TZ, 'yyyy-MM-dd'), new Date(endDay.getTime() + 864e5)); else ev.setTime(start, new Date(start.getTime() + 3 * 36e5));
     var have = ev.getGuestList().map(function (g) { return g.getEmail().toLowerCase(); });
     guests.split(',').filter(String).forEach(function (g) { if (have.indexOf(g) < 0) ev.addGuest(g); });
   }
@@ -1228,24 +1275,27 @@ function assistCalendar_(t, e) {
 function assistSend_(t, outbox, digest, cfg, today) {
   var ss = SpreadsheetApp.openById(EVENTS_SHEET_ID), log = ss.getSheetByName('Assistant log') || ss.insertSheet('Assistant log');
   if (log.getLastRow() === 0) log.appendRow(['When', 'Mode', 'Event', 'Message', 'To', 'Subject']);
-  var sentCol = t.head.indexOf('Reminders sent'), lines = [];
+  var sentCol = t.head.indexOf('Reminders sent'), lines = [], shown = [];
   outbox.forEach(function (o) {
     if (cfg.mode === 'on') {
-      MailApp.sendEmail({ to: o.to, subject: o.mail.subject, body: o.mail.body, name: 'Mahala', replyTo: 'love@wearemahala.com' });
+      MailApp.sendEmail({ to: o.to, subject: o.mail.subject, body: o.mail.body, htmlBody: mailHtml_(o.mail.body), name: 'Mahala', replyTo: 'love@wearemahala.com' });
       o.done.push(o.key);
       if (sentCol >= 0) t.sh.getRange(o.e.row, sentCol + 1).setValue(o.done.join(','));
     }
     log.appendRow([new Date(), cfg.mode, o.e.title || o.e.ptitle, o.key, o.to, o.mail.subject]);
     lines.push(o.key + '  ' + o.to + '  ' + o.mail.subject + '\n' + o.mail.body.replace(/^/gm, '    '));
+    shown.push({ to: o.to, mail: o.mail });
   });
   if (digest) {
-    if (cfg.mode === 'on') MailApp.sendEmail({ to: cfg.digest, subject: digest.subject, body: digest.body, name: 'Mahala events assistant' });
+    if (cfg.mode === 'on') MailApp.sendEmail({ to: cfg.digest, subject: digest.subject, body: digest.body, htmlBody: mailHtml_(digest.body), name: 'Mahala events assistant' });
     log.appendRow([new Date(), cfg.mode, '(all)', 'digest', cfg.digest, digest.subject]);
     lines.push('digest  ' + cfg.digest + '  ' + digest.subject + '\n' + digest.body.replace(/^/gm, '    '));
+    shown.push({ to: cfg.digest, mail: digest });
   }
+  var intro = 'Nothing was sent to anyone else. Here is what would have gone today:', end = 'To send for real, set the script property ASSISTANT_MODE to on.';
   if (cfg.mode === 'dry' && lines.length)
     MailApp.sendEmail({ to: 'love@wearemahala.com', subject: 'Events assistant (dry run, ' + today + '): ' + lines.length + ' message' + (lines.length > 1 ? 's' : '') + ' would go',
-      body: 'Nothing was sent to anyone else. Here is what would have gone today:\n\n' + lines.join('\n\n') + '\n\nTo send for real, set the script property ASSISTANT_MODE to on.', name: 'Mahala events assistant' });
+      body: intro + '\n\n' + lines.join('\n\n') + '\n\n' + end, htmlBody: mailDryHtml_(intro, shown, end), name: 'Mahala events assistant' });
   console.log('Events assistant (' + cfg.mode + '): ' + lines.length + ' message(s).');
 }
 
@@ -1257,10 +1307,26 @@ function installEventsAssistant() {
   console.log('Events assistant installed: daily at about 07:00. Mode: ' + assistProps_().mode + '.');
 }
 
+/** One of each message, sent to love@ only, about a made-up event. Reads and changes nothing in the calendar. */
+function testEventsAssistant() {
+  testEventsMails_().forEach(function (m) {
+    MailApp.sendEmail({ to: 'love@wearemahala.com', subject: 'Test: ' + m.subject, body: m.body, htmlBody: mailHtml_(m.body), name: 'Mahala events assistant' });
+  });
+  console.log('Test emails sent to love@ only.');
+}
+function testEventsMails_() {
+  var tz = CAMP_TZ, on = function (n) { return Utilities.formatDate(new Date(Date.now() + n * 864e5), tz, 'yyyy-MM-dd'); };
+  var e = { title: 'Lantern night (a made-up event)', kind: 'gathering', date: on(7), time: '18:00', where: 'The Barn', lead: 'Sam', leademail: 'love@wearemahala.com', crew: 'Ana, Jo',
+    blurb: 'An evening of lanterns, stories and song.', checks: ['venue', 'tickets'], status: 'confirmed' };
+  var l = { title: 'Letter 9 (made up)', kind: 'letter', date: on(3), lead: 'Sam', leademail: 'love@wearemahala.com', crew: 'Ana', checks: ['pack'], status: 'confirmed' };
+  var days = function (d) { return Math.round((Date.parse(d) - Date.parse(on(0))) / 864e5); };
+  return [assistLeadMail_(e, 7, tz), assistCrewMail_(e, tz), assistAfterMail_(e), assistLetterMail_(l, 3, 3, tz), assistDigest_([l, e], days)];
+}
+
 /** A preview from the editor that sends nothing at all: what today's run would send, in the log. */
 function previewEventsAssistant() {
   var p = PropertiesService.getScriptProperties(), was = p.getProperty('ASSISTANT_MODE');
-  var t = evTable_(), events = evRows_(t), tz = t.tz, today = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
+  var t = evTable_(), events = evRows_(t), tz = CAMP_TZ, today = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
   var days = function (d) { return Math.round((Utilities.parseDate(d, tz, 'yyyy-MM-dd') - Utilities.parseDate(today, tz, 'yyyy-MM-dd')) / 864e5); };
   var withLead = events.filter(function (e) { return e.leademail; }).length;
   console.log(events.length + ' events, ' + withLead + ' with a lead email. Mode now: ' + (was || 'off') + '.');
@@ -1406,7 +1472,7 @@ function taskRemindersDaily() {
         if (cfg.mode === 'on') log.appendRow([new Date(), cfg.mode, p.name || p.person, plan.keys.join(' '), '(phone only) ' + plan.push.title]);
         return;
       }
-      if (cfg.mode === 'on') MailApp.sendEmail({ to: p.email, subject: plan.mail.subject, body: plan.mail.body, name: 'Mahala', replyTo: 'love@wearemahala.com' });
+      if (cfg.mode === 'on') MailApp.sendEmail({ to: p.email, subject: plan.mail.subject, body: plan.mail.body, htmlBody: mailHtml_(plan.mail.body), name: 'Mahala', replyTo: 'love@wearemahala.com' });
       log.appendRow([new Date(), cfg.mode, p.name || p.person, plan.keys.join(' '), plan.mail.subject]);
       lines.push(p.email + '  ' + plan.mail.subject + '\n' + plan.mail.body.replace(/^/gm, '    '));
     });
