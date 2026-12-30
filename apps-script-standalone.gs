@@ -1117,6 +1117,7 @@ var EV_CHECKS = {   // the checklist for each kind of event; the page (eventsdes
    nothing sent twice) is the same as for events. */
 var LETTER_DAYS = [10, 3, 1, 0];
 var CAMPAIGN_HOME = 'https://wearemahala.com/basecamp.html#campaign';
+var CAMP_TZ = 'Africa/Johannesburg';   // the assistant's days and hours, whatever time zone the events sheet is set to
 var ASSIST_SKIP = ['pause', 'deadline', 'comms'];
 var ASSIST_HOME = 'https://wearemahala.com/me.html#space';
 var ASSIST_SHARE = 'A line to share on WhatsApp, ready to paste:';
@@ -1135,7 +1136,7 @@ function eventsAssistantDaily() {
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
-    var t = evTable_(), events = evRows_(t), tz = t.tz;
+    var t = evTable_(), events = evRows_(t), tz = CAMP_TZ;
     var today = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
     var days = function (d) { return Math.round((Utilities.parseDate(d, tz, 'yyyy-MM-dd') - Utilities.parseDate(today, tz, 'yyyy-MM-dd')) / 864e5); };
     var sentCol = t.head.indexOf('Reminders sent'), outbox = [];
@@ -1256,16 +1257,16 @@ function assistCalendar_(t, e) {
   var col = t.head.indexOf('Calendar event');
   if (col < 0) return;
   var guests = [e.leademail].concat(String(e.crewemails || '').split(', ')).filter(String).join(',');
-  var start = Utilities.parseDate(e.date + ' ' + (/^\d{2}:\d{2}$/.test(e.time) ? e.time : '09:00'), t.tz, 'yyyy-MM-dd HH:mm');
-  var allDay = !/^\d{2}:\d{2}$/.test(e.time), endDay = Utilities.parseDate(e.end || e.date, t.tz, 'yyyy-MM-dd');
+  var start = Utilities.parseDate(e.date + ' ' + (/^\d{2}:\d{2}$/.test(e.time) ? e.time : '09:00'), CAMP_TZ, 'yyyy-MM-dd HH:mm');
+  var allDay = !/^\d{2}:\d{2}$/.test(e.time), endDay = Utilities.parseDate(e.end || e.date, CAMP_TZ, 'yyyy-MM-dd');
   var cal = CalendarApp.getDefaultCalendar(), id = String(t.sh.getRange(e.row, col + 1).getValue() || ''), ev = id ? cal.getEventById(id) : null;
   var title = 'Mahala: ' + (e.title || e.ptitle), desc = (e.blurb || '') + '\n\nThe events calendar: ' + ASSIST_HOME;
   if (!ev) {
-    ev = allDay ? cal.createAllDayEvent(title, Utilities.parseDate(e.date, t.tz, 'yyyy-MM-dd'), new Date(endDay.getTime() + 864e5), { guests: guests, sendInvites: true, description: desc, location: e.where || e.pwhere || '' })
+    ev = allDay ? cal.createAllDayEvent(title, Utilities.parseDate(e.date, CAMP_TZ, 'yyyy-MM-dd'), new Date(endDay.getTime() + 864e5), { guests: guests, sendInvites: true, description: desc, location: e.where || e.pwhere || '' })
       : cal.createEvent(title, start, new Date(start.getTime() + 3 * 36e5), { guests: guests, sendInvites: true, description: desc, location: e.where || e.pwhere || '' });
     t.sh.getRange(e.row, col + 1).setValue(ev.getId());
   } else {
-    if (allDay) ev.setAllDayDates(Utilities.parseDate(e.date, t.tz, 'yyyy-MM-dd'), new Date(endDay.getTime() + 864e5)); else ev.setTime(start, new Date(start.getTime() + 3 * 36e5));
+    if (allDay) ev.setAllDayDates(Utilities.parseDate(e.date, CAMP_TZ, 'yyyy-MM-dd'), new Date(endDay.getTime() + 864e5)); else ev.setTime(start, new Date(start.getTime() + 3 * 36e5));
     var have = ev.getGuestList().map(function (g) { return g.getEmail().toLowerCase(); });
     guests.split(',').filter(String).forEach(function (g) { if (have.indexOf(g) < 0) ev.addGuest(g); });
   }
@@ -1314,7 +1315,7 @@ function testEventsAssistant() {
   console.log('Test emails sent to love@ only.');
 }
 function testEventsMails_() {
-  var tz = Session.getScriptTimeZone(), on = function (n) { return Utilities.formatDate(new Date(Date.now() + n * 864e5), tz, 'yyyy-MM-dd'); };
+  var tz = CAMP_TZ, on = function (n) { return Utilities.formatDate(new Date(Date.now() + n * 864e5), tz, 'yyyy-MM-dd'); };
   var e = { title: 'Lantern night (a made-up event)', kind: 'gathering', date: on(7), time: '18:00', where: 'The Barn', lead: 'Sam', leademail: 'love@wearemahala.com', crew: 'Ana, Jo',
     blurb: 'An evening of lanterns, stories and song.', checks: ['venue', 'tickets'], status: 'confirmed' };
   var l = { title: 'Letter 9 (made up)', kind: 'letter', date: on(3), lead: 'Sam', leademail: 'love@wearemahala.com', crew: 'Ana', checks: ['pack'], status: 'confirmed' };
@@ -1325,7 +1326,7 @@ function testEventsMails_() {
 /** A preview from the editor that sends nothing at all: what today's run would send, in the log. */
 function previewEventsAssistant() {
   var p = PropertiesService.getScriptProperties(), was = p.getProperty('ASSISTANT_MODE');
-  var t = evTable_(), events = evRows_(t), tz = t.tz, today = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
+  var t = evTable_(), events = evRows_(t), tz = CAMP_TZ, today = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
   var days = function (d) { return Math.round((Utilities.parseDate(d, tz, 'yyyy-MM-dd') - Utilities.parseDate(today, tz, 'yyyy-MM-dd')) / 864e5); };
   var withLead = events.filter(function (e) { return e.leademail; }).length;
   console.log(events.length + ' events, ' + withLead + ' with a lead email. Mode now: ' + (was || 'off') + '.');
