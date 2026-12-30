@@ -245,6 +245,7 @@ h3 { font: 400 19px/1.2 var(--name); letter-spacing: .05em; margin: 0 0 4px; }
 .evform legend { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); padding: 10px 0 6px; }
 .evform legend label { font-size: 15px; letter-spacing: 0; text-transform: none; color: var(--ink); display: inline-flex; gap: 8px; align-items: center; }
 .evgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px 12px; }
+.evgrid .evf, .evgrid .evf input { min-width: 0; max-width: 100%; }   /* two dates side by side stay inside the card on a phone */
 .evf { display: grid; gap: 4px; font-size: 13.5px; color: var(--ink-2); }
 .evf.wide { grid-column: 1 / -1; }
 .evf input, .evf select, .evf textarea { font: inherit; font-size: 16px; color: var(--ink); background: var(--warm); border: 1px solid var(--rule-2); border-radius: 10px; padding: 8px 10px; width: 100%; box-sizing: border-box; }
@@ -2077,7 +2078,7 @@ select { font: inherit; font-size: 14px; border: 1px solid var(--rule-2); border
 })();
 </script>
 <script src="letters.js?v=2" defer></script>
-<script src="eventsdesk.js?v=3" defer></script>
+<script src="eventsdesk.js?v=4" defer></script>
 <script src="yourevents.js?v=2" defer></script>
 <script src="analytics.js?v=3" defer></script>
 </body>

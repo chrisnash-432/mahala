@@ -891,6 +891,7 @@ function authorizeLetters() {
      { token, action: 'list' }                    every row, internal columns too, for the people who may edit
      { token, action: 'save', event: {...} }      one event: updates the row with that id, or adds a new row
      { token, action: 'cancel', id }              sets Status to cancelled (the row stays, and can be brought back)
+     { key, action: 'sync' }                      no sign-in: the hourly read for Basecamp's Gather (eventsSync_)
    token  the member database sign-in, checked as for letters: only the core team and camp leads get past it.
    Every write notes who and when in the "Updated by" and "Updated" columns (added at the end if missing) and clears the
    feed's five minute cache, so the hourly sync picks the change up. Nothing here is ever deleted. */
@@ -898,7 +899,7 @@ function authorizeLetters() {
 var EV_FIELDS = [   // the page's name, the sheet's column, and whether the public may see it
   ['date', 'Date'], ['end', 'End'], ['time', 'Time'], ['title', 'Title (internal)'], ['pub', 'Public'], ['ptitle', 'Public title'],
   ['kind', 'Kind'], ['status', 'Status'], ['pwhere', 'Public where'], ['blurb', 'Blurb (public)'], ['question', 'Question (talks)'],
-  ['tickets', 'Tickets or join link'], ['where', 'Where (internal)'], ['lead', 'Lead'], ['notes', 'Notes'], ['id', 'ID'],
+  ['tickets', 'Tickets or join link'], ['where', 'Where (internal)'], ['lead', 'Lead'], ['notes', 'Note (internal)'], ['id', 'ID'],   // the sheet's own column; 'Notes' never matched, so notes were dropped until 30 Dec 2026
   // the events assistant (18 Dec 2026): who leads, who helps, and what is done
   ['leademail', 'Lead email'], ['crew', 'Support crew'], ['crewemails', 'Crew emails'], ['checks', 'Checklist done']
 ];
@@ -907,6 +908,7 @@ var EV_STATUS = ['proposed', 'sounding', 'agreed', 'fixed', 'cancelled'];
 var EV_WRITES_PER_DAY = 80;
 
 function eventsDesk_(p) {
+  if (p.action === 'sync') return eventsSync_(p);   // Mahala OS reads the calendar for Basecamp's Gather, with its own key
   var w = letterWriter_(p.token);
   if (!w) return { ok: false, error: 'signin' };
   var lock = LockService.getScriptLock();
@@ -930,6 +932,33 @@ function eventsDesk_(p) {
   } finally {
     lock.releaseLock();
   }
+}
+
+/** The whole calendar for Mahala OS, once an hour, so Basecamp's Gather shows the same events (30 Dec 2026, T-345):
+      { type: 'events', action: 'sync', key }
+    key is the script property EVENTS_SYNC_KEY, 32 characters or more, known only here and to the private repo's
+    hourly job; without the property this door stays shut. It changes no event. Email addresses never travel: not the lead's,
+    not the crew's, not who changed a row last. `done` and `of` say how far each checklist is. */
+function eventsSync_(p) {
+  var want = String(PropertiesService.getScriptProperties().getProperty('EVENTS_SYNC_KEY') || '');
+  if (want.length < 32 || String(p.key || '') !== want) return { ok: false, error: 'key' };
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);   // a row typed straight into the sheet gets its id here
+  var t, rows;
+  try { t = evTable_(); rows = evRows_(t); } finally { lock.releaseLock(); }
+  var last = t.sh.getLastRow(), extra = {};
+  ['Tasks', 'Weight'].forEach(function (h) {
+    var c = t.head.indexOf(h);
+    if (c >= 0 && last > 1) extra[h] = t.sh.getRange(2, c + 1, last - 1, 1).getValues();
+  });
+  var KEEP = ['id', 'date', 'end', 'time', 'title', 'pub', 'ptitle', 'kind', 'status', 'pwhere', 'blurb', 'question', 'tickets', 'where', 'lead', 'crew', 'notes'];
+  return { ok: true, events: rows.map(function (e) {
+    var o = {}, list = (EV_CHECKS[e.kind] || []).map(function (c) { return c[0]; });
+    KEEP.forEach(function (k) { var x = e[k] === undefined ? '' : e[k]; o[k] = typeof x === 'string' ? x.replace(/[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+/g, '[contact removed]') : x; });
+    o.done = list.filter(function (k) { return e.checks.indexOf(k) >= 0; }).length; o.of = list.length;
+    o.tasks = extra.Tasks ? String(extra.Tasks[e.row - 2][0] || '') : '';
+    o.weight = extra.Weight ? String(extra.Weight[e.row - 2][0] || '') : '';
+    return o;
+  }) };
 }
 
 /** The events sheet, its header and where each field sits; adds ID, Updated by and Updated columns if they are missing. */
@@ -1020,6 +1049,7 @@ function evSave_(t, e, who) {
   EV_FIELDS.forEach(function (f) {
     var k = f[0]; if (k === 'id' || (only && only.indexOf(k) < 0)) return;
     if (t.col[k] < 0) return;   // a column this sheet does not have stays out
+    if (k === 'notes' && !v.notes && !e.notes0) return;   // a page that never showed the notes cannot empty them
     if (k === 'pub') put(k, v.pub);
     else if (k === 'date' || k === 'end') put(k, v[k] ? Utilities.parseDate(v[k], t.tz, 'yyyy-MM-dd') : '');   // a real date, as the leads typed them
     else put(k, k === 'tickets' ? v[k] : clean_(v[k]));

@@ -31,6 +31,21 @@
     quota: 'That is a lot of changes for one day. Try again tomorrow, or ask a steward.', network: 'The calendar could not be reached. Check your connection and try again.'
   };
   var S = { host: null, list: null, err: '', open: null, showAll: false, busy: false };
+  // "Edit this event" in Basecamp's Gather comes here as me.html?event=<id>#space, and "Add an event" as ?event=new
+  // (30 Dec 2026, T-345): the fold opens, then that event's form, once.
+  var WANT = (function () { try { var w = new URLSearchParams(location.search).get('event') || ''; return /^[a-z0-9-]{3,60}$/.test(w) ? w : ''; } catch (e) { return ''; } })();
+  function arrive() {
+    if (!WANT || !S.host || S.list === null) return;
+    var id = WANT, there = id === 'new' || S.list.some(function (e) { return e.id === id; });
+    WANT = '';
+    try { var u = new URL(location.href); u.searchParams.delete('event'); history.replaceState(null, '', u.pathname + u.search + u.hash); } catch (e) { }
+    if (there) S.open = id;
+    draw();
+    if (!there) flash(null, 'That event is no longer in the calendar.');
+    var at = there ? S.host.querySelector('[data-ev-form]') : S.host; at = at && at.closest('.evrow') || S.host;
+    at.scrollIntoView({ block: 'start' });
+    var first = there && S.host.querySelector('#ev-title'); if (first) first.focus({ preventScroll: true });
+  }
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function label(pairs, k) { var f = pairs.filter(function (x) { return x[0] === k; })[0]; return f ? f[1] : (k || ''); }
@@ -54,7 +69,7 @@
 
   function load() {
     S.err = ''; S.list = null; draw();
-    call({ action: 'list' }).then(function (r) { S.list = r.events || []; draw(); }, function (e) { S.err = ERR[e.error] || ERR.network; draw(); });
+    call({ action: 'list' }).then(function (r) { S.list = r.events || []; draw(); arrive(); }, function (e) { S.err = ERR[e.error] || ERR.network; draw(); });
   }
 
   // ---------------------------------------------------------------- the list
@@ -79,7 +94,7 @@
 
   function draw() {
     if (!S.host) return;
-    var h = '<p class="lede">Add and change Mahala\u2019s events here. Tick <b>Show on the website</b> and an event appears on the tribe page and in everyone\u2019s Your Mahala within the hour. Everything else stays with the camp leads and the core team.</p>'
+    var h = '<p class="lede">Add and change Mahala\u2019s events here. Tick <b>Show on the website</b> and an event appears on the tribe page and in everyone\u2019s Your Mahala within the hour. Basecamp\u2019s Gather shows every event within the hour too: crews see the internal title, place, lead and crew names there, and the notes stay with the camp leads and the core team.</p>'
       + '<div class="row evbar"><button type="button" class="btn small" data-ev-new>Add an event</button>'
       + '<label class="evall"><input type="checkbox" data-ev-all' + (S.showAll ? ' checked' : '') + '> Show past and cancelled</label>'
       + '<button type="button" class="link" data-ev-reload>Refresh</button></div>';
@@ -146,7 +161,7 @@
   function read(f) {
     var g = function (k) { var x = f.elements[k]; return x ? x.value : ''; };
     return { id: f.dataset.evForm === 'new' ? '' : f.dataset.evForm, title: g('title'), date: g('date'), end: g('end'), time: g('time').trim().toLowerCase(),
-      kind: g('kind'), status: g('status'), where: g('where'), lead: g('lead'), notes: g('notes'), pub: !!(f.elements.pub && f.elements.pub.checked),
+      kind: g('kind'), status: g('status'), where: g('where'), lead: g('lead'), notes: g('notes'), notes0: f.elements.notes ? f.elements.notes.defaultValue : '', pub: !!(f.elements.pub && f.elements.pub.checked),
       ptitle: g('ptitle'), pwhere: g('pwhere'), blurb: g('blurb'), question: g('question'), tickets: g('tickets').trim(),
       leademail: g('leademail').trim(), crew: g('crew'), crewemails: g('crewemails'),
       checks: Array.prototype.filter.call(f.querySelectorAll('input[name=check]'), function (x) { return x.checked; }).map(function (x) { return x.value; }) };
@@ -215,10 +230,11 @@
     if (!el) return;
     S.host = el;
     var fold = el.closest('details');
+    if (WANT && fold && !fold.open) fold.open = true;
     var go = function () { if (S.list === null && !S.err) load(); else draw(); };
     if (!fold || fold.open) go();
     else fold.addEventListener('toggle', function once() { if (fold.open) { fold.removeEventListener('toggle', once); go(); } });
-    if (S.list !== null) draw();
+    if (S.list !== null) { draw(); arrive(); }
   }
   window.MahalaEventsDesk = { mount: mount };
   var early = document.getElementById('evDesk'); if (early) mount(early);
