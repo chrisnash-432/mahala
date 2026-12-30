@@ -908,6 +908,7 @@ var EV_STATUS = ['proposed', 'sounding', 'agreed', 'fixed', 'cancelled'];
 var EV_WRITES_PER_DAY = 80;
 
 function eventsDesk_(p) {
+  if (p.action === 'tasks') return gcalTasks_(p);   // Basecamp's dated steps, for the "Mahala tasks" Google calendar
   if (p.action === 'sync') return eventsSync_(p);   // Mahala OS reads the calendar for Basecamp's Gather, with its own key
   var w = letterWriter_(p.token);
   if (!w) return { ok: false, error: 'signin' };
@@ -939,9 +940,12 @@ function eventsDesk_(p) {
     key is the script property EVENTS_SYNC_KEY, 32 characters or more, known only here and to the private repo's
     hourly job; without the property this door stays shut. It changes no event. Email addresses never travel: not the lead's,
     not the crew's, not who changed a row last. `done` and `of` say how far each checklist is. */
-function eventsSync_(p) {
+function syncKey_(key) {
   var want = String(PropertiesService.getScriptProperties().getProperty('EVENTS_SYNC_KEY') || '');
-  if (want.length < 32 || String(p.key || '') !== want) return { ok: false, error: 'key' };
+  return want.length >= 32 && String(key || '') === want;
+}
+function eventsSync_(p) {
+  if (!syncKey_(p.key)) return { ok: false, error: 'key' };
   var lock = LockService.getScriptLock(); lock.waitLock(20000);   // a row typed straight into the sheet gets its id here
   var t, rows;
   try { t = evTable_(); rows = evRows_(t); } finally { lock.releaseLock(); }
@@ -1184,7 +1188,8 @@ function eventsAssistantDaily() {
       [14, 7, 2].forEach(function (d) { if (n <= d && n > (d === 14 ? 7 : d === 7 ? 2 : -1)) want('L' + d, e.leademail, assistLeadMail_(e, n, tz)); });
       if (n <= 2 && n >= 0 && e.crewemails) want('C2', e.crewemails, assistCrewMail_(e, tz));
       if (after === -1) want('A1', e.leademail, assistAfterMail_(e));
-      if (cfg.calendar && cfg.mode === 'on' && n >= 0 && (e.leademail || e.crewemails)) assistCalendar_(t, e);
+      if (cfg.calendar && cfg.mode === 'on' && !gcalId_('GCAL_EVENTS') &&   // the shared Google calendar takes the place of the invites
+        n >= 0 && (e.leademail || e.crewemails)) assistCalendar_(t, e);
     });
     var monday = Utilities.formatDate(new Date(), tz, 'u') === '1';
     var props = PropertiesService.getScriptProperties();
@@ -1525,4 +1530,104 @@ function installTaskReminders() {
   ScriptApp.getProjectTriggers().filter(function (tr) { return tr.getHandlerFunction() === 'taskRemindersDaily'; }).forEach(function (tr) { ScriptApp.deleteTrigger(tr); });
   ScriptApp.newTrigger('taskRemindersDaily').timeBased().everyDays(1).atHour(7).create();
   console.log('Task reminders installed: daily at about 07:00. Mode: ' + taskProps_().mode + '.');
+}
+
+
+/* ================================================================ Google Calendar (added 30 Dec 2026)
+   Chris, 30 Dec: "I also want the basecamp and calendar to sync to google calendar". Two calendars that love@ owns and
+   shares, so people add them once and see Mahala on their phones:
+     "Mahala events"  every dated event in the member space calendar, read again each hour (googleCalendarHourly)
+     "Mahala tasks"   Basecamp's open steps and milestones with a date from today on, sent each hour by the private
+                      repo's job ({ type: 'events', action: 'tasks', key, tasks }); core-only steps are never sent
+   One way only: a change made in Google Calendar is put back or ignored, so change events in the member space and
+   steps in Basecamp. Entries carry the title, place, lead and crew names and a link; never notes, email addresses or
+   guests, so Google sends nobody an invitation. Only entries this code made (they carry its tag) are changed or removed.
+   Set up once from the editor with installGoogleCalendar(); it makes the two calendars, private to love@, and the hourly
+   run. Sharing them is done by hand in Google Calendar. removeGoogleCalendarTrigger() stops the hourly run. */
+var GCAL_BASECAMP = 'https://wearemahala.com/basecamp.html';
+var GCAL_WRITES = 150;   // the most changes in one run; the rest follow an hour later
+
+function gcalId_(prop) { return String(PropertiesService.getScriptProperties().getProperty(prop) || ''); }
+
+function installGoogleCalendar() {
+  var props = PropertiesService.getScriptProperties();
+  [['GCAL_EVENTS', 'Mahala events', 'Mahala\u2019s events on the road to the burn. Kept in the member space: ' + ASSIST_HOME, '#8E24AA'],
+    ['GCAL_TASKS', 'Mahala tasks', 'Steps and milestones with a date, from Basecamp: ' + GCAL_BASECAMP, '#7CB342']].forEach(function (c) {
+    if (gcalId_(c[0]) && CalendarApp.getCalendarById(gcalId_(c[0]))) return;
+    var cal = CalendarApp.createCalendar(c[1], { summary: c[2], color: c[3], timeZone: CAMP_TZ });
+    props.setProperty(c[0], cal.getId());
+  });
+  removeGoogleCalendarTrigger();
+  ScriptApp.newTrigger('googleCalendarHourly').timeBased().everyHours(1).create();
+  googleCalendarHourly();
+}
+function removeGoogleCalendarTrigger() {
+  ScriptApp.getProjectTriggers().filter(function (tr) { return tr.getHandlerFunction() === 'googleCalendarHourly'; }).forEach(function (tr) { ScriptApp.deleteTrigger(tr); });
+}
+
+/** The hourly run: "Mahala events" follows the member space calendar. */
+function googleCalendarHourly() {
+  var cal = gcalId_('GCAL_EVENTS') && CalendarApp.getCalendarById(gcalId_('GCAL_EVENTS'));
+  if (!cal) { console.log('Google Calendar is not set up: run installGoogleCalendar() once.'); return; }
+  var lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    var items = evRows_(evTable_()).filter(function (e) { return e.date && e.status !== 'cancelled'; }).map(function (e) {
+      var soft = e.status === 'agreed' || e.status === 'fixed' ? '' : e.status === 'sounding' ? ' (sounding out)' : ' (proposed)';
+      var about = [e.time && !gcalClock_(e) ? 'Time: ' + e.time : '', e.lead ? 'Led by ' + e.lead : '', e.crew ? 'With ' + e.crew : '', e.blurb, e.tickets].filter(String).join('\n');
+      return { id: e.id, date: e.date, end: e.end, time: e.time, title: (e.title || e.ptitle) + soft, where: e.where || e.pwhere,
+        desc: (about ? about + '\n\n' : '') + 'Change it here: https://wearemahala.com/me.html?event=' + encodeURIComponent(e.id) + '#space' };
+    });
+    console.log('Mahala events: ' + JSON.stringify(gcalPut_(cal, items, '2026-11-01')));
+  } finally { lock.releaseLock(); }
+}
+
+/** Basecamp's dated steps, from the private repo's hourly job. Each: { id, title, date, desc }. */
+function gcalTasks_(p) {
+  if (!syncKey_(p.key)) return { ok: false, error: 'key' };
+  var cal = gcalId_('GCAL_TASKS') && CalendarApp.getCalendarById(gcalId_('GCAL_TASKS'));
+  if (!cal) return { ok: false, error: 'off' };
+  if (!Array.isArray(p.tasks) || !p.tasks.length || p.tasks.length > 600) return { ok: false, error: 'tasks' };
+  var today = Utilities.formatDate(new Date(), CAMP_TZ, 'yyyy-MM-dd');
+  var items = p.tasks.filter(function (t) { return t && /^[A-Za-z0-9_-]{2,60}$/.test(t.id) && /^\d{4}-\d{2}-\d{2}$/.test(t.date) && t.date >= today && t.title; })
+    .map(function (t) { return { id: String(t.id), date: t.date, title: String(t.title).slice(0, 200), desc: String(t.desc || '').slice(0, 600) }; });
+  var lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try { var r = gcalPut_(cal, items, today); r.ok = true; return r; } finally { lock.releaseLock(); }
+}
+
+function gcalClock_(e) { return /^\d{2}:\d{2}$/.test(e.time || '') && (!e.end || e.end === e.date); }   // one day with a clock time; anything else is an all-day entry
+
+/** Makes the calendar match the items: adds, changes and removes only entries with this code's tag, from a day on. */
+function gcalPut_(cal, items, from) {
+  var text = function (x) { return String(x || '').replace(/[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+/g, '[contact removed]').trim(); };
+  // Google reads an all-day date in the script's own time zone, so that is the zone it is made in; noon keeps clear of the edges
+  var day = function (d, plus) { var x = Utilities.parseDate(d + ' 12:00', Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm'); return new Date(x.getTime() + (plus || 0) * 864e5); };
+  var start = Utilities.parseDate(from + ' 00:00', CAMP_TZ, 'yyyy-MM-dd HH:mm'), have = {}, extra = [], count = 0;
+  cal.getEvents(start, new Date(start.getTime() + 900 * 864e5)).forEach(function (ev) {
+    var id = ev.getTag('mahala'); if (!id) return;   // someone else's entry: leave it alone
+    count++;
+    if (have[id]) extra.push(ev); else have[id] = ev;
+  });
+  var r = { added: 0, changed: 0, removed: 0, same: 0, left: 0 }, wrote = 0;
+  // half the calendar gone at once is a fault in the reading, not a change of plans
+  if (count > 6 && items.length * 2 < count) throw new Error('only ' + items.length + ' items against ' + count + ' entries: nothing changed');
+  items.forEach(function (e) {
+    var o = { title: text(e.title), desc: text(e.desc), where: text(e.where) }, clock = gcalClock_(e);
+    var sig = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify([o, e.date, e.end || '', clock ? e.time : '']), Utilities.Charset.UTF_8));
+    var ev = have[e.id]; delete have[e.id];
+    if (ev && ev.getTag('sig') === sig && ev.getTitle() === o.title) { r.same++; return; }
+    if (wrote >= GCAL_WRITES) { r.left++; return; }
+    wrote++;
+    var at = clock ? Utilities.parseDate(e.date + ' ' + e.time, CAMP_TZ, 'yyyy-MM-dd HH:mm') : null, until = at && new Date(at.getTime() + 3 * 36e5);
+    if (!ev) {
+      ev = clock ? cal.createEvent(o.title, at, until, { description: o.desc, location: o.where }) : cal.createAllDayEvent(o.title, day(e.date), day(e.end || e.date, 1), { description: o.desc, location: o.where });
+      ev.setTag('mahala', e.id); r.added++;
+    } else {
+      ev.setTitle(o.title); ev.setDescription(o.desc); ev.setLocation(o.where);
+      if (clock) ev.setTime(at, until); else ev.setAllDayDates(day(e.date), day(e.end || e.date, 1));
+      r.changed++;
+    }
+    ev.setTag('sig', sig);   // last, so an entry that was cut short is done again
+  });
+  Object.keys(have).map(function (k) { return have[k]; }).concat(extra).forEach(function (ev) { ev.deleteEvent(); r.removed++; });
+  return r;
 }
